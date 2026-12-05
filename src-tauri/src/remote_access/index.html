@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CC Switch Remote</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>CC Switch Remote</h1>
+        <button id="disconnect" type="button" hidden>Disconnect</button>
+      </header>
+      <form id="connect">
+        <p>
+          Enter the password set in CC Switch → Settings → Network on the
+          managed machine.
+        </p>
+        <label for="password">Remote access password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          required
+          autocomplete="current-password"
+          maxlength="256"
+        />
+        <button class="primary" type="submit">Sign in</button>
+      </form>
+      <div id="workspace" hidden>
+        <fieldset id="controls">
+          <legend class="visually-hidden">Provider controls</legend>
+          <div class="selectors">
+            <div>
+              <label for="app">Application</label>
+              <select id="app"></select>
+            </div>
+            <div>
+              <label for="provider">Provider</label>
+              <select id="provider" disabled></select>
+            </div>
+          </div>
+          <form id="edit" hidden>
+            <label for="name">Provider name</label>
+            <input id="name" required maxlength="256" />
+            <label for="config">Provider settings (JSON)</label>
+            <p id="config-hint">The settings below may contain API keys.</p>
+            <textarea
+              id="config"
+              rows="16"
+              aria-describedby="config-hint"
+              required
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+            ></textarea>
+            <div class="actions">
+              <button class="primary" type="submit">Save settings</button>
+              <button id="reload" type="button">Reload settings</button>
+              <button id="switch" type="button">Switch provider</button>
+              <button id="close" type="button" hidden>
+                Close agent instances
+              </button>
+            </div>
+          </form>
+        </fieldset>
+      </div>
+      <p id="status" role="status"></p>
+      <p id="error" role="alert"></p>
+    </main>
+    <dialog
+      id="confirmation"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-message"
+    >
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-message"></p>
+        <div class="actions">
+          <button value="cancel" autofocus>Cancel</button>
+          <button id="confirm-action" class="primary" value="confirm">
+            Continue
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

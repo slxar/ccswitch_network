@@ -1,0 +1,151 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  color: light-dark(#222520, #efefeb);
+  background: light-dark(#f6f5f0, #191c18);
+  --muted: light-dark(#535850, #bdc3b9);
+  --line: light-dark(#acb1a6, #667061);
+  --field: light-dark(#fff, #252a23);
+  --accent: light-dark(#21533e, #bbe2c7);
+  --accent-text: light-dark(#fff, #142b1d);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 3rem);
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.75rem;
+  padding-bottom: 1rem;
+}
+h1 {
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  margin: 0;
+}
+h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+p {
+  line-height: 1.55;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--field);
+  color: inherit;
+  padding: 0.55rem 0.75rem;
+}
+input,
+select,
+textarea {
+  width: 100%;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.primary {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+#connect {
+  max-width: 29rem;
+}
+#connect button {
+  margin-top: 0.75rem;
+}
+#edit {
+  border-top: 1px solid var(--line);
+  padding-top: 1.25rem;
+  margin-top: 1.25rem;
+}
+#name {
+  margin-bottom: 1rem;
+}
+#config-hint {
+  margin: -0.1rem 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+textarea {
+  resize: vertical;
+  font:
+    0.875rem/1.55 ui-monospace,
+    monospace;
+}
+.selectors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+}
+.selectors > div {
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+#status {
+  color: var(--muted);
+}
+#error {
+  color: light-dark(#9d2924, #ffb4a9);
+}
+dialog {
+  max-width: min(26rem, calc(100% - 2rem));
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+}
+dialog::backdrop {
+  background: #0008;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
