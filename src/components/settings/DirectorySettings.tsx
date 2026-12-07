@@ -1,3 +1,4 @@
+import { isLanBrowser } from "@/lib/lanEnvironment";
 import { useMemo } from "react";
 import { FolderSearch, Undo2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -49,31 +50,41 @@ export function DirectoryInput({
           value={displayValue}
           placeholder={placeholder}
           className="text-xs"
+          readOnly={isLanBrowser}
           onChange={(event) => onChange(event.target.value)}
         />
-        <HoverTip content={t("settings.browseDirectory")}>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={onBrowse}
-            aria-label={t("settings.browseDirectory")}
-          >
-            <FolderSearch className="h-4 w-4" />
-          </Button>
-        </HoverTip>
-        <HoverTip content={t("settings.resetDefault")}>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={onReset}
-            aria-label={t("settings.resetDefault")}
-          >
-            <Undo2 className="h-4 w-4" />
-          </Button>
-        </HoverTip>
+        {!isLanBrowser && (
+          <>
+            <HoverTip content={t("settings.browseDirectory")}>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={onBrowse}
+                aria-label={t("settings.browseDirectory")}
+              >
+                <FolderSearch className="h-4 w-4" />
+              </Button>
+            </HoverTip>
+            <HoverTip content={t("settings.resetDefault")}>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={onReset}
+                aria-label={t("settings.resetDefault")}
+              >
+                <Undo2 className="h-4 w-4" />
+              </Button>
+            </HoverTip>
+          </>
+        )}
       </div>
+      {isLanBrowser && (
+        <p className="text-xs text-fg-2">
+          {t("settings.remoteAccess.desktopOnly")}
+        </p>
+      )}
     </div>
   );
 }

@@ -533,11 +533,16 @@
   },
   "settings": {
     "remoteAccess": {
+      "desktopOnly": "请在 CC Switch 主机上修改此项。",
+      "signIn": "登录",
+      "signOut": "退出登录",
+      "signInHelp": "请输入 CC Switch 主机上设置的远程访问密码。",
+      "desktopControls": "请在主机上的 CC Switch 中管理监听地址和访问密码。",
       "title": "远程访问",
-      "browser": "浏览器供应商编辑器",
+      "browser": "浏览器界面",
       "start": "启动远程访问",
       "stop": "停止远程访问",
-      "description": "通过 HTTPS 查看和修改这台设备的供应商。退出 CC Switch 时会停止远程访问。",
+      "description": "通过 HTTPS 管理这台设备的供应商和设置。退出 CC Switch 时会停止远程访问。",
       "address": "浏览器地址",
       "bindAddress": "本机 IPv4 地址",
       "bindHelp": "请输入这台设备在局域网中的 IPv4 地址。留空时仅允许本机或通过 SSH 隧道访问。",

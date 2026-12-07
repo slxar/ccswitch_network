@@ -1,4 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { isLanBrowser } from "@/lib/lanEnvironment";
+import { downloadFile } from "@/lib/lanFiles";
+import { requestLan } from "@/lib/lanTransport";
 import { generateUUID } from "@/utils/uuid";
 import type {
   ContentRef,
@@ -96,6 +99,38 @@ export const sessionsApi = {
     sourcePath: string,
     onChunk: (chunk: TranscriptChunk) => void,
   ): Promise<void> {
+    if (isLanBrowser) {
+      const response = await requestLan("transcript", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerId, sourcePath }),
+      });
+      if (!response.body) throw new Error("The transcript response was empty.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let pending = "";
+      let complete = false;
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          pending += decoder.decode(value, { stream: true });
+          const lines = pending.split("\n");
+          pending = lines.pop() ?? "";
+          for (const line of lines) {
+            const chunk: TranscriptChunk = JSON.parse(line);
+            onChunk(chunk);
+            if (chunk.type === "error") throw new Error(chunk.message);
+            if (chunk.type === "done") complete = true;
+          }
+        }
+      } finally {
+        await reader.cancel().catch(() => undefined);
+        reader.releaseLock();
+      }
+      if (!complete) throw new Error("The transcript stream ended early.");
+      return;
+    }
     const channel = new Channel<TranscriptChunk>();
     channel.onmessage = onChunk;
     await invoke("stream_session_messages", {
@@ -139,6 +174,10 @@ export const sessionsApi = {
     defaultName: string,
     content: string,
   ): Promise<string | null> {
+    if (isLanBrowser) {
+      downloadFile(defaultName, new Blob([content], { type: "text/markdown" }));
+      return defaultName;
+    }
     return await invoke("export_session_markdown", { defaultName, content });
   },
 

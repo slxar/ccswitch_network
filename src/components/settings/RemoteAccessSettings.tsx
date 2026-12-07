@@ -1,3 +1,4 @@
+import { isLanBrowser } from "@/lib/lanEnvironment";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
@@ -61,33 +62,39 @@ export function RemoteAccessSettings() {
         <SettingsRow
           label={t("settings.remoteAccess.browser")}
           control={
-            <Button
-              type="button"
-              size="compact"
-              variant={info ? "neutral" : "solid"}
-              disabled={
-                access.isPending ||
-                change.isPending ||
-                !access.data?.passwordSet
-              }
-              onClick={() =>
-                change.mutate(
+            !isLanBrowser && (
+              <Button
+                type="button"
+                size="compact"
+                variant={info ? "neutral" : "solid"}
+                disabled={
+                  access.isPending ||
+                  change.isPending ||
+                  !access.data?.passwordSet
+                }
+                onClick={() =>
+                  change.mutate(
+                    info
+                      ? { kind: "stop" }
+                      : { kind: "start", address: bindAddress },
+                  )
+                }
+              >
+                {t(
                   info
-                    ? { kind: "stop" }
-                    : { kind: "start", address: bindAddress },
-                )
-              }
-            >
-              {t(
-                info
-                  ? "settings.remoteAccess.stop"
-                  : "settings.remoteAccess.start",
-              )}
-            </Button>
+                    ? "settings.remoteAccess.stop"
+                    : "settings.remoteAccess.start",
+                )}
+              </Button>
+            )
           }
         >
           <p className="text-caption text-fg-2">
-            {t("settings.remoteAccess.description")}
+            {t(
+              isLanBrowser
+                ? "settings.remoteAccess.desktopControls"
+                : "settings.remoteAccess.description",
+            )}
           </p>
           {(change.error || access.error) && (
             <p role="alert" className="mt-2 text-caption text-danger-text">
@@ -95,7 +102,7 @@ export function RemoteAccessSettings() {
             </p>
           )}
         </SettingsRow>
-        {!info && (
+        {!info && !isLanBrowser && (
           <>
             <SettingsRow
               label={t("settings.remoteAccess.bindAddress")}

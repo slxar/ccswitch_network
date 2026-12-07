@@ -15,6 +15,7 @@ import {
   Info,
   KeyRound,
   Layers,
+  LogOut,
   LayoutGrid,
   Puzzle,
   Route,
@@ -44,6 +45,7 @@ import {
 import { useSidebarStatus, type AppNavStatus } from "@/hooks/useSidebarStatus";
 import { HoverTip } from "@/components/ui/hover-tip";
 import { DRAG_REGION_ATTR, DRAG_REGION_STYLE, isMac } from "@/lib/platform";
+import { isLanBrowser } from "@/lib/lanEnvironment";
 import { cn } from "@/lib/utils";
 import type { TourAnchor } from "@/components/OnboardingTour";
 import ccswitchLogo from "@/assets/icons/logo.svg";
@@ -102,6 +104,17 @@ export function Sidebar(props: SidebarProps) {
       ) : (
         <MainDirectory {...props} collapsed={collapsed} />
       )}
+      {isLanBrowser && (
+        <div className="shrink-0 border-t border-border px-2 py-1">
+          <NavItem
+            collapsed={collapsed}
+            selected={false}
+            icon={LogOut}
+            label={t("settings.remoteAccess.signOut")}
+            onClick={() => window.location.reload()}
+          />
+        </div>
+      )}
     </nav>
   );
 }
@@ -132,7 +145,7 @@ function SidebarTopBar({
   );
 
   // macOS 展开：顶条只放红绿灯；下面一行贴近红绿灯放 logo + 名字，收起箭头放在这一行最右边
-  if (!collapsed && isMac()) {
+  if (!isLanBrowser && !collapsed && isMac()) {
     return (
       <>
         <div
@@ -162,7 +175,7 @@ function SidebarTopBar({
   }
 
   // macOS 的红绿灯占着顶条左边约 70px：图标轨只有 72 宽，按钮挪到顶条下面一行
-  if (collapsed && isMac()) {
+  if (!isLanBrowser && collapsed && isMac()) {
     return (
       <>
         <div
@@ -187,7 +200,7 @@ function SidebarTopBar({
       {...DRAG_REGION_ATTR}
       style={DRAG_REGION_STYLE as React.CSSProperties}
     >
-      {!collapsed && !isMac() && (
+      {!collapsed && (isLanBrowser || !isMac()) && (
         // 左上角品牌（Windows / Linux）：图标 + 名字。macOS 左上角留给红绿灯，不放。
         // 图片不接收指针事件，拖它也是在拖窗口
         <span className="pointer-events-none me-auto flex min-w-0 items-center gap-2 ps-1.5">

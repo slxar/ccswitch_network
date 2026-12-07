@@ -1,3 +1,4 @@
+import { isLanBrowser } from "@/lib/lanEnvironment";
 import React, {
   createContext,
   useContext,
@@ -165,6 +166,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   const recheckedVersionRef = useRef<string | null>(null);
   useEffect(() => {
     if (
+      !isLanBrowser &&
       readyVersion &&
       updateInfo?.availableVersion !== readyVersion &&
       recheckedVersionRef.current !== readyVersion
@@ -184,6 +186,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   const kickedVersionRef = useRef<string | null>(null);
   useEffect(() => {
     if (
+      !isLanBrowser &&
       !import.meta.env.DEV &&
       availableVersion &&
       autoUpdateEnabled &&
@@ -218,6 +221,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
 
   // 应用启动时自动检查更新
   useEffect(() => {
+    if (isLanBrowser) return;
     // 延迟1秒后检查，避免影响启动体验
     const timer = setTimeout(() => {
       checkUpdate().catch((err) =>

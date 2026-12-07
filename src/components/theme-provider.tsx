@@ -1,3 +1,4 @@
+import { isLanBrowser } from "@/lib/lanEnvironment";
 import React, {
   createContext,
   useContext,
@@ -113,7 +114,7 @@ export function ThemeProvider({
 
   // Sync native window theme (Windows/macOS title bar)
   useEffect(() => {
-    if (typeof window === "undefined") {
+    if (isLanBrowser || typeof window === "undefined") {
       return;
     }
 

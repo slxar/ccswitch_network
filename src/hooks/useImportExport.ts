@@ -1,6 +1,10 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "@/lib/toast";
+import { isLanBrowser } from "@/lib/lanEnvironment";
+import { downloadFile, pickSqlFile } from "@/lib/lanFiles";
+import { requestLan } from "@/lib/lanTransport";
+import type { ConfigTransferResult } from "@/lib/api/settings";
 import { settingsApi } from "@/lib/api";
 
 export type ImportStatus =
@@ -34,6 +38,7 @@ export function useImportExport(
   const { onImportSuccess } = options;
 
   const [selectedFile, setSelectedFile] = useState("");
+  const [localFile, setLocalFile] = useState<File | null>(null);
   const [status, setStatus] = useState<ImportStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [backupId, setBackupId] = useState<string | null>(null);
@@ -41,6 +46,7 @@ export function useImportExport(
 
   const clearSelection = useCallback(() => {
     setSelectedFile("");
+    setLocalFile(null);
     setStatus("idle");
     setErrorMessage(null);
     setBackupId(null);
@@ -48,9 +54,13 @@ export function useImportExport(
 
   const selectImportFile = useCallback(async () => {
     try {
-      const filePath = await settingsApi.openFileDialog();
+      const file = isLanBrowser ? await pickSqlFile() : null;
+      const filePath = isLanBrowser
+        ? file?.name
+        : await settingsApi.openFileDialog();
       if (filePath) {
         setSelectedFile(filePath);
+        setLocalFile(file);
         setStatus("idle");
         setErrorMessage(null);
       }
@@ -81,7 +91,15 @@ export function useImportExport(
     setErrorMessage(null);
 
     try {
-      const result = await settingsApi.importConfigFromFile(selectedFile);
+      const result: ConfigTransferResult = localFile
+        ? await (
+            await requestLan("config", {
+              method: "POST",
+              headers: { "Content-Type": "application/sql" },
+              body: localFile,
+            })
+          ).json()
+        : await settingsApi.importConfigFromFile(selectedFile);
       if (!result.success) {
         setStatus("error");
         const message =
@@ -139,13 +157,18 @@ export function useImportExport(
     } finally {
       setIsImporting(false);
     }
-  }, [isImporting, onImportSuccess, selectedFile, t]);
+  }, [isImporting, localFile, onImportSuccess, selectedFile, t]);
 
   const exportConfig = useCallback(async () => {
     try {
       const now = new Date();
       const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}_${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
       const defaultName = `cc-switch-export-${stamp}.sql`;
+      if (isLanBrowser) {
+        downloadFile(defaultName, await (await requestLan("config")).blob());
+        toast.success(t("settings.configExported"));
+        return;
+      }
       const destination = await settingsApi.saveFileDialog(defaultName);
       if (!destination) {
         toast.error(

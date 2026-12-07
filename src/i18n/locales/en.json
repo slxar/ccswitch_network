@@ -534,11 +534,16 @@
   },
   "settings": {
     "remoteAccess": {
+      "desktopOnly": "Change this on the CC Switch host.",
+      "signIn": "Sign in",
+      "signOut": "Sign out",
+      "signInHelp": "Use the remote access password set on the CC Switch host.",
+      "desktopControls": "Manage the listener and its password in CC Switch on the host.",
       "title": "Remote access",
-      "browser": "Browser provider editor",
+      "browser": "Browser interface",
       "start": "Start remote access",
       "stop": "Stop remote access",
-      "description": "View and change providers on this machine over HTTPS. Remote access stops when CC Switch quits.",
+      "description": "Manage providers and settings on this machine over HTTPS. Remote access stops when CC Switch quits.",
       "address": "Browser address",
       "bindAddress": "Local IPv4 address",
       "bindHelp": "Use the address assigned to this machine on your local network. Leave blank to allow access only from this machine or through an SSH tunnel.",

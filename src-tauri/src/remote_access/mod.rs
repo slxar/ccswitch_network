@@ -1,31 +1,25 @@
 mod security;
+mod web;
 
 use self::security::{AccessAuth, LanIdentity, PasswordHash};
-use crate::agent_shutdown::{close_instances, supports_shutdown, ShutdownResult};
-use crate::app_config::AppType;
-use crate::provider::Provider;
-use crate::services::ProviderService;
-use crate::store::AppState;
 use axum::{
-    extract::{DefaultBodyLimit, Path, Request, State},
-    http::{header, HeaderValue, StatusCode},
+    extract::{DefaultBodyLimit, Request},
+    http::{HeaderValue, StatusCode},
     middleware::{self, Next},
-    response::{IntoResponse, Response},
-    routing::{get, post, put},
+    response::Response,
+    routing::post,
     Json, Router,
 };
-use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use serde::Serialize;
 use std::{
     net::{Ipv4Addr, SocketAddrV4},
     sync::Arc,
     time::Duration,
 };
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tokio::{sync::Mutex, task::JoinHandle};
 
 const PORT: u16 = 17777;
-const EDIT_CONFLICT: &str = "The provider changed. Reload it before saving.";
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -159,31 +153,8 @@ pub(crate) async fn stop_remote_access(
 }
 
 fn router(app: AppHandle, auth: Arc<AccessAuth>) -> Router {
-    let api = Router::new()
-        .route("/apps", get(list_apps))
-        .route("/apps/:app/providers", get(list_providers))
-        .route(
-            "/apps/:app/providers/:id",
-            get(read_provider).put(save_provider),
-        )
-        .route("/apps/:app/providers/:id/switch", put(switch_provider))
-        .route("/apps/:app/close", post(close_agents))
-        .layer(DefaultBodyLimit::max(1024 * 1024))
-        .with_state(app);
-
-    Router::new()
-        .route(
-            "/",
-            get(|| async { asset("text/html; charset=utf-8", include_str!("index.html")) }),
-        )
-        .route(
-            "/app.js",
-            get(|| async { asset("text/javascript; charset=utf-8", include_str!("app.js")) }),
-        )
-        .route(
-            "/app.css",
-            get(|| async { asset("text/css; charset=utf-8", include_str!("app.css")) }),
-        )
+    let (pages, api) = web::routes(app);
+    pages
         .nest("/api", authorized_api(api, auth))
         .layer(middleware::from_fn(protect_response))
 }
@@ -206,17 +177,15 @@ async fn protect_response(request: Request, next: Next) -> Response {
     let headers = response.headers_mut();
     for (name, value) in [
         ("cache-control", "no-store"),
-        ("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
+        ("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
         ("referrer-policy", "no-referrer"),
+        ("cross-origin-opener-policy", "same-origin"),
+        ("cross-origin-resource-policy", "same-origin"),
         ("x-content-type-options", "nosniff"),
     ] {
         headers.insert(name, HeaderValue::from_static(value));
     }
     response
-}
-
-fn asset(content_type: &'static str, body: &'static str) -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, content_type)], body)
 }
 
 type ApiError = (StatusCode, String);
@@ -238,170 +207,4 @@ async fn blocking<T: Send + 'static>(
             )
         })?
         .map(Json)
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct AgentApp {
-    id: String,
-    name: &'static str,
-    can_close: bool,
-    can_enable_multiple: bool,
-}
-
-async fn list_apps() -> Json<Vec<AgentApp>> {
-    Json(
-        AppType::all()
-            .map(|app| AgentApp {
-                id: app.as_str().to_owned(),
-                name: app.display_name(),
-                can_close: supports_shutdown(&app),
-                can_enable_multiple: app.spec().additive
-                    && !matches!(app, AppType::Hermes | AppType::Kimi),
-            })
-            .collect(),
-    )
-}
-
-#[derive(Serialize)]
-struct ProviderSummary {
-    id: String,
-    name: String,
-    active: bool,
-}
-
-async fn list_providers(
-    State(handle): State<AppHandle>,
-    Path(app): Path<String>,
-) -> ApiResult<Vec<ProviderSummary>> {
-    let app = app.parse::<AppType>().map_err(bad_request)?;
-    blocking(move || {
-        let state = handle.state::<AppState>();
-        let current = ProviderService::current(&state, app.clone()).map_err(bad_request)?;
-        let providers = ProviderService::list(&state, app).map_err(bad_request)?;
-        Ok(providers
-            .into_values()
-            .map(|provider| ProviderSummary {
-                active: provider.id == current,
-                id: provider.id,
-                name: provider.name,
-            })
-            .collect())
-    })
-    .await
-}
-
-fn find_provider(state: &AppState, app: AppType, id: &str) -> Result<Provider, String> {
-    ProviderService::list(state, app)
-        .map_err(|error| error.to_string())?
-        .shift_remove(id)
-        .ok_or_else(|| "Provider no longer exists.".to_string())
-}
-
-fn revision(provider: &Provider) -> String {
-    format!(
-        "{:x}",
-        Sha256::digest(
-            serde_json::to_vec(&(&provider.name, &provider.settings_config))
-                .expect("provider settings serialize as JSON"),
-        )
-    )
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ProviderEdit {
-    revision: String,
-    name: String,
-    settings_config: serde_json::Value,
-}
-
-async fn read_provider(
-    State(handle): State<AppHandle>,
-    Path((app, id)): Path<(String, String)>,
-) -> ApiResult<ProviderEdit> {
-    let app = app.parse::<AppType>().map_err(bad_request)?;
-    blocking(move || {
-        let provider = find_provider(&handle.state::<AppState>(), app, &id).map_err(bad_request)?;
-        Ok(ProviderEdit {
-            revision: revision(&provider),
-            name: provider.name,
-            settings_config: provider.settings_config,
-        })
-    })
-    .await
-}
-
-async fn save_provider(
-    State(handle): State<AppHandle>,
-    Path((app, id)): Path<(String, String)>,
-    Json(edit): Json<ProviderEdit>,
-) -> ApiResult<bool> {
-    let app = app.parse::<AppType>().map_err(bad_request)?;
-    let name = edit.name.trim().to_owned();
-    if name.is_empty() || name.len() > 256 || !edit.settings_config.is_object() {
-        return Err(bad_request("Enter a provider name and a JSON object."));
-    }
-
-    blocking(move || {
-        let app_type = app.clone();
-        let saved =
-            crate::commands::update_provider_on_host(&handle, app_type, None, None, |state| {
-                let mut provider = find_provider(state, app.clone(), &id)?;
-                if revision(&provider) != edit.revision {
-                    return Err(EDIT_CONFLICT.into());
-                }
-                provider.name = name;
-                provider.settings_config = edit.settings_config;
-                Ok(provider)
-            })
-            .map_err(|error| {
-                if error == EDIT_CONFLICT {
-                    (StatusCode::CONFLICT, error)
-                } else {
-                    bad_request(error)
-                }
-            })?;
-        crate::tray::emit_switched(&handle, &app, &id);
-        crate::tray::schedule_tray_refresh(&handle);
-        Ok(saved)
-    })
-    .await
-}
-
-async fn switch_provider(
-    State(handle): State<AppHandle>,
-    Path((app, id)): Path<(String, String)>,
-) -> ApiResult<crate::services::SwitchResult> {
-    let app_type = app.parse::<AppType>().map_err(bad_request)?;
-    let mut result = crate::commands::switch_provider(handle.clone(), app, id.clone())
-        .await
-        .map_err(bad_request)?;
-    if app_type == AppType::Claude
-        && crate::settings::get_settings().enable_claude_plugin_integration
-    {
-        let app = handle.clone();
-        let provider_id = id.clone();
-        let official = tokio::task::spawn_blocking(move || {
-            let state = app.state::<AppState>();
-            find_provider(&state, AppType::Claude, &provider_id)
-                .map(|provider| provider.has_official_category())
-        })
-        .await;
-        match official {
-            Ok(Ok(official))
-                if crate::commands::apply_claude_plugin_config(official)
-                    .await
-                    .is_ok() => {}
-            _ => result.warnings.push("claude_plugin_sync_failed".into()),
-        }
-    }
-    crate::tray::emit_switched(&handle, &app_type, &id);
-    crate::tray::schedule_tray_refresh(&handle);
-    Ok(Json(result))
-}
-
-async fn close_agents(Path(app): Path<String>) -> ApiResult<ShutdownResult> {
-    let app = app.parse::<AppType>().map_err(bad_request)?;
-    blocking(move || close_instances(&app).map_err(bad_request)).await
 }

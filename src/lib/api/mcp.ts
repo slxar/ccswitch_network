@@ -1,4 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { isLanBrowser } from "@/lib/lanEnvironment";
+import { listen } from "@tauri-apps/api/event";
+import { generateUUID } from "@/utils/uuid";
 import type { McpServer, McpServersMap, UnreadableEntry } from "@/types";
 import type { AppId } from "./types";
 
@@ -8,11 +11,33 @@ export interface McpConnectivityResult {
   status: "connected" | "authRequired" | "failed";
 }
 
+const browserChecks = new Map<string, () => void>();
+
 export const mcpApi = {
   async startConnectivityChecks(
     serverIds: string[],
     onResult: (result: McpConnectivityResult) => void,
   ): Promise<string> {
+    if (isLanBrowser) {
+      const subscription = generateUUID();
+      const unlisten = await listen<{
+        subscription: string;
+        result: McpConnectivityResult;
+      }>("remote-mcp-connectivity", ({ payload }) => {
+        if (payload.subscription === subscription) onResult(payload.result);
+      });
+      try {
+        const id = await invoke<string>("start_mcp_connectivity_checks", {
+          serverIds,
+          subscription,
+        });
+        browserChecks.set(id, unlisten);
+        return id;
+      } catch (error) {
+        unlisten();
+        throw error;
+      }
+    }
     const channel = new Channel<McpConnectivityResult>();
     channel.onmessage = onResult;
     return await invoke("start_mcp_connectivity_checks", {
@@ -22,6 +47,8 @@ export const mcpApi = {
   },
 
   async cancelConnectivityChecks(batchId: string): Promise<void> {
+    browserChecks.get(batchId)?.();
+    browserChecks.delete(batchId);
     await invoke("cancel_mcp_connectivity_checks", { batchId });
   },
 

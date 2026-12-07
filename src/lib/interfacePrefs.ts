@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isLanBrowser } from "@/lib/lanEnvironment";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 
 /**
@@ -53,6 +54,10 @@ function emit(next: InterfacePrefs) {
 }
 
 function applyZoom(zoom: ZoomLevel) {
+  if (isLanBrowser) {
+    document.documentElement.style.zoom = String(zoom);
+    return;
+  }
   try {
     void getCurrentWebview()
       .setZoom(zoom)

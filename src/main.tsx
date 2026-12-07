@@ -30,10 +30,11 @@ import { notifyBackgroundTaskFailed } from "@/lib/backgroundTaskNotice";
 import { initializeWindowActivity } from "@/lib/windowActivity";
 import { initializeInputModality } from "@/lib/inputModality";
 import { initializeInterfacePrefs } from "@/lib/interfacePrefs";
+import { isLanBrowser } from "@/lib/lanEnvironment";
 import { disableContextMenu } from "@/lib/disableContextMenu";
 
 installGlobalErrorHandlers();
-disableContextMenu();
+if (!isLanBrowser) disableContextMenu();
 
 // 根据平台添加 body class，便于平台特定样式
 try {
@@ -98,7 +99,9 @@ async function bootstrap() {
   initializeInterfacePrefs();
 
   // 等待当前语言的按需语言包加载完成（与下方初始化错误查询并行），首帧即显示正确文案
-  const initErrorPromise = invoke("get_init_error").catch((e) => {
+  const initErrorPromise = (
+    isLanBrowser ? Promise.resolve(null) : invoke("get_init_error")
+  ).catch((e) => {
     reportFrontendError("get_init_error", e);
     return null;
   });
@@ -161,6 +164,8 @@ async function bootstrap() {
       </FrontendErrorBoundary>
     </React.StrictMode>,
   );
+
+  if (isLanBrowser) return;
 
   void syncModelsDevPricingOnStartup()
     .then((result) => {

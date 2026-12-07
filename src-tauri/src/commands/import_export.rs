@@ -52,16 +52,24 @@ pub async fn import_config_from_file(
     #[allow(non_snake_case)] filePath: String,
     state: State<'_, AppState>,
 ) -> Result<Value, String> {
-    let app_state_for_sync = state.inner().clone();
+    import_config(state.inner().clone(), move |db| {
+        db.import_sql(&PathBuf::from(filePath))
+    })
+    .await
+}
+
+pub(crate) async fn import_config(
+    app_state_for_sync: AppState,
+    import: impl FnOnce(&Database) -> Result<String, AppError> + Send + 'static,
+) -> Result<Value, String> {
     let db = app_state_for_sync.db.clone();
     run_with_database_restore_lock(move || {
         tauri::async_runtime::spawn_blocking(move || {
-            let path_buf = PathBuf::from(&filePath);
             let backup_id = {
                 // SQL restore replaces the `skills` table. Exclude local Skill
                 // mutations while the database image is being swapped.
                 let _skill_state_guard = skill_state_write_guard();
-                db.import_sql(&path_buf)?
+                import(&db)?
             };
             let warning =
                 post_sync_warning_from_result(Ok(run_post_import_sync(&app_state_for_sync)));

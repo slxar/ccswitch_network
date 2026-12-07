@@ -1,3 +1,4 @@
+import { isLanBrowser } from "@/lib/lanEnvironment";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { focusManager } from "@tanstack/react-query";
@@ -74,7 +75,8 @@ export function initializeWindowActivity() {
   // decorative heartbeat. Native visibility covers WebViews that remain
   // document-visible after being hidden.
   focusManager.setEventListener((handleFocus) => {
-    const currentWindow = isTauri() ? getCurrentWindow() : undefined;
+    const currentWindow =
+      isTauri() && !isLanBrowser ? getCurrentWindow() : undefined;
     let focused = document.hasFocus();
     let nativeVisible = true;
     let focusRevision = 0;

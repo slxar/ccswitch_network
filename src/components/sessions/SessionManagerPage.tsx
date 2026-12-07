@@ -1,3 +1,4 @@
+import { isLanBrowser } from "@/lib/lanEnvironment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -439,6 +440,7 @@ export function SessionManagerPage({
   }, [archiveScopedSessions]);
 
   const terminalName = useMemo(() => {
+    if (isLanBrowser) return null;
     if (!isMac()) return null;
     const value = settings?.preferredTerminal || "terminal";
     const key = `settings.terminal.options.macos.${value}`;
