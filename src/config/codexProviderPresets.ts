@@ -877,8 +877,7 @@ requires_openai_auth = true`,
     name: "SudoCode.chat",
     family: "sudocode",
     websiteUrl: "https://sudocode.chat",
-    apiKeyUrl:
-      "https://sudocode.chat/sign-up?aff=CC-SWITCH&utm_source=cc-switch&utm_medium=sponsor&utm_campaign=ccswitch",
+    apiKeyUrl: "https://links.sudocode.chat/cc-switch-app",
     category: "third_party",
     auth: generateThirdPartyAuth(""),
     config: `model_provider = "custom"
@@ -1030,16 +1029,16 @@ requires_openai_auth = true`,
   },
   {
     name: "88API",
-    websiteUrl: "https://88api.ai",
-    apiKeyUrl: "https://88api.ai/sign-up?aff=HSGY",
+    websiteUrl: "https://88api.net",
+    apiKeyUrl: "https://88api.net/sign-up?aff=HSGY",
     category: "aggregator",
     auth: generateThirdPartyAuth(""),
     config: generateThirdPartyConfig(
       "88api",
-      "https://api.88api.ai/v1",
+      "https://api.88api.net/v1",
       "gpt-6.1-sol",
     ),
-    endpointCandidates: ["https://api.88api.ai/v1", "https://88api.ai/v1"],
+    endpointCandidates: ["https://api.88api.net/v1", "https://88api.net/v1"],
     isPartner: true,
     partnerPromotionKey: "88api",
     icon: "88api",
@@ -1780,7 +1779,6 @@ model_reasoning_effort = "high"
 [model_providers.custom]
 name = "Azure OpenAI"
 base_url = "https://YOUR_RESOURCE_NAME.openai.azure.com/openai"
-env_key = "OPENAI_API_KEY"
 query_params = { "api-version" = "2025-04-01-preview" }
 wire_api = "responses"
 requires_openai_auth = true`,

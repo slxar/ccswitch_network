@@ -1089,7 +1089,12 @@
           "xfce4Terminal": "Xfce4 Terminali",
           "alacritty": "Alacritty",
           "kitty": "Kitty",
-          "ghostty": "Ghostty"
+          "ghostty": "Ghostty",
+          "ptyxis": "Ptyxis",
+          "gnomeConsole": "GNOME Console",
+          "terminator": "Terminator",
+          "wezterm": "WezTerm",
+          "foot": "foot"
         }
       }
     },
@@ -2314,6 +2319,9 @@
     "reasoningModeHint": "Yukarı akış Chat API düşünmeyi açıp kapatabildiğinde açın. Kimi, GLM ve Qwen genellikle bunu yapabilir.",
     "reasoningEffortToggle": "Muhakeme Çabasını Destekler",
     "reasoningEffortHint": "Yukarı akış, düşük/yüksek/maks. gibi düşünme derinliğini desteklediğinde açın. Ayrıca düşünme modunu açar ve Codex'nin muhakeme çabasını yukarı akış Sohbet parametresine eşler.",
+    "thinkingParamLabel": "Düşünme anahtarı alanı",
+    "thinkingParamHint": "Yukarı akışa düşünmeyi açıp kapatmasını bildiren istek alanı. Yukarı akış yalnızca reasoning_effort kabul edip thinking alanını reddediyorsa \"Gönderme\" seçeneğini seçin.",
+    "thinkingParamNone": "Gönderme",
     "reasoningGroupTitle": "Muhakeme Yeteneği",
     "keyFieldsHint": "Uç nokta, anahtar, model, akıl yürütme çabası, bağlam penceresi ve uyumluluk anahtarları sağlayıcıyı takip eder; geri kalan her şey, kaydedildikten sonra her sağlayıcı için geçerli olan genel bir Codex ayarıdır.",
     "inactiveFieldsHint": "Bu sağlayıcıya daha eski bir sürümle kaydedilmiş; geçiş artık bunları uygulamamaktadır. TOML'yi kopyalamak ve ihtiyacınız varsa yukarıya yapıştırmak için birine tıklayın.",
@@ -4486,6 +4494,7 @@
     "desktopConnected": "Bağlı",
     "desktopNotConnected": "Bağlı değil",
     "newVersion": "{{version}} mevcut",
+    "notDetected": "Algılanamadı",
     "notRunnable": "Çalıştırılamıyor",
     "updateNeedsNode": "{{version}} sürümü Node {{required}} gerektiriyor; bu kurulumda Node {{current}} çalışıyor. Önce Node'u yükseltin.",
     "otherInstalls": "{{count}} daha fazla yükleme",
