@@ -94,6 +94,8 @@ pub(super) fn is_allowed(command: &str) -> bool {
         "get_settings"
         | "save_settings"
         | "get_config_status"
+        | "is_desktop_app_installed"
+        | "get_agy_admin_gateway_path"
         | "get_config_dir"
         | "get_app_config_dir_override"
         | "get_auto_update_status"
