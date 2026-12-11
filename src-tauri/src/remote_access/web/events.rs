@@ -8,6 +8,7 @@ use tauri::{AppHandle, EventId, Listener};
 
 const EVENTS: &[&str] = &[
     "provider-switched",
+    "official-account-cards-updated",
     "universal-provider-synced",
     "profile-applied",
     "proxy-flags-changed",

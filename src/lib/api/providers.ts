@@ -227,6 +227,15 @@ export const providersApi = {
     });
   },
 
+  async onOfficialCardsUpdated(
+    handler: (event: { appType: AppId }) => void,
+  ): Promise<UnlistenFn> {
+    return listen<{ appType: AppId }>(
+      "official-account-cards-updated",
+      (event) => handler(event.payload),
+    );
+  },
+
   /**
    * 打开指定提供商的终端
    * 任何提供商都可以打开终端，不受是否为当前激活提供商的限制
