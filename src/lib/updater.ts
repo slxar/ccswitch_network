@@ -10,6 +10,7 @@ export interface UpdateInfo {
   availableVersion: string;
   notes?: string;
   releaseUrl?: string;
+  hasUpdater?: boolean;
 }
 
 /** 自动更新在后台下好、等用户确认安装的版本（后端 `app_update::ReadyUpdate`）。 */
@@ -46,6 +47,7 @@ interface NetworkRelease {
   url: string;
   notes?: string | null;
   isNewer: boolean;
+  hasUpdater: boolean;
 }
 
 type UpdateCheck =
@@ -66,6 +68,7 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
       availableVersion: release.version,
       notes: release.notes ?? undefined,
       releaseUrl: release.url,
+      hasUpdater: release.hasUpdater,
     },
   };
 }

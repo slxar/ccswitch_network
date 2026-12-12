@@ -26,12 +26,20 @@ pub struct NetworkRelease {
     pub url: String,
     notes: Option<String>,
     pub is_newer: bool,
+    has_updater: bool,
 }
 
 #[derive(Deserialize)]
 struct GitHubRelease {
     tag_name: String,
     body: Option<String>,
+    #[serde(default)]
+    assets: Vec<GitHubReleaseAsset>,
+}
+
+#[derive(Deserialize)]
+struct GitHubReleaseAsset {
+    name: String,
 }
 
 fn parse_release(
@@ -39,13 +47,18 @@ fn parse_release(
     current: &semver::Version,
 ) -> Result<NetworkRelease, String> {
     let tag = release.tag_name.as_str();
-    let version = semver::Version::parse(tag.strip_prefix('v').unwrap_or(tag))
+    let mut version = semver::Version::parse(tag.strip_prefix('v').unwrap_or(tag))
         .map_err(|_| "The latest Network release has an invalid version tag.")?;
+    version.build = semver::BuildMetadata::EMPTY;
     Ok(NetworkRelease {
         is_newer: version.cmp_precedence(current).is_gt(),
         version: version.to_string(),
         url: format!("{NETWORK_RELEASES_URL}/tag/{tag}"),
         notes: release.body,
+        has_updater: release
+            .assets
+            .iter()
+            .any(|asset| asset.name == "latest.json"),
     })
 }
 
@@ -122,10 +135,23 @@ pub fn is_portable() -> bool {
         .unwrap_or(false)
 }
 
-// The Network fork publishes packages through GitHub Releases. There is no
-// signed Tauri update feed in the fork's bundle configuration.
 pub fn auto_install_supported() -> bool {
-    false
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) || is_portable() {
+        return false;
+    }
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| {
+            let macos = exe.parent()?;
+            let contents = macos.parent()?;
+            let bundle = contents.parent()?;
+            Some(
+                macos.ends_with("MacOS")
+                    && contents.ends_with("Contents")
+                    && bundle.extension().is_some_and(|ext| ext == "app"),
+            )
+        })
+        .unwrap_or(false)
 }
 
 fn enabled() -> bool {
@@ -207,7 +233,11 @@ pub fn begin_install() -> Option<InstallGuard> {
 }
 
 pub fn build_updater(app: &AppHandle) -> Result<Updater, String> {
-    let builder = app.updater_builder();
+    let mut builder = app.updater_builder().timeout(Duration::from_secs(120));
+    if let Some(proxy) = crate::proxy::http_client::get_current_proxy_url() {
+        let url = reqwest::Url::parse(&proxy).map_err(|_| "Invalid update proxy URL")?;
+        builder = builder.proxy(url);
+    }
     // Windows 上 updater 以 `msiexec /passive /promptrestart` 安装 MSI。passive 没有模态框、
     // 未指定重启选项时，安装目录里有文件被占用，Windows Installer 会不经确认直接重启系统
     // （#8534）。`/promptrestart` 只对应 REBOOTPROMPT，挡不住这一点，因此显式追加
@@ -327,16 +357,31 @@ mod network_release_tests {
                 GitHubRelease {
                     tag_name: tag.into(),
                     body: None,
+                    assets: Vec::new(),
                 },
                 &current,
             )
         };
         let release = parse("v4.0.53").unwrap();
         assert!(release.is_newer);
+        assert!(!release.has_updater);
         assert_eq!(release.version, "4.0.53");
         assert_eq!(release.url, format!("{NETWORK_RELEASES_URL}/tag/v4.0.53"));
         assert!(!parse("4.0.52+build.1").unwrap().is_newer);
         assert!(!parse("4.0.52-beta.1").unwrap().is_newer);
         assert!(parse("../../other-repo").is_err());
+    }
+
+    #[test]
+    fn network_release_matches_signed_feed_version_and_preserves_tag_link() {
+        let release = serde_json::from_str(
+            r#"{"tag_name":"v4.0.53+network.fedcba098765","assets":[{"name":"latest.json"}]}"#,
+        )
+        .unwrap();
+        let release = parse_release(release, &semver::Version::new(4, 0, 52)).unwrap();
+        assert!(release.is_newer);
+        assert!(release.has_updater);
+        assert_eq!(release.version, "4.0.53");
+        assert!(release.url.ends_with("/v4.0.53+network.fedcba098765"));
     }
 }

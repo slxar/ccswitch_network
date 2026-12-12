@@ -25,9 +25,14 @@ import { WHATS_NEW_ENTRIES, entriesUpTo } from "@/lib/whatsNew";
 import ccswitchLogo from "@/assets/icons/logo.svg";
 import { extractErrorMessage } from "@/utils/errorUtils";
 import { NETWORK_RELEASES_URL, NETWORK_REPOSITORY_URL } from "@/lib/updater";
+import { isLanBrowser } from "@/lib/lanEnvironment";
+import { Switch } from "@/components/ui/switch";
+import { SettingsRow } from "./SettingsLayout";
 
 interface AboutSectionProps {
   isPortable: boolean;
+  autoUpdateEnabled: boolean;
+  onAutoSave: (updates: { autoUpdateEnabled: boolean }) => Promise<boolean>;
 }
 
 // 应用自身版本（getVersion，本地毫秒级、无网络）也缓存一份，纯为重挂时免去 loading 闪烁。
@@ -48,7 +53,11 @@ function readStarPromptDismissed(): boolean {
  * 设置 → 关于：版本、便携模式、检查更新 / 安装并重启、项目链接。
  * 命令行应用的安装与升级在侧栏「应用」页。
  */
-export function AboutSection({ isPortable }: AboutSectionProps) {
+export function AboutSection({
+  isPortable,
+  autoUpdateEnabled,
+  onAutoSave,
+}: AboutSectionProps) {
   const { t } = useTranslation();
   // 惰性初始化自模块缓存：重挂时首帧即渲染上次的值，避免 loading 闪烁；首次挂载缓存
   // 为空则回退到原始初值（null / loading）。
@@ -57,6 +66,7 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
     () => appVersionCache === null,
   );
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const [isInstalling, setIsInstalling] = useState(false);
   const [starPromptDismissed, setStarPromptDismissed] = useState(
     readStarPromptDismissed,
   );
@@ -65,7 +75,27 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
     [version],
   );
 
-  const { hasUpdate, updateInfo, checkUpdate, isChecking } = useUpdate();
+  const {
+    hasUpdate,
+    updateInfo,
+    checkUpdate,
+    isChecking,
+    autoUpdateSupported,
+    autoUpdateDownloading,
+    readyUpdate,
+    refreshAutoUpdate,
+    startAutoDownload,
+    routingInUse,
+  } = useUpdate();
+  const desktopUpdates = !isLanBrowser && !isPortable && autoUpdateSupported;
+  const canInstall = desktopUpdates && updateInfo?.hasUpdater === true;
+
+  const handleAutoUpdateChange = async (enabled: boolean) => {
+    if (await onAutoSave({ autoUpdateEnabled: enabled })) {
+      await refreshAutoUpdate();
+      if (enabled) void startAutoDownload();
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -119,8 +149,27 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
   }, []);
 
   const handleCheckUpdate = useCallback(async () => {
-    if (hasUpdate) {
+    if (hasUpdate && !canInstall) {
       await handleOpenReleaseNotes();
+      return;
+    }
+
+    if (hasUpdate) {
+      setIsInstalling(true);
+      try {
+        if (await settingsApi.installUpdateAndRestart()) return;
+        await refreshAutoUpdate();
+        if ((await checkUpdate()) === "up-to-date") {
+          toast.success(t("settings.upToDate"), { closeButton: true });
+        }
+      } catch (error) {
+        toast.error(t("autoUpdate.installFailed"), {
+          description: extractErrorMessage(error) || undefined,
+          closeButton: true,
+        });
+      } finally {
+        setIsInstalling(false);
+      }
       return;
     }
 
@@ -138,7 +187,14 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
         closeButton: true,
       });
     }
-  }, [checkUpdate, handleOpenReleaseNotes, hasUpdate, t]);
+  }, [
+    canInstall,
+    checkUpdate,
+    handleOpenReleaseNotes,
+    hasUpdate,
+    refreshAutoUpdate,
+    t,
+  ]);
 
   const displayVersion = version ?? t("common.unknown");
 
@@ -175,14 +231,24 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
           variant={hasUpdate ? "solid" : "neutral"}
           size="regular"
           onClick={handleCheckUpdate}
-          disabled={isChecking}
+          disabled={isChecking || isInstalling}
         >
-          {hasUpdate ? (
+          {isInstalling ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              {t("settings.updating")}
+            </>
+          ) : hasUpdate ? (
             <>
               <Download className="h-3.5 w-3.5" />
-              {t("settings.networkDownloadRelease", {
-                version: updateInfo?.availableVersion,
-              })}
+              {t(
+                canInstall
+                  ? "settings.updateTo"
+                  : "settings.networkDownloadRelease",
+                {
+                  version: updateInfo?.availableVersion,
+                },
+              )}
             </>
           ) : isChecking ? (
             <>
@@ -208,7 +274,34 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
           {updateInfo.notes && (
             <p className="line-clamp-3 text-fg-2">{updateInfo.notes}</p>
           )}
+          {canInstall && routingInUse && (
+            <p className="text-fg-2">{t("autoUpdate.readyBodyRouting")}</p>
+          )}
+          {canInstall && autoUpdateEnabled && (
+            <p role="status" className="text-fg-2">
+              {readyUpdate?.version === updateInfo.availableVersion
+                ? t("autoUpdate.downloadedInline")
+                : autoUpdateDownloading
+                  ? t("autoUpdate.downloadingInline")
+                  : null}
+            </p>
+          )}
         </div>
+      )}
+
+      {desktopUpdates && (
+        <SettingsRow
+          className="px-5 py-4"
+          label={t("autoUpdate.toggle")}
+          description={t("autoUpdate.toggleHelp")}
+          control={
+            <Switch
+              checked={autoUpdateEnabled}
+              onCheckedChange={(value) => void handleAutoUpdateChange(value)}
+              aria-label={t("autoUpdate.toggle")}
+            />
+          }
+        />
       )}
 
       <div className="flex flex-wrap items-center gap-2 px-5 py-4">

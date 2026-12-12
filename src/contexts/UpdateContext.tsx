@@ -75,6 +75,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   const [downloadRequested, setDownloadRequested] = useState(false);
 
   const refreshAutoUpdate = useCallback(async () => {
+    if (isLanBrowser) return;
     try {
       const status = await settingsApi.getAutoUpdateStatus();
       setAutoUpdateSupported(status.supported);
@@ -106,6 +107,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
 
   // 后台下载在后端进行：挂载时取一次（轻量模式下主窗口会重建），之后听下载完成的事件
   useEffect(() => {
+    if (isLanBrowser) return;
     void refreshAutoUpdate();
     let unlisten: (() => void) | undefined;
     let disposed = false;
@@ -193,6 +195,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
       !isLanBrowser &&
       !import.meta.env.DEV &&
       availableVersion &&
+      updateInfo?.hasUpdater &&
       autoUpdateEnabled &&
       autoUpdateSupported &&
       !readyVersion &&
@@ -204,6 +207,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
     }
   }, [
     availableVersion,
+    updateInfo?.hasUpdater,
     autoUpdateEnabled,
     autoUpdateSupported,
     readyVersion,
@@ -245,6 +249,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
           currentVersion: "",
           availableVersion: readyUpdate.version,
           notes: readyUpdate.notes ?? undefined,
+          hasUpdater: true,
         }
       : null);
 

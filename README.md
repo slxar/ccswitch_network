@@ -28,7 +28,9 @@ The web interface can read and change provider settings, including API keys. Sto
 
 CC Switch Network follows the upstream `main` branch, including changes between upstream releases. Each successful sync publishes a Network release with verified macOS arm64 downloads. The release tag pins the exact Network commit used to build the artifacts, and the release notes identify the imported upstream commit.
 
-**Settings → About** checks the fork for newer application versions. For a newer sync build with the same application version, use [GitHub Releases](https://github.com/slxar/ccswitch_network/releases).
+**Settings → About** checks this fork’s GitHub Releases. The Apple Silicon app bundle can download, verify, and install signed updates and restart. Install the current app ZIP once if you’re switching from a build released before in-app updates were enabled. Standalone executables use the release download page.
+
+Each published build gets an increasing version, even when the upstream version stays the same. The source version continues to track upstream.
 
 ## Run from source
 

@@ -59,9 +59,9 @@ describe("UpdateProvider auto update", () => {
     vi.unstubAllEnvs();
   });
 
-  const available = (version: string) => ({
+  const available = (version: string, hasUpdater = true) => ({
     status: "available",
-    info: { currentVersion: "4.0.0", availableVersion: version },
+    info: { currentVersion: "4.0.0", availableVersion: version, hasUpdater },
   });
 
   it("starts the background download as soon as the startup check finds a new version", async () => {
@@ -102,6 +102,22 @@ describe("UpdateProvider auto update", () => {
       () => expect(screen.getByTestId("probe")).toHaveTextContent("true:4.1.0"),
       { timeout: 3000 },
     );
+    expect(mocks.downloadAppUpdate).not.toHaveBeenCalled();
+  });
+
+  it("keeps unsigned releases available for manual download", async () => {
+    vi.stubEnv("DEV", false);
+    mocks.status.enabled = true;
+    mocks.checkForUpdate.mockResolvedValue(available("4.1.0", false));
+    render(
+      <UpdateProvider>
+        <Probe />
+      </UpdateProvider>,
+    );
+    await act(async () => {
+      await ctx.checkUpdate();
+    });
+    expect(screen.getByTestId("probe")).toHaveTextContent("true:4.1.0");
     expect(mocks.downloadAppUpdate).not.toHaveBeenCalled();
   });
 
