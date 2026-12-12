@@ -14,10 +14,10 @@ use crate::proxy::providers::{
     codex_provider_uses_anthropic, codex_provider_uses_chat_completions, get_adapter,
     get_claude_api_format, CHATGPT_CODEX_BASE_URL,
 };
-use crate::proxy::sse::{split_sse_lines, strip_sse_field, SseBuffer};
+mod stream;
 
 const PROMPT: &str = "Reply with OK.";
-const MAX_RESPONSE_BYTES: usize = 128 * 1024;
+const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -56,8 +56,7 @@ impl ModelTestPrompt<'_> {
     fn output_limit(self, quick_limit: u32) -> u32 {
         match self {
             Self::Quick => quick_limit,
-            Self::Custom(_) => 1024,
-            Self::Fingerprint(_) => 8192,
+            Self::Custom(_) | Self::Fingerprint(_) => 8192,
         }
     }
 }
@@ -78,6 +77,10 @@ enum Protocol {
 }
 
 impl Protocol {
+    fn streams(self, prompt: ModelTestPrompt<'_>) -> bool {
+        matches!(self, Self::ChatGpt) || prompt.detailed()
+    }
+
     fn from_config(app: &AppType, provider: &Provider) -> Result<Self, String> {
         let settings = &provider.settings_config;
         let string = |path| settings.pointer(path).and_then(Value::as_str);
@@ -131,18 +134,19 @@ impl Protocol {
         prompt: ModelTestPrompt<'_>,
     ) -> Result<(Url, Value), String> {
         let text = prompt.text();
+        let stream = self.streams(prompt);
         let (path, body) = match self {
             Self::Chat => (
                 "chat/completions",
-                json!({"model": model, "messages": [{"role": "user", "content": text}], "max_tokens": prompt.output_limit(48), "stream": false}),
+                json!({"model": model, "messages": [{"role": "user", "content": text}], "max_tokens": prompt.output_limit(48), "stream": stream}),
             ),
             Self::Responses => (
                 "responses",
-                json!({"model": model, "input": text, "max_output_tokens": prompt.output_limit(256), "store": false, "stream": false}),
+                json!({"model": model, "input": text, "max_output_tokens": prompt.output_limit(256), "store": false, "stream": stream}),
             ),
             Self::Messages => (
                 "messages",
-                json!({"model": model, "messages": [{"role": "user", "content": text}], "max_tokens": prompt.output_limit(48), "stream": false}),
+                json!({"model": model, "messages": [{"role": "user", "content": text}], "max_tokens": prompt.output_limit(48), "stream": stream}),
             ),
             Self::Gemini => {
                 let model = normalize_gemini_model_id(model);
@@ -154,7 +158,11 @@ impl Protocol {
                 {
                     return Err("Enter a Gemini model ID, such as gemini-2.5-flash.".into());
                 }
-                let endpoint = format!("/v1beta/models/{model}:generateContent");
+                let endpoint = if stream {
+                    format!("/v1beta/models/{model}:streamGenerateContent?alt=sse")
+                } else {
+                    format!("/v1beta/models/{model}:generateContent")
+                };
                 return Ok((
                     http_url(&resolve_gemini_native_url(base, &endpoint, full_url))?,
                     json!({"contents": [{"role": "user", "parts": [{"text": text}]}], "generationConfig": {"maxOutputTokens": prompt.output_limit(64)}}),
@@ -183,14 +191,13 @@ impl Protocol {
         if body.get("error").is_some_and(|error| !error.is_null()) {
             return ModelOutput::default();
         }
-        let (text, finish_path, partial_reason) = match self {
+        let (text, finish_path) = match self {
             Self::Chat => (
                 body.pointer("/choices/0/message/content")
                     .and_then(Value::as_str)
                     .map(str::to_owned)
                     .unwrap_or_else(|| text_parts(body, "/choices/0/message/content").collect()),
                 "/choices/0/finish_reason",
-                "length",
             ),
             Self::Responses | Self::ChatGpt => (
                 array_at(body, "/output")
@@ -200,22 +207,31 @@ impl Protocol {
                     .collect::<Vec<_>>()
                     .join("\n"),
                 "/status",
-                "incomplete",
             ),
             Self::Messages => (
                 text_parts(body, "/content").collect::<Vec<_>>().join("\n"),
                 "/stop_reason",
-                "max_tokens",
             ),
             Self::Gemini => (
                 text_parts(body, "/candidates/0/content/parts").collect(),
                 "/candidates/0/finishReason",
-                "MAX_TOKENS",
             ),
         };
         ModelOutput {
             text,
-            partial: body.pointer(finish_path).and_then(Value::as_str) == Some(partial_reason),
+            partial: body
+                .pointer(finish_path)
+                .and_then(Value::as_str)
+                .is_some_and(|reason| !self.is_natural_finish(reason)),
+        }
+    }
+
+    fn is_natural_finish(self, reason: &str) -> bool {
+        match self {
+            Self::Chat => reason == "stop",
+            Self::Responses | Self::ChatGpt => reason == "completed",
+            Self::Messages => matches!(reason, "end_turn" | "stop_sequence"),
+            Self::Gemini => reason == "STOP",
         }
     }
 }
@@ -241,17 +257,24 @@ fn http_url(raw: &str) -> Result<Url, String> {
 }
 
 fn model_request(
+    protocol: Protocol,
     url: Url,
     body: Value,
     prompt: ModelTestPrompt<'_>,
 ) -> Result<RequestBuilder, String> {
     let client = crate::proxy::http_client::no_redirect_for_url(url.as_str())
         .map_err(|_| "Could not initialize the network client.".to_string())?;
+    let accept = match protocol {
+        Protocol::ChatGpt => "text/event-stream",
+        _ if protocol.streams(prompt) => "text/event-stream, application/json",
+        _ => "application/json",
+    };
     Ok(client
         .post(url)
         .json(&body)
+        .header("Accept", accept)
         .timeout(Duration::from_secs(if prompt.detailed() {
-            120
+            300
         } else {
             40
         })))
@@ -291,7 +314,7 @@ pub(crate) async fn test_model(
         .and_then(|meta| meta.is_full_url)
         .unwrap_or(false);
     let (url, body) = protocol.request(&base, full_url, model, prompt)?;
-    let mut request = model_request(url, body, prompt)?;
+    let mut request = model_request(protocol, url, body, prompt)?;
     let adapter = get_adapter(app)
         .filter(|_| !matches!(app, AppType::OpenCode | AppType::OpenClaw | AppType::Hermes));
     if let Some((adapter, auth)) = adapter
@@ -337,9 +360,8 @@ pub(crate) async fn test_chatgpt_model(
 ) -> Result<ProviderModelTestResult, String> {
     let protocol = Protocol::ChatGpt;
     let (url, body) = protocol.request(CHATGPT_CODEX_BASE_URL, false, model, prompt)?;
-    let mut request = model_request(url, body, prompt)?
+    let mut request = model_request(protocol, url, body, prompt)?
         .bearer_auth(token)
-        .header("Accept", "text/event-stream")
         .header("originator", CODEX_OAUTH_ORIGINATOR)
         .header("version", CODEX_OAUTH_CLIENT_VERSION)
         .header(
@@ -361,7 +383,11 @@ async fn run_test(
     let (output, message, status) = match request.send().await {
         Ok(response) if response.status().is_success() => {
             let status = response.status().as_u16();
-            let result = match read_output(protocol, response, prompt).await {
+            let result = match read_output(protocol, response).await {
+                Ok(output) if output.partial => (
+                    Some(output),
+                    "The provider did not finish the response.".into(),
+                ),
                 Ok(output) if !output.text.trim().is_empty() => {
                     (Some(output), "The model generated a response.".into())
                 }
@@ -386,13 +412,13 @@ async fn run_test(
         Err(error) => (None, network_error(&error), None),
     };
     Ok(ProviderModelTestResult {
-        success: output.is_some(),
+        success: output.as_ref().is_some_and(|output| !output.partial),
         message,
         elapsed_ms: start.elapsed().as_millis() as u64,
         http_status: status,
         partial: prompt.detailed() && output.as_ref().is_some_and(|output| output.partial),
         output: output
-            .filter(|_| prompt.detailed())
+            .filter(|output| prompt.detailed() && !output.text.trim().is_empty())
             .map(|output| output.text),
     })
 }
@@ -405,108 +431,48 @@ fn network_error(error: &reqwest::Error) -> String {
 async fn read_output(
     protocol: Protocol,
     mut response: Response,
-    prompt: ModelTestPrompt<'_>,
 ) -> Result<ModelOutput, reqwest::Error> {
-    if matches!(protocol, Protocol::ChatGpt) {
-        return read_chatgpt_stream(response, prompt).await;
-    }
-    let mut pending = Vec::new();
+    let mut body = Vec::new();
+    let mut detected_json = false;
+    const BOM: &[u8] = &[0xef, 0xbb, 0xbf];
     while let Some(chunk) = response.chunk().await? {
-        if pending.len() + chunk.len() > MAX_RESPONSE_BYTES {
-            return Ok(ModelOutput::default());
+        let remaining = MAX_RESPONSE_BYTES - body.len();
+        body.extend_from_slice(&chunk[..remaining.min(chunk.len())]);
+        if !detected_json && !BOM.starts_with(&body) {
+            if let Some(first) = body
+                .strip_prefix(BOM)
+                .unwrap_or(&body)
+                .iter()
+                .copied()
+                .find(|byte| !byte.is_ascii_whitespace())
+            {
+                if !matches!(first, b'{' | b'[') {
+                    return stream::read_stream(protocol, response, &body).await;
+                }
+                detected_json = true;
+            }
         }
-        pending.extend_from_slice(&chunk);
+        if chunk.len() > remaining {
+            return Ok(ModelOutput {
+                partial: true,
+                ..ModelOutput::default()
+            });
+        }
     }
-    Ok(serde_json::from_slice(&pending)
+    let body = body.strip_prefix(BOM).unwrap_or(&body);
+    Ok(serde_json::from_slice(body)
         .map(|body| protocol.output(&body))
         .unwrap_or_default())
-}
-
-async fn read_chatgpt_stream(
-    mut response: Response,
-    prompt: ModelTestPrompt<'_>,
-) -> Result<ModelOutput, reqwest::Error> {
-    let mut events = SseBuffer::new();
-    let mut text = String::new();
-    let mut remaining = MAX_RESPONSE_BYTES;
-    loop {
-        let chunk = match response.chunk().await {
-            Ok(Some(chunk)) => chunk,
-            Ok(None) => break,
-            Err(_) if !text.trim().is_empty() => break,
-            Err(error) => return Err(error),
-        };
-        let size = remaining.min(chunk.len());
-        events.push_bytes(&chunk[..size]);
-        remaining -= size;
-        while let Some(block) = events.next_block() {
-            if let Some(output) = read_chatgpt_event(block, &mut text, prompt) {
-                return Ok(output);
-            }
-        }
-        if remaining == 0 {
-            break;
-        }
-    }
-    if let Some(output) = read_chatgpt_event(events.pending(), &mut text, prompt) {
-        return Ok(output);
-    }
-    if text.is_empty() {
-        if let Ok(body) = serde_json::from_str(events.pending()) {
-            return Ok(Protocol::ChatGpt.output(&body));
-        }
-    }
-    Ok(ModelOutput {
-        text,
-        partial: true,
-    })
-}
-
-fn read_chatgpt_event(
-    block: &str,
-    text: &mut String,
-    prompt: ModelTestPrompt<'_>,
-) -> Option<ModelOutput> {
-    let data = split_sse_lines(block)
-        .into_iter()
-        .filter_map(|line| strip_sse_field(line, "data"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    if data.trim() == "[DONE]" {
-        return Some(ModelOutput {
-            text: std::mem::take(text),
-            partial: false,
-        });
-    }
-    let event: Value = serde_json::from_str(&data).ok()?;
-    match event["type"].as_str()? {
-        "response.output_text.delta" => {
-            text.push_str(event["delta"].as_str()?);
-            if !prompt.detailed() && !text.trim().is_empty() {
-                return Some(ModelOutput {
-                    text: std::mem::take(text),
-                    partial: false,
-                });
-            }
-            None
-        }
-        "response.completed" | "response.incomplete" => {
-            let mut output = Protocol::Responses.output(&event["response"]);
-            if output.text.trim().is_empty() {
-                output.text = std::mem::take(text);
-            }
-            output.partial |= event["type"] == "response.incomplete";
-            Some(output)
-        }
-        "response.failed" | "error" => Some(ModelOutput::default()),
-        _ => None,
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::{extract::Json, http::HeaderMap, response::Redirect, routing::post, Router};
+    use axum::{
+        body::Body, extract::Json, http::HeaderMap, response::Redirect, routing::post, Router,
+    };
+    use futures::{stream, StreamExt};
+    use tokio::sync::Notify;
 
     #[tokio::test]
     async fn provider_model_test_authenticates_and_checks_model_output() {
@@ -518,6 +484,7 @@ mod tests {
                     assert_eq!(body["model"], "test-model");
                     let text = body["messages"][0]["content"].as_str().unwrap();
                     assert!(matches!(text, PROMPT | "Explain the test"));
+                    assert_eq!(body["stream"], text != PROMPT);
                     Json(json!({"choices":[{"message":{"content":format!("Answer to {text}")}}]}))
                 }),
             )
@@ -580,6 +547,76 @@ mod tests {
         server.abort();
     }
 
+    #[tokio::test]
+    async fn provider_model_test_waits_for_remaining_stream_and_requires_completion() {
+        const FIRST: &str =
+            "data: {\"choices\":[{\"delta\":{\"content\":\"First \"},\"finish_reason\":null}]}\n\n";
+        const SECOND: &str =
+            "data: {\"choices\":[{\"delta\":{\"content\":\"second\"},\"finish_reason\":\"stop\"}]}\n\n";
+        let started = std::sync::Arc::new(Notify::new());
+        let finish = std::sync::Arc::new(Notify::new());
+        let router = Router::new().route(
+            "/v1/chat/completions",
+            post({
+                let started = started.clone();
+                let finish = finish.clone();
+                move |Json(body): Json<Value>| async move {
+                    assert_eq!(body["stream"], true);
+                    let interrupted = body["messages"][0]["content"] == "interrupted";
+                    let chunks = stream::iter([Ok::<_, std::convert::Infallible>(FIRST)]).chain(
+                        stream::once(async move {
+                            if interrupted {
+                                return Ok("");
+                            }
+                            started.notify_one();
+                            finish.notified().await;
+                            Ok(SECOND)
+                        }),
+                    );
+                    (
+                        [("content-type", "text/event-stream")],
+                        Body::from_stream(chunks),
+                    )
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        let provider = Provider::with_id(
+            "mock".into(),
+            "Mock".into(),
+            json!({"base_url": base, "api_format": "openai_chat"}),
+            None,
+        );
+        let run = |prompt| test_model(&AppType::Codex, &provider, "test-model", None, prompt);
+        let complete = run(ModelTestPrompt::Custom("complete"));
+        tokio::pin!(complete);
+        tokio::select! {
+            _ = started.notified() => {}
+            _ = &mut complete => panic!("the test returned before the rest of the stream was sent"),
+            _ = tokio::time::sleep(Duration::from_secs(5)) => panic!("the stream never started"),
+        }
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), &mut complete)
+                .await
+                .is_err()
+        );
+        finish.notify_one();
+        let result = complete.await.unwrap();
+        assert!(result.success);
+        assert!(!result.partial);
+        assert_eq!(result.output.as_deref(), Some("First second"));
+
+        let result = run(ModelTestPrompt::Fingerprint("interrupted"))
+            .await
+            .unwrap();
+        assert!(!result.success);
+        assert!(result.partial);
+        assert_eq!(result.output.as_deref(), Some("First "));
+        server.abort();
+    }
+
     #[test]
     fn provider_model_test_keeps_codex_path_and_rejects_gemini_path_injection() {
         let (url, body) = Protocol::ChatGpt
@@ -596,6 +633,18 @@ mod tests {
         );
         assert_eq!(body["stream"], true);
         assert_eq!(body["store"], false);
+        let (url, _) = Protocol::Gemini
+            .request(
+                "https://example.test",
+                false,
+                "test-model",
+                ModelTestPrompt::Custom("Explain the test"),
+            )
+            .unwrap();
+        assert_eq!(
+            url.as_str(),
+            "https://example.test/v1beta/models/test-model:streamGenerateContent?alt=sse"
+        );
         assert!(Protocol::Gemini
             .request(
                 "https://example.test",
@@ -612,26 +661,5 @@ mod tests {
             .output(&json!({"output":[{"type":"reasoning"}]}))
             .text
             .is_empty());
-    }
-
-    #[test]
-    fn custom_chatgpt_test_collects_deltas_through_terminal_event() {
-        let prompt = ModelTestPrompt::Custom("Show a sample");
-        let mut output = String::new();
-        for delta in ["Hello", " world"] {
-            let block = format!(
-                "data: {}",
-                json!({"type":"response.output_text.delta","delta":delta})
-            );
-            assert!(read_chatgpt_event(&block, &mut output, prompt).is_none());
-        }
-        let result = read_chatgpt_event(
-            "data: {\"type\":\"response.incomplete\",\"response\":{}}",
-            &mut output,
-            prompt,
-        )
-        .unwrap();
-        assert_eq!(result.text, "Hello world");
-        assert!(result.partial);
     }
 }

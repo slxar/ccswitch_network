@@ -84,7 +84,7 @@ fn score_round(
         diagnostics,
         ..
     } = detector
-        .analyze(&outputs, false)
+        .analyze(&outputs, true)
         .map_err(|_| "Could not score the fingerprint replies.")?;
     for (sample, diagnostic) in samples.iter_mut().zip(diagnostics) {
         sample.accepted = diagnostic.accepted;
