@@ -156,6 +156,35 @@
     "windowRestore": "ウィンドウを元に戻す",
     "windowClose": "ウィンドウを閉じる"
   },
+  "providerDiagnostics": {
+    "testProvider": "プロバイダーをテスト",
+    "usageDetails": "使用量の詳細",
+    "mode": "テストモード",
+    "modelRequest": "モデルリクエスト",
+    "model": "モデル",
+    "modelPlaceholder": "モデル ID を入力",
+    "testMayUseQuota": "短いプロンプトを送信するため、プロバイダーの利用枠を消費する場合があります。",
+    "testing": "テスト中…",
+    "passed": "成功",
+    "failed": "失敗",
+    "elapsed": "{{count}} ms",
+    "testReady": "テストを開始できます。",
+    "runTest": "テスト開始",
+    "usageSource": "この端末で記録されたリクエストです。直接接続の利用は記録されない場合があります。",
+    "totalTokens": "合計トークン",
+    "cacheReadTokens": "キャッシュ読取トークン",
+    "cacheWriteTokens": "キャッシュ書込トークン",
+    "estimatedCost": "推定費用",
+    "metric": "指標",
+    "fiveHours": "過去 5 時間",
+    "sevenDays": "過去 7 日間",
+    "noUsage": "この期間の使用記録はありません。",
+    "asOf": "更新日時 {{time}}",
+    "accountQuota": "ChatGPT アカウントの利用枠",
+    "quotaUsed": "{{percent}} 使用済み",
+    "resetsAt": "リセット日時 {{time}}",
+    "bankedResets": "リセット残り {{count}} 回"
+  },
   "provider": {
     "connectivityCheck": "接続チェック",
     "tabProvider": "プロバイダー",
@@ -538,6 +567,8 @@
     }
   },
   "settings": {
+    "networkNoReleases": "CC Switch Network のリリースはまだ公開されていません。",
+    "networkDownloadRelease": "v{{version}} をダウンロード",
     "title": "設定",
     "general": {
       "appearance": "外観",
@@ -4238,7 +4269,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "CC Switch の更新を確認できませんでした",
-      "description": "CC Switch は起動時に dl.ccswitch.io（予備として github.com）に新しいバージョンを問い合わせますが、今回は失敗しました：{{detail}}。ほかの機能には影響しません。ネットワークやファイアウォールで遮断している場合は無視してかまいません。"
+      "description": "GitHub で CC Switch Network の更新を確認できませんでした。{{detail}}"
     },
     "modelsDevSyncFailed": {
       "title": "モデル料金を同期できませんでした",

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "@/lib/toast";
+import { agentShutdownToast } from "@/lib/agentShutdown";
 import { invoke } from "@tauri-apps/api/core";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,6 +18,7 @@ import {
   KeyRound,
   MoreHorizontal,
   Plus,
+  Power,
   Search,
 } from "lucide-react";
 import { isLanBrowser } from "@/lib/lanEnvironment";
@@ -1545,6 +1547,18 @@ function App() {
           ? t("appPage.memory")
           : undefined;
 
+  const [closingAgents, setClosingAgents] = useState(false);
+  const shutdownAction = agentShutdownToast(activeApp, t).action;
+
+  const closeRunningAgents = async () => {
+    setClosingAgents(true);
+    try {
+      await shutdownAction.onClick();
+    } finally {
+      setClosingAgents(false);
+    }
+  };
+
   const renderAppPageHeader = () => (
     <AppPageHeader
       variant="app"
@@ -1568,6 +1582,20 @@ function App() {
       }
       actions={
         <>
+          {currentView === "providers" && (
+            <HoverTip content={shutdownAction.label}>
+              <Button
+                variant="quiet"
+                size="icon-compact"
+                className="h-8 w-8 text-danger-text"
+                disabled={closingAgents}
+                aria-label={shutdownAction.label}
+                onClick={() => void closeRunningAgents()}
+              >
+                <Power className="h-4 w-4" />
+              </Button>
+            </HoverTip>
+          )}
           {currentView === "providers" &&
             activeApp !== "mcode" &&
             activeApp !== "dsh" &&

@@ -156,6 +156,35 @@
     "windowRestore": "창 이전 크기로 복원",
     "windowClose": "창 닫기"
   },
+  "providerDiagnostics": {
+    "testProvider": "공급자 테스트",
+    "usageDetails": "사용량 상세",
+    "mode": "테스트 모드",
+    "modelRequest": "모델 요청",
+    "model": "모델",
+    "modelPlaceholder": "모델 ID 입력",
+    "testMayUseQuota": "짧은 프롬프트를 보내며 공급자 할당량을 사용할 수 있습니다.",
+    "testing": "테스트 중…",
+    "passed": "성공",
+    "failed": "실패",
+    "elapsed": "{{count}} ms",
+    "testReady": "테스트 준비 완료.",
+    "runTest": "테스트 실행",
+    "usageSource": "이 기기에 기록된 공급자 요청입니다. 직접 연결 요청은 기록에서 빠질 수 있습니다.",
+    "totalTokens": "전체 토큰",
+    "cacheReadTokens": "캐시 읽기 토큰",
+    "cacheWriteTokens": "캐시 쓰기 토큰",
+    "estimatedCost": "예상 비용",
+    "metric": "지표",
+    "fiveHours": "최근 5시간",
+    "sevenDays": "최근 7일",
+    "noUsage": "이 기간에 기록된 사용량이 없습니다.",
+    "asOf": "업데이트 {{time}}",
+    "accountQuota": "ChatGPT 계정 할당량",
+    "quotaUsed": "{{percent}} 사용",
+    "resetsAt": "초기화 시각 {{time}}",
+    "bankedResets": "저장된 초기화 {{count}}회 남음"
+  },
   "provider": {
     "connectivityCheck": "연결 확인",
     "tabProvider": "공급자",
@@ -538,6 +567,8 @@
     }
   },
   "settings": {
+    "networkNoReleases": "아직 게시된 CC Switch Network 릴리스가 없습니다.",
+    "networkDownloadRelease": "v{{version}} 다운로드",
     "title": "설정",
     "general": {
       "appearance": "화면 모양",
@@ -4238,7 +4269,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "CC Switch 업데이트를 확인하지 못했습니다",
-      "description": "CC Switch는 시작할 때 dl.ccswitch.io(예비로 github.com)에 새 버전이 있는지 확인하는데, 이번에는 실패했습니다: {{detail}}. 다른 기능에는 영향이 없습니다. 네트워크나 방화벽에서 막은 경우라면 무시해도 됩니다."
+      "description": "GitHub에서 CC Switch Network 업데이트를 확인할 수 없습니다. {{detail}}"
     },
     "modelsDevSyncFailed": {
       "title": "모델 요금을 동기화하지 못했습니다",

@@ -156,6 +156,35 @@
     "windowRestore": "Fenster wiederherstellen",
     "windowClose": "Fenster schließen"
   },
+  "providerDiagnostics": {
+    "testProvider": "Anbieter testen",
+    "usageDetails": "Nutzungsdetails",
+    "mode": "Testmodus",
+    "modelRequest": "Modellanfrage",
+    "model": "Modell",
+    "modelPlaceholder": "Modell-ID eingeben",
+    "testMayUseQuota": "Sendet eine kurze Eingabe und kann Anbieterkontingent verbrauchen.",
+    "testing": "Test läuft…",
+    "passed": "Erfolgreich",
+    "failed": "Fehlgeschlagen",
+    "elapsed": "{{count}} ms",
+    "testReady": "Bereit zum Testen.",
+    "runTest": "Test starten",
+    "usageSource": "Auf diesem Gerät erfasste Anfragen für diesen Anbieter. Direkte Anfragen können fehlen.",
+    "totalTokens": "Token gesamt",
+    "cacheReadTokens": "Cache-Lesetoken",
+    "cacheWriteTokens": "Cache-Schreibtoken",
+    "estimatedCost": "Geschätzte Kosten",
+    "metric": "Kennzahl",
+    "fiveHours": "Letzte 5 Stunden",
+    "sevenDays": "Letzte 7 Tage",
+    "noUsage": "In diesen Zeiträumen wurde keine Nutzung erfasst.",
+    "asOf": "Aktualisiert um {{time}}",
+    "accountQuota": "ChatGPT-Kontokontingent",
+    "quotaUsed": "{{percent}} verbraucht",
+    "resetsAt": "Wird um {{time}} zurückgesetzt",
+    "bankedResets": "Gespeicherte Rücksetzungen übrig: {{count}}"
+  },
   "provider": {
     "connectivityCheck": "Verbindungsprüfung",
     "tabProvider": "Anbieter",
@@ -538,6 +567,8 @@
     }
   },
   "settings": {
+    "networkNoReleases": "Für CC Switch Network wurde noch keine Version veröffentlicht.",
+    "networkDownloadRelease": "v{{version}} herunterladen",
     "title": "Einstellungen",
     "general": {
       "appearance": "Darstellung",
@@ -4238,7 +4269,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "Suche nach CC Switch-Updates fehlgeschlagen",
-      "description": "Beim Start fragt CC Switch dl.ccswitch.io (ersatzweise github.com) nach einer neuen Version, diesmal ohne Erfolg: {{detail}}. Alles andere funktioniert weiter; blockiert dein Netzwerk oder deine Firewall die Anfrage, kannst du das ignorieren."
+      "description": "Auf GitHub konnte nicht nach Updates für CC Switch Network gesucht werden. {{detail}}"
     },
     "modelsDevSyncFailed": {
       "title": "Modellpreise konnten nicht synchronisiert werden",

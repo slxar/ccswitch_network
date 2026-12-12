@@ -156,6 +156,35 @@
     "windowRestore": "还原窗口",
     "windowClose": "关闭窗口"
   },
+  "providerDiagnostics": {
+    "testProvider": "测试供应商",
+    "usageDetails": "用量详情",
+    "mode": "测试模式",
+    "modelRequest": "模型请求",
+    "model": "模型",
+    "modelPlaceholder": "输入模型 ID",
+    "testMayUseQuota": "会发送一条简短提示词，可能消耗供应商额度。",
+    "testing": "正在测试…",
+    "passed": "通过",
+    "failed": "失败",
+    "elapsed": "{{count}} 毫秒",
+    "testReady": "准备就绪。",
+    "runTest": "开始测试",
+    "usageSource": "此处显示本机记录的供应商请求。直连活动可能未被记录。",
+    "totalTokens": "总 Token 数",
+    "cacheReadTokens": "缓存读取 Token 数",
+    "cacheWriteTokens": "缓存写入 Token 数",
+    "estimatedCost": "预估费用",
+    "metric": "指标",
+    "fiveHours": "最近 5 小时",
+    "sevenDays": "最近 7 天",
+    "noUsage": "这两个时段内暂无用量记录。",
+    "asOf": "更新于 {{time}}",
+    "accountQuota": "ChatGPT 账号额度",
+    "quotaUsed": "已用 {{percent}}",
+    "resetsAt": "重置时间 {{time}}",
+    "bankedResets": "剩余 {{count}} 次储存重置"
+  },
   "provider": {
     "connectivityCheck": "检测连通",
     "tabProvider": "供应商",
@@ -543,6 +572,8 @@
     }
   },
   "settings": {
+    "networkNoReleases": "CC Switch Network 尚未发布版本。",
+    "networkDownloadRelease": "下载 v{{version}}",
     "remoteAccess": {
       "desktopOnly": "请在 CC Switch 主机上修改此项。",
       "signIn": "登录",
@@ -4263,7 +4294,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "检查 CC Switch 更新失败",
-      "description": "CC Switch 启动时会访问 dl.ccswitch.io（备用 github.com）查询有没有新版本，这次没有成功：{{detail}}。不影响其他功能；如果是网络或防火墙拦截了，可以忽略。"
+      "description": "无法在 GitHub 上检查 CC Switch Network 更新。{{detail}}"
     },
     "modelsDevSyncFailed": {
       "title": "同步模型定价失败",

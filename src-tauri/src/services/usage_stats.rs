@@ -574,6 +574,7 @@ impl SqlWhere {
 struct UsageFilter<'a> {
     app_type: Option<&'a str>,
     provider_name: Option<&'a str>,
+    provider_id: Option<&'a str>,
     model: Option<&'a str>,
     pricing: OnceCell<PricingCatalog>,
 }
@@ -595,7 +596,15 @@ impl UsageFilter<'_> {
         log_alias: &str,
         provider_alias: &str,
     ) -> Result<(), AppError> {
-        if let Some(app_type) = self.app_type {
+        if let Some(provider_id) = self.provider_id {
+            conditions.push(
+                format!("{log_alias}.provider_id = ?"),
+                provider_id.to_string(),
+            );
+            if let Some(app_type) = self.app_type {
+                conditions.push(format!("{log_alias}.app_type = ?"), app_type.to_string());
+            }
+        } else if let Some(app_type) = self.app_type {
             let column = format!("{log_alias}.app_type");
             // Keep the indexed column bare; CASE remains only in grouping.
             if app_type == "claude" {
@@ -1272,14 +1281,46 @@ impl Database {
         provider_name: Option<&str>,
         model: Option<&str>,
     ) -> Result<UsageSummary, AppError> {
-        let conn = lock_conn!(self.conn);
+        self.usage_summary(
+            start_date,
+            end_date,
+            UsageFilter {
+                app_type,
+                provider_name,
+                model,
+                provider_id: None,
+                pricing: OnceCell::new(),
+            },
+        )
+    }
 
-        let filter = UsageFilter {
-            app_type,
-            provider_name,
-            model,
-            pricing: OnceCell::new(),
-        };
+    pub(crate) fn provider_usage_summary(
+        &self,
+        app: &crate::app_config::AppType,
+        provider_id: &str,
+        start_date: i64,
+        end_date: i64,
+    ) -> Result<UsageSummary, AppError> {
+        self.usage_summary(
+            Some(start_date),
+            Some(end_date),
+            UsageFilter {
+                app_type: Some(app.as_str()),
+                provider_name: None,
+                model: None,
+                provider_id: Some(provider_id),
+                pricing: OnceCell::new(),
+            },
+        )
+    }
+
+    fn usage_summary(
+        &self,
+        start_date: Option<i64>,
+        end_date: Option<i64>,
+        filter: UsageFilter<'_>,
+    ) -> Result<UsageSummary, AppError> {
+        let conn = lock_conn!(self.conn);
         let (where_clause, params_vec) = filter
             .detail_where(&conn, start_date, end_date)?
             .into_where();
@@ -1387,6 +1428,7 @@ impl Database {
             app_type: None,
             provider_name,
             model,
+            provider_id: None,
             pricing: OnceCell::new(),
         };
         let (detail_where, detail_params) = filter
@@ -1513,6 +1555,7 @@ impl Database {
             app_type,
             provider_name,
             model,
+            provider_id: None,
             pricing: OnceCell::new(),
         };
 
@@ -1791,6 +1834,7 @@ impl Database {
             app_type,
             provider_name,
             model,
+            provider_id: None,
             pricing: OnceCell::new(),
         };
         let mut detail = SqlWhere::default();
@@ -1850,6 +1894,7 @@ impl Database {
             app_type,
             provider_name,
             model,
+            provider_id: None,
             pricing: OnceCell::new(),
         };
         let (detail_where, detail_params) = filter
@@ -2005,6 +2050,7 @@ impl Database {
             app_type,
             provider_name,
             model,
+            provider_id: None,
             pricing: OnceCell::new(),
         };
         let (detail_where, detail_params) = filter
@@ -2213,6 +2259,7 @@ impl Database {
             app_type: filters.app_type.as_deref(),
             provider_name: filters.provider_name.as_deref(),
             model: filters.model.as_deref(),
+            provider_id: None,
             pricing: OnceCell::new(),
         };
         let mut conditions = SqlWhere::default();

@@ -1,6 +1,5 @@
 use crate::error::AppError;
 use tauri::{AppHandle, Emitter};
-use tauri_plugin_updater::UpdaterExt;
 
 /// 应用更新下载进度（通过 `update-download-progress` 事件发给前端）。
 #[derive(Clone, serde::Serialize)]
@@ -434,6 +433,9 @@ pub async fn restart_app(app: AppHandle) -> Result<bool, String> {
 /// （离线）但手里有下好的包，也装那个包。
 #[tauri::command]
 pub async fn install_update_and_restart(app: AppHandle) -> Result<bool, String> {
+    if !crate::app_update::auto_install_supported() {
+        return Err("Install updates from the CC Switch Network releases page.".into());
+    }
     // 弹窗、关于页、托盘可能先后点了安装：第二次直接拒绝，避免两次安装同时替换应用、做退出清理
     let Some(_installing) = crate::app_update::begin_install() else {
         return Err("正在安装更新，请稍候".to_string());
@@ -558,15 +560,17 @@ pub async fn download_app_update(
 /// 升级无法解决，而不是让其反复尝试。
 #[tauri::command]
 pub async fn check_app_update_available(app: AppHandle) -> Result<Option<String>, String> {
-    let updater = app
-        .updater_builder()
-        .build()
-        .map_err(|e| format!("初始化更新器失败: {e}"))?;
-    let update = updater
-        .check()
-        .await
-        .map_err(|e| format!("检查更新失败: {e}"))?;
-    Ok(update.map(|u| u.version))
+    Ok(crate::app_update::network_release(&app)
+        .await?
+        .filter(|release| release.is_newer)
+        .map(|release| release.version))
+}
+
+#[tauri::command]
+pub async fn check_network_release(
+    app: AppHandle,
+) -> Result<Option<crate::app_update::NetworkRelease>, String> {
+    crate::app_update::network_release(&app).await
 }
 
 /// 获取 app_config_dir 覆盖配置 (从 Store)

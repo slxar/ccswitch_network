@@ -156,6 +156,35 @@
     "windowRestore": "還原視窗",
     "windowClose": "關閉視窗"
   },
+  "providerDiagnostics": {
+    "testProvider": "測試供應商",
+    "usageDetails": "用量詳情",
+    "mode": "測試模式",
+    "modelRequest": "模型請求",
+    "model": "模型",
+    "modelPlaceholder": "輸入模型 ID",
+    "testMayUseQuota": "會送出一則簡短提示詞，可能消耗供應商額度。",
+    "testing": "測試中…",
+    "passed": "通過",
+    "failed": "失敗",
+    "elapsed": "{{count}} 毫秒",
+    "testReady": "準備就緒。",
+    "runTest": "開始測試",
+    "usageSource": "此處顯示本機記錄的供應商請求。直連活動可能未被記錄。",
+    "totalTokens": "總 Token 數",
+    "cacheReadTokens": "快取讀取 Token 數",
+    "cacheWriteTokens": "快取寫入 Token 數",
+    "estimatedCost": "預估費用",
+    "metric": "指標",
+    "fiveHours": "最近 5 小時",
+    "sevenDays": "最近 7 天",
+    "noUsage": "這兩段期間暫無用量記錄。",
+    "asOf": "更新於 {{time}}",
+    "accountQuota": "ChatGPT 帳號額度",
+    "quotaUsed": "已用 {{percent}}",
+    "resetsAt": "重置時間 {{time}}",
+    "bankedResets": "剩餘 {{count}} 次儲存重設"
+  },
   "provider": {
     "connectivityCheck": "檢測連通",
     "tabProvider": "供應商",
@@ -543,6 +572,8 @@
     }
   },
   "settings": {
+    "networkNoReleases": "CC Switch Network 尚未發布版本。",
+    "networkDownloadRelease": "下載 v{{version}}",
     "remoteAccess": {
       "desktopOnly": "請在 CC Switch 主機上修改此項。",
       "signIn": "登入",
@@ -4263,7 +4294,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "檢查 CC Switch 更新失敗",
-      "description": "CC Switch 啟動時會存取 dl.ccswitch.io（備用 github.com）查詢有沒有新版本，這次沒有成功：{{detail}}。不影響其他功能；如果是網路或防火牆攔截了，可以忽略。"
+      "description": "無法在 GitHub 上檢查 CC Switch Network 更新。{{detail}}"
     },
     "modelsDevSyncFailed": {
       "title": "同步模型定價失敗",

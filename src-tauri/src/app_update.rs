@@ -11,9 +11,68 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::{Update, Updater, UpdaterExt};
+
+pub const NETWORK_RELEASES_URL: &str = "https://github.com/slxar/ccswitch_network/releases";
+const NETWORK_RELEASE_API: &str =
+    "https://api.github.com/repos/slxar/ccswitch_network/releases/latest";
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkRelease {
+    pub version: String,
+    pub url: String,
+    notes: Option<String>,
+    pub is_newer: bool,
+}
+
+#[derive(Deserialize)]
+struct GitHubRelease {
+    tag_name: String,
+    body: Option<String>,
+}
+
+fn parse_release(
+    release: GitHubRelease,
+    current: &semver::Version,
+) -> Result<NetworkRelease, String> {
+    let tag = release.tag_name.as_str();
+    let version = semver::Version::parse(tag.strip_prefix('v').unwrap_or(tag))
+        .map_err(|_| "The latest Network release has an invalid version tag.")?;
+    Ok(NetworkRelease {
+        is_newer: version.cmp_precedence(current).is_gt(),
+        version: version.to_string(),
+        url: format!("{NETWORK_RELEASES_URL}/tag/{tag}"),
+        notes: release.body,
+    })
+}
+
+pub async fn network_release(app: &AppHandle) -> Result<Option<NetworkRelease>, String> {
+    let response = crate::proxy::http_client::no_redirect_for_url(NETWORK_RELEASE_API)?
+        .get(NETWORK_RELEASE_API)
+        .header("User-Agent", "CC-Switch-Network")
+        .header("Accept", "application/vnd.github+json")
+        .timeout(Duration::from_secs(15))
+        .send()
+        .await
+        .map_err(|_| "Could not reach GitHub to check for a Network release.")?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    if !response.status().is_success() {
+        return Err(format!(
+            "GitHub returned HTTP {} when checking for a Network release.",
+            response.status().as_u16()
+        ));
+    }
+    let release = response
+        .json()
+        .await
+        .map_err(|_| "GitHub returned an invalid release.")?;
+    parse_release(release, &app.package_info().version).map(Some)
+}
 
 /// 待安装的版本变了就发给前端：载荷是 `Option<ReadyUpdate>`，`null` 表示缓存作废了
 /// （版本被撤回），提示要收起。
@@ -63,19 +122,10 @@ pub fn is_portable() -> bool {
         .unwrap_or(false)
 }
 
-/// Tauri updater 在 Linux 上只会替换 AppImage；deb / rpm 装的版本由系统包管理器管。
-#[cfg(target_os = "linux")]
-fn platform_supports_self_install() -> bool {
-    std::env::var_os("APPIMAGE").is_some()
-}
-
-#[cfg(not(target_os = "linux"))]
-fn platform_supports_self_install() -> bool {
-    true
-}
-
+// The Network fork publishes packages through GitHub Releases. There is no
+// signed Tauri update feed in the fork's bundle configuration.
 pub fn auto_install_supported() -> bool {
-    !is_portable() && platform_supports_self_install()
+    false
 }
 
 fn enabled() -> bool {
@@ -262,5 +312,31 @@ mod tests {
         assert!(!is_installing());
         let again = begin_install();
         assert!(again.is_some());
+    }
+}
+
+#[cfg(test)]
+mod network_release_tests {
+    use super::*;
+
+    #[test]
+    fn network_release_uses_fork_tags_and_version_precedence() {
+        let current = semver::Version::parse("4.0.52").unwrap();
+        let parse = |tag: &str| {
+            parse_release(
+                GitHubRelease {
+                    tag_name: tag.into(),
+                    body: None,
+                },
+                &current,
+            )
+        };
+        let release = parse("v4.0.53").unwrap();
+        assert!(release.is_newer);
+        assert_eq!(release.version, "4.0.53");
+        assert_eq!(release.url, format!("{NETWORK_RELEASES_URL}/tag/v4.0.53"));
+        assert!(!parse("4.0.52+build.1").unwrap().is_newer);
+        assert!(!parse("4.0.52-beta.1").unwrap().is_newer);
+        assert!(parse("../../other-repo").is_err());
     }
 }

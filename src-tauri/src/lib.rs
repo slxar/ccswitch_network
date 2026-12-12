@@ -1696,6 +1696,7 @@ pub fn run() {
             commands::get_auto_update_status,
             commands::download_app_update,
             commands::check_app_update_available,
+            commands::check_network_release,
             commands::check_for_updates,
             commands::open_portable_update_download,
             commands::is_portable_mode,
@@ -1898,6 +1899,7 @@ pub fn run() {
             commands::set_auto_failover_enabled,
             // Usage statistics
             commands::get_usage_summary,
+            commands::get_provider_usage_windows,
             commands::get_session_usage_summary,
             commands::get_usage_summary_by_app,
             commands::get_usage_trends,
@@ -1921,6 +1923,7 @@ pub fn run() {
             commands::fetch_exchange_rates,
             // Stream health check
             commands::stream_check_provider,
+            commands::test_provider_model,
             // Session manager
             commands::list_sessions,
             commands::sync_session_index,

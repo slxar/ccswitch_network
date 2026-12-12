@@ -156,6 +156,35 @@
     "windowRestore": "Pencereyi geri yükle",
     "windowClose": "Pencereyi kapat"
   },
+  "providerDiagnostics": {
+    "testProvider": "Sağlayıcıyı test et",
+    "usageDetails": "Kullanım ayrıntıları",
+    "mode": "Test modu",
+    "modelRequest": "Model isteği",
+    "model": "Model",
+    "modelPlaceholder": "Model kimliğini girin",
+    "testMayUseQuota": "Kısa bir istem gönderir ve sağlayıcı kotasını kullanabilir.",
+    "testing": "Test ediliyor…",
+    "passed": "Başarılı",
+    "failed": "Başarısız",
+    "elapsed": "{{count}} ms",
+    "testReady": "Teste hazır.",
+    "runTest": "Testi başlat",
+    "usageSource": "Bu sağlayıcı için bu cihazda kaydedilen istekler. Doğrudan istekler eksik olabilir.",
+    "totalTokens": "Toplam belirteç",
+    "cacheReadTokens": "Önbellekten okunan belirteç",
+    "cacheWriteTokens": "Önbelleğe yazılan belirteç",
+    "estimatedCost": "Tahmini maliyet",
+    "metric": "Ölçüt",
+    "fiveHours": "Son 5 saat",
+    "sevenDays": "Son 7 gün",
+    "noUsage": "Bu dönemlerde kullanım kaydedilmedi.",
+    "asOf": "Güncellendi {{time}}",
+    "accountQuota": "ChatGPT hesap kotası",
+    "quotaUsed": "{{percent}} kullanıldı",
+    "resetsAt": "Sıfırlanma zamanı {{time}}",
+    "bankedResets": "{{count}} kayıtlı sıfırlama kaldı"
+  },
   "provider": {
     "connectivityCheck": "Bağlantı kontrolü",
     "tabProvider": "Sağlayıcı",
@@ -538,6 +567,8 @@
     }
   },
   "settings": {
+    "networkNoReleases": "CC Switch Network için henüz yayımlanmış sürüm yok.",
+    "networkDownloadRelease": "v{{version}} sürümünü indir",
     "title": "Ayarlar",
     "general": {
       "appearance": "Görünüm",
@@ -4151,7 +4182,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "CC Switch güncellemeleri denetlenemedi",
-      "description": "CC Switch başlangıçta yeni sürüm olup olmadığını dl.ccswitch.io'ya (yedek olarak github.com'a) sorar; bu sefer başarısız oldu: {{detail}}. Diğer özellikler etkilenmez; ağınız ya da güvenlik duvarınız bunu engelliyorsa yok sayabilirsiniz."
+      "description": "GitHub üzerinde CC Switch Network güncellemeleri denetlenemedi. {{detail}}"
     },
     "modelsDevSyncFailed": {
       "title": "Model fiyatları eşitlenemedi",

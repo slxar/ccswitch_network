@@ -1,12 +1,15 @@
+import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 
-export type UpdateChannel = "stable" | "beta";
+export const NETWORK_REPOSITORY_URL =
+  "https://github.com/slxar/ccswitch_network";
+export const NETWORK_RELEASES_URL = `${NETWORK_REPOSITORY_URL}/releases`;
 
 export interface UpdateInfo {
   currentVersion: string;
   availableVersion: string;
   notes?: string;
-  pubDate?: string;
+  releaseUrl?: string;
 }
 
 /** 自动更新在后台下好、等用户确认安装的版本（后端 `app_update::ReadyUpdate`）。 */
@@ -30,11 +33,6 @@ export interface AutoUpdateStatus {
 /** 待安装版本变了的事件，载荷是 {@link ReadyUpdate}；null 表示下好的版本被撤回 */
 export const UPDATE_READY_EVENT = "app-update-ready";
 
-export interface CheckOptions {
-  timeout?: number;
-  channel?: UpdateChannel;
-}
-
 export async function getCurrentVersion(): Promise<string> {
   try {
     return await getVersion();
@@ -43,27 +41,31 @@ export async function getCurrentVersion(): Promise<string> {
   }
 }
 
-export async function checkForUpdate(
-  opts: CheckOptions = {},
-): Promise<
-  { status: "up-to-date" } | { status: "available"; info: UpdateInfo }
-> {
-  // 动态引入，避免在未安装插件时导致打包期问题
-  const { check } = await import("@tauri-apps/plugin-updater");
+interface NetworkRelease {
+  version: string;
+  url: string;
+  notes?: string | null;
+  isNewer: boolean;
+}
 
-  const currentVersion = await getCurrentVersion();
-  const update = await check({ timeout: opts.timeout ?? 30000 } as any);
+type UpdateCheck =
+  | { status: "up-to-date" | "unpublished" }
+  | { status: "available"; info: UpdateInfo };
 
-  if (!update) {
-    return { status: "up-to-date" };
-  }
+export type UpdateCheckStatus = UpdateCheck["status"];
 
-  const info: UpdateInfo = {
-    currentVersion,
-    availableVersion: (update as any).version ?? "",
-    notes: (update as any).notes,
-    pubDate: (update as any).date,
+export async function checkForUpdate(): Promise<UpdateCheck> {
+  const release = await invoke<NetworkRelease | null>("check_network_release");
+  if (!release) return { status: "unpublished" };
+  if (!release.isNewer) return { status: "up-to-date" };
+
+  return {
+    status: "available",
+    info: {
+      currentVersion: await getCurrentVersion(),
+      availableVersion: release.version,
+      notes: release.notes ?? undefined,
+      releaseUrl: release.url,
+    },
   };
-
-  return { status: "available", info };
 }

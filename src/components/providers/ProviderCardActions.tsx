@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import type * as React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -66,12 +67,15 @@ const BUTTON_ICON: Record<string, LucideIcon> = {
 
 interface ProviderCardActionsProps {
   providerName: string;
+  moreButtonRef?: Ref<HTMLButtonElement>;
   presentation: CardPresentation;
   onEdit: () => void;
   onDelete: () => void;
   onDuplicate?: () => void;
   onTest?: () => void;
   isTesting?: boolean;
+  onDiagnostics?: () => void;
+  onUsageDetails?: () => void;
   onConfigureUsage?: () => void;
   onOpenTerminal?: () => void;
   /** 这张卡打开的终端是否与 CC Switch 的切换隔离（见 terminalIsIsolated），决定提示里带不带「环境隔离」 */
@@ -88,12 +92,15 @@ interface ProviderCardActionsProps {
  */
 export function ProviderCardActions({
   providerName,
+  moreButtonRef,
   presentation,
   onEdit,
   onDelete,
   onDuplicate,
   onTest,
   isTesting,
+  onDiagnostics,
+  onUsageDetails,
   onConfigureUsage,
   onOpenTerminal,
   openTerminalIsolated,
@@ -196,6 +203,7 @@ export function ProviderCardActions({
         <HoverTip content={t("common.more")}>
           <DropdownMenuTrigger asChild>
             <Button
+              ref={moreButtonRef}
               variant="quiet"
               size="icon-compact"
               aria-label={t("providerCard.action.more", {
@@ -222,14 +230,26 @@ export function ProviderCardActions({
               {t("provider.connectivityCheck")}
             </DropdownMenuItem>
           )}
+          {onDiagnostics && (
+            <DropdownMenuItem onSelect={onDiagnostics}>
+              {t("providerDiagnostics.testProvider")}
+            </DropdownMenuItem>
+          )}
+          {onUsageDetails && (
+            <DropdownMenuItem onSelect={onUsageDetails}>
+              {t("providerDiagnostics.usageDetails")}
+            </DropdownMenuItem>
+          )}
           {onConfigureUsage && (
             <DropdownMenuItem onSelect={onConfigureUsage}>
               {t("provider.configureUsage")}
             </DropdownMenuItem>
           )}
-          {(onDuplicate || onTest || onConfigureUsage) && (
-            <DropdownMenuSeparator />
-          )}
+          {(onDuplicate ||
+            onTest ||
+            onDiagnostics ||
+            onUsageDetails ||
+            onConfigureUsage) && <DropdownMenuSeparator />}
           <DropdownMenuItem
             disabled={Boolean(presentation.deleteDisabledReason)}
             onSelect={onDelete}

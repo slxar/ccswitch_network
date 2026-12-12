@@ -4,18 +4,6 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 use sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
-pub(crate) fn supports_shutdown(app: &AppType) -> bool {
-    matches!(
-        app,
-        AppType::Claude
-            | AppType::ClaudeDesktop
-            | AppType::Codex
-            | AppType::Gemini
-            | AppType::GrokBuild
-            | AppType::Agy
-    )
-}
-
 fn executable_matches(exe: &Path, app: &AppType) -> bool {
     let Some(file) = exe.file_name() else {
         return false;
@@ -59,7 +47,46 @@ fn executable_matches(exe: &Path, app: &AppType) -> bool {
                 || (parent.ends_with(".grok/downloads") && name.starts_with("grok-"))
         }
         AppType::Agy => matches!(name, "agy" | "antigravity"),
-        _ => false,
+        AppType::OpenCode => {
+            matches!(name, "opencode" | "opencode-cli")
+                || matches!(
+                    name,
+                    "opencode-linux-x64"
+                        | "opencode-linux-arm64"
+                        | "opencode-darwin-arm64"
+                        | "opencode-darwin-x64"
+                )
+        }
+        AppType::OpenClaw => name == "openclaw",
+        AppType::Hermes => {
+            name == "hermes"
+                && exe.components().any(|part| {
+                    matches!(part.as_os_str().to_str(), Some(".hermes" | "hermes-agent"))
+                })
+        }
+        AppType::Pi => {
+            name == "pi"
+                && exe.components().any(|part| {
+                    matches!(part.as_os_str().to_str(), Some(".pi" | "pi-coding-agent"))
+                })
+        }
+        AppType::Mcode => name == "mcode",
+        AppType::Kimi => matches!(name, "kimi" | "kimi-code"),
+        AppType::Dsh => {
+            name == "dsh"
+                && exe.components().any(|part| {
+                    matches!(
+                        part.as_os_str().to_str(),
+                        Some(".dsh" | "deepseek-harness" | "@deepseek-ai")
+                    )
+                })
+        }
+        AppType::Omp => matches!(name, "omp" | "oh-my-pi"),
+        AppType::Copilot => name == "copilot",
+        AppType::WorkBuddy => matches!(name, "workbuddy" | "workbuddy-code"),
+        AppType::Codebuddy => matches!(name, "codebuddy" | "codebuddy-code"),
+        AppType::ZCode => name == "zcode",
+        AppType::Qoder => matches!(name, "qodercli" | "qoderclicn"),
     }
 }
 
@@ -70,28 +97,62 @@ fn process_matches(process: &Process, app: &AppType) -> bool {
     if executable_matches(exe, app) {
         return true;
     }
-    let is_node = exe.file_name().is_some_and(|name| {
-        name.eq_ignore_ascii_case("node") || name.eq_ignore_ascii_case("node.exe")
-    });
-    is_node
-        && process
+    let name = exe
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default();
+    if name.eq_ignore_ascii_case("node") {
+        return process
             .cmd()
             .get(1)
-            .is_some_and(|script| node_entry_matches(Path::new(script), app))
+            .is_some_and(|script| node_entry_matches(Path::new(script), app));
+    }
+    if app == &AppType::Hermes && name.starts_with("python") {
+        let args = process.cmd();
+        return args.get(1).is_some_and(|arg| {
+            (arg == "-m"
+                && args
+                    .get(2)
+                    .is_some_and(|module| module == "hermes_cli.main"))
+                || executable_matches(Path::new(arg), app)
+        });
+    }
+    false
 }
 
 fn node_entry_matches(script: &Path, app: &AppType) -> bool {
-    let (command, entry) = match app {
-        AppType::Gemini => ("gemini", "node_modules/@google/gemini-cli/dist/index.js"),
-        AppType::Claude => ("claude", "node_modules/@anthropic-ai/claude-code/cli.js"),
-        AppType::Codex => ("codex", "node_modules/@openai/codex/bin/codex.js"),
+    let packages: &[&str] = match app {
+        AppType::Claude => &["@anthropic-ai/claude-code"],
+        AppType::Codex => &["@openai/codex"],
+        AppType::Gemini => &["@google/gemini-cli"],
+        AppType::GrokBuild => &["@xai-official/grok"],
+        AppType::OpenCode => &["opencode-ai"],
+        AppType::OpenClaw => &["openclaw"],
+        AppType::Pi => &["@earendil-works/pi-coding-agent"],
+        AppType::Mcode => &["@minimax-ai/code"],
+        AppType::Kimi => &["@moonshot-ai/kimi-code"],
+        AppType::Dsh => &["@deepseek-ai/dsh"],
+        AppType::Omp => &["@oh-my-pi/pi-coding-agent"],
+        AppType::Copilot => &["@github/copilot"],
+        AppType::Codebuddy => &["@tencent-ai/codebuddy-code"],
+        AppType::Qoder => &["@qoder-ai/qodercli", "@qoder-ai/qoderclicn"],
         _ => return false,
     };
-    script.ends_with(entry)
-        || (script.file_name().is_some_and(|name| name == command)
-            && script
-                .canonicalize()
-                .is_ok_and(|path| path.ends_with(entry)))
+    fn is_package_entry(script: &Path, packages: &[&str]) -> bool {
+        let components: Vec<_> = script.components().collect();
+        components.iter().enumerate().any(|(index, part)| {
+            part.as_os_str() == "node_modules"
+                && packages.iter().any(|package| {
+                    let parts: Vec<_> = Path::new(package).components().collect();
+                    let end = index + 1 + parts.len();
+                    end < components.len() && components[index + 1..end] == parts
+                })
+        })
+    }
+    is_package_entry(script, packages)
+        || script
+            .canonicalize()
+            .is_ok_and(|path| is_package_entry(&path, packages))
 }
 
 fn refresh(system: &mut System) {
@@ -113,10 +174,6 @@ pub(crate) struct ShutdownResult {
 }
 
 pub(crate) fn close_instances(app: &AppType) -> Result<ShutdownResult, String> {
-    if !supports_shutdown(app) {
-        return Err("Closing instances is unavailable for this application.".into());
-    }
-
     close_owned_matching(|process| process_matches(process, app))
 }
 
@@ -187,6 +244,31 @@ mod tests {
         assert_eq!(result.requested, 2);
         assert_eq!(result.remaining, 0);
         assert!(unrelated_running);
+    }
+
+    #[test]
+    fn identifies_known_agent_launch_paths_without_matching_generic_interpreters() {
+        assert!(executable_matches(
+            Path::new("/usr/bin/qodercli"),
+            &AppType::Qoder
+        ));
+        assert!(node_entry_matches(
+            Path::new("/opt/lib/node_modules/openclaw/openclaw.mjs"),
+            &AppType::OpenClaw
+        ));
+        assert!(!node_entry_matches(
+            Path::new("/home/user/openclaw.mjs"),
+            &AppType::OpenClaw
+        ));
+        assert!(!executable_matches(
+            Path::new("/usr/bin/node"),
+            &AppType::OpenClaw
+        ));
+        assert!(!executable_matches(
+            Path::new("/usr/bin/python3"),
+            &AppType::Hermes
+        ));
+        assert!(!executable_matches(Path::new("/usr/bin/pi"), &AppType::Pi));
     }
 
     #[test]

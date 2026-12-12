@@ -156,6 +156,35 @@
     "windowRestore": "Restore window",
     "windowClose": "Close window"
   },
+  "providerDiagnostics": {
+    "testProvider": "Test provider",
+    "usageDetails": "Usage details",
+    "mode": "Test mode",
+    "modelRequest": "Model request",
+    "model": "Model",
+    "modelPlaceholder": "Enter a model ID",
+    "testMayUseQuota": "Sends a short prompt and may use provider quota.",
+    "testing": "Testing…",
+    "passed": "Passed",
+    "failed": "Failed",
+    "elapsed": "{{count}} ms",
+    "testReady": "Ready to test.",
+    "runTest": "Run test",
+    "usageSource": "Recorded requests for this provider on this machine. Direct activity may be missing.",
+    "totalTokens": "Total tokens",
+    "cacheReadTokens": "Cache read tokens",
+    "cacheWriteTokens": "Cache write tokens",
+    "estimatedCost": "Estimated cost",
+    "metric": "Metric",
+    "fiveHours": "Last 5 hours",
+    "sevenDays": "Last 7 days",
+    "noUsage": "No usage has been recorded in these windows.",
+    "asOf": "Updated {{time}}",
+    "accountQuota": "ChatGPT account quota",
+    "quotaUsed": "{{percent}} used",
+    "resetsAt": "Resets {{time}}",
+    "bankedResets": "Banked resets remaining: {{count}}"
+  },
   "provider": {
     "connectivityCheck": "Connectivity check",
     "tabProvider": "Provider",
@@ -544,6 +573,8 @@
     }
   },
   "settings": {
+    "networkNoReleases": "CC Switch Network has no published releases yet.",
+    "networkDownloadRelease": "Download v{{version}}",
     "remoteAccess": {
       "desktopOnly": "Change this on the CC Switch host.",
       "signIn": "Sign in",
@@ -4264,7 +4295,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "Couldn't check for CC Switch updates",
-      "description": "At startup CC Switch contacts dl.ccswitch.io (with github.com as a fallback) to look for a new version, and this time it failed: {{detail}}. Nothing else is affected; if your network or firewall blocks it, you can ignore this."
+      "description": "Could not check GitHub for CC Switch Network updates. {{detail}}"
     },
     "modelsDevSyncFailed": {
       "title": "Couldn't sync model pricing",

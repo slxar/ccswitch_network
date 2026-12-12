@@ -1829,6 +1829,49 @@ fn test_get_usage_summary() -> Result<(), AppError> {
 }
 
 #[test]
+fn provider_usage_windows_isolate_exact_provider_and_app() -> Result<(), AppError> {
+    let db = Database::memory()?;
+    {
+        let conn = lock_conn!(db.conn);
+        for (id, app) in [
+            ("one", "claude"),
+            ("two", "claude"),
+            ("one", "claude-desktop"),
+        ] {
+            conn.execute(
+                "INSERT INTO providers (id, app_type, name, settings_config) VALUES (?, ?, 'Same name', '{}')",
+                params![id, app],
+            )?;
+        }
+        for (request, provider, app, input, time) in [
+            ("target", "one", "claude", 100, 1000),
+            ("other-provider", "two", "claude", 500, 1000),
+            ("other-app", "one", "claude-desktop", 900, 1000),
+            ("older", "one", "claude", 300, 400),
+        ] {
+            conn.execute(
+                "INSERT INTO proxy_request_logs
+                    (request_id, provider_id, app_type, model, input_tokens,
+                     output_tokens, total_cost_usd, latency_ms, status_code, created_at)
+                 VALUES (?, ?, ?, 'model', ?, 10, '0.01', 100, 200, ?)",
+                params![request, provider, app, input, time],
+            )?;
+        }
+    }
+    let latest =
+        db.provider_usage_summary(&crate::app_config::AppType::Claude, "one", 500, 1100)?;
+    assert_eq!(latest.total_requests, 1);
+    assert_eq!(latest.total_input_tokens, 100);
+    let wider = db.provider_usage_summary(&crate::app_config::AppType::Claude, "one", 0, 1100)?;
+    assert_eq!(wider.total_requests, 2);
+    assert_eq!(wider.total_input_tokens, 400);
+    let desktop =
+        db.provider_usage_summary(&crate::app_config::AppType::ClaudeDesktop, "one", 500, 1100)?;
+    assert_eq!(desktop.total_input_tokens, 900);
+    Ok(())
+}
+
+#[test]
 fn test_get_session_usage_summary_counts_only_session_log_rows() -> Result<(), AppError> {
     let db = Database::memory()?;
 
@@ -5303,6 +5346,7 @@ fn app_and_pricing_filters_use_matching_indexes() -> Result<(), AppError> {
         app_type: Some("claude"),
         provider_name: None,
         model: None,
+        provider_id: None,
         pricing: OnceCell::new(),
     };
     let mut conditions = SqlWhere::default();

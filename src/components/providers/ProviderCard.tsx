@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { GripVertical, ChevronDown, ChevronUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { QueryKey } from "@tanstack/react-query";
@@ -64,6 +64,10 @@ import {
   CopilotCliOfficialSubtitle,
   XaiAccountSubtitle,
 } from "./ProviderCardAccountLines";
+import {
+  ProviderDiagnostics,
+  type ProviderDiagnosticView,
+} from "./ProviderDiagnostics";
 import { ProviderCardActions } from "./ProviderCardActions";
 import {
   terminalAvailable,
@@ -229,6 +233,9 @@ export function ProviderCard({
   dragHandleProps,
 }: ProviderCardProps) {
   const { t } = useTranslation();
+  const [diagnosticView, setDiagnosticView] =
+    useState<ProviderDiagnosticView | null>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const codexOfficialIdentity = resolveCodexOfficialIdentity(appId, provider);
   const isBoundCodexOfficial = codexOfficialIdentity === "managed_account";
   const isCodexOauth =
@@ -594,6 +601,7 @@ export function ProviderCard({
             <GrokBoundAccountLine
               accountId={grokBoundAccountId}
               providerName={provider.name}
+              moreButtonRef={moreButtonRef}
               note={manualNote}
               plan={subtitlePlan}
             />
@@ -775,6 +783,15 @@ export function ProviderCard({
                 ? () => onTest(provider)
                 : undefined
             }
+            onDiagnostics={
+              (!isOfficial &&
+                provider.category !== "omo" &&
+                provider.category !== "omo-slim") ||
+              appId === "codex"
+                ? () => setDiagnosticView("test")
+                : undefined
+            }
+            onUsageDetails={() => setDiagnosticView("usage")}
             isTesting={isTesting}
             onConfigureUsage={
               (isOfficial &&
@@ -807,6 +824,18 @@ export function ProviderCard({
           />
         </div>
       </div>
+
+      {diagnosticView && (
+        <ProviderDiagnostics
+          appId={appId}
+          provider={provider}
+          view={diagnosticView}
+          canCheckEndpoint={supportsConnectivityCheck(appId, provider)}
+          isCurrent={isCurrent}
+          onClose={() => setDiagnosticView(null)}
+          restoreFocus={() => moreButtonRef.current?.focus()}
+        />
+      )}
 
       {isExpanded && hasMultiplePlans && (
         <div className="mx-4 mb-3 border-t border-border pt-3">

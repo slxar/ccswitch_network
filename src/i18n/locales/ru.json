@@ -156,6 +156,35 @@
     "windowRestore": "Восстановить окно",
     "windowClose": "Закрыть окно"
   },
+  "providerDiagnostics": {
+    "testProvider": "Проверить провайдера",
+    "usageDetails": "Сведения об использовании",
+    "mode": "Режим проверки",
+    "modelRequest": "Запрос к модели",
+    "model": "Модель",
+    "modelPlaceholder": "Введите идентификатор модели",
+    "testMayUseQuota": "Отправляется короткий запрос, который может расходовать квоту провайдера.",
+    "testing": "Проверка…",
+    "passed": "Успешно",
+    "failed": "Ошибка",
+    "elapsed": "{{count}} мс",
+    "testReady": "Всё готово к проверке.",
+    "runTest": "Начать проверку",
+    "usageSource": "Запросы к этому провайдеру, записанные на этом устройстве. Прямые запросы могли не попасть в журнал.",
+    "totalTokens": "Всего токенов",
+    "cacheReadTokens": "Токены чтения кэша",
+    "cacheWriteTokens": "Токены записи кэша",
+    "estimatedCost": "Расчётная стоимость",
+    "metric": "Показатель",
+    "fiveHours": "Последние 5 часов",
+    "sevenDays": "Последние 7 дней",
+    "noUsage": "За эти периоды использование не зафиксировано.",
+    "asOf": "Обновлено {{time}}",
+    "accountQuota": "Квота аккаунта ChatGPT",
+    "quotaUsed": "Использовано {{percent}}",
+    "resetsAt": "Сброс {{time}}",
+    "bankedResets": "Доступно сбросов: {{count}}"
+  },
   "provider": {
     "connectivityCheck": "Проверка доступности",
     "tabProvider": "Провайдер",
@@ -538,6 +567,8 @@
     }
   },
   "settings": {
+    "networkNoReleases": "У CC Switch Network пока нет опубликованных выпусков.",
+    "networkDownloadRelease": "Скачать v{{version}}",
     "title": "Настройки",
     "general": {
       "appearance": "Внешний вид",
@@ -4236,7 +4267,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "Не удалось проверить обновления CC Switch",
-      "description": "При запуске CC Switch запрашивает dl.ccswitch.io (запасной вариант — github.com), есть ли новая версия; на этот раз не получилось: {{detail}}. На остальные функции это не влияет; если запрос блокирует сеть или брандмауэр, это можно игнорировать."
+      "description": "Не удалось проверить обновления CC Switch Network на GitHub. {{detail}}"
     },
     "modelsDevSyncFailed": {
       "title": "Не удалось синхронизировать цены моделей",

@@ -1,12 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { exit } from "@tauri-apps/plugin-process";
 import {
   Database,
-  Download,
-  RefreshCw,
   ExternalLink,
   FolderOpen,
   Loader2,
@@ -14,7 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const RELEASES_URL = "https://github.com/farion1231/cc-switch/releases";
+import { NETWORK_RELEASES_URL } from "@/lib/updater";
 
 interface DatabaseUpgradeProps {
   payload: {
@@ -26,34 +23,12 @@ interface DatabaseUpgradeProps {
   };
 }
 
-// checking: 启动时检查是否有可用更新
-// upgradable: 有可用更新，升级应用即可解决
-// incompatible: 已是最新版本但数据库仍过新（可能来自第三方客户端），升级无法解决
-// updating: 正在下载/安装更新
-// error: 升级过程出错
-type Phase = "checking" | "upgradable" | "incompatible" | "updating" | "error";
+type Phase = "checking" | "upgradable" | "incompatible" | "error";
 
-interface DownloadProgress {
-  downloaded: number;
-  total: number | null;
-}
-
-/**
- * 数据库版本过新（应用过旧）时的应用内恢复界面。
- *
- * 启动时先检查是否有可用更新：
- * - 有 → 提供「升级应用」一键下载+安装+重启，并展示下载进度条。
- * - 无 → 说明当前已是最新版本但数据库仍不兼容（通常由第三方客户端或更高版本创建），
- *   升级无法解决，及时提醒用户备份后改用兼容客户端或等待官方支持。
- */
 export function DatabaseUpgrade({ payload }: DatabaseUpgradeProps) {
   const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>("checking");
   const [availableVersion, setAvailableVersion] = useState<string | null>(null);
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const unlistenRef = useRef<(() => void) | null>(null);
-
   const dbVersion = payload.db_version;
   const supportedVersion = payload.supported_version;
 
@@ -73,53 +48,13 @@ export function DatabaseUpgrade({ payload }: DatabaseUpgradeProps) {
           setPhase("incompatible");
         }
       } catch {
-        // 检查失败（如离线）：仍允许尝试升级，避免完全卡死
-        if (!cancelled) setPhase("upgradable");
+        if (!cancelled) setPhase("error");
       }
     })();
     return () => {
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    return () => {
-      unlistenRef.current?.();
-    };
-  }, []);
-
-  const startUpgrade = useCallback(async () => {
-    setPhase("updating");
-    setProgress(null);
-    setErrorMsg(null);
-    try {
-      unlistenRef.current?.();
-      unlistenRef.current = await listen<DownloadProgress>(
-        "update-download-progress",
-        (e) => setProgress(e.payload),
-      );
-      // 成功时后端会下载+安装+重启，不会返回；返回 false 表示无可用更新。
-      const updating = await invoke<boolean>("install_update_and_restart");
-      unlistenRef.current?.();
-      unlistenRef.current = null;
-      if (!updating) {
-        // 竞态：检查时有更新、安装时已无 → 按不兼容处理
-        setPhase("incompatible");
-      }
-      // updating === true：应用即将重启，保持 updating 态直到进程退出。
-    } catch (e) {
-      unlistenRef.current?.();
-      unlistenRef.current = null;
-      setErrorMsg(e instanceof Error ? e.message : String(e));
-      setPhase("error");
-    }
-  }, []);
-
-  const percent =
-    progress && progress.total && progress.total > 0
-      ? Math.min(100, Math.round((progress.downloaded / progress.total) * 100))
-      : null;
-  const fmtMB = (n: number) => (n / 1024 / 1024).toFixed(1);
 
   const isIncompatible = phase === "incompatible";
   const accent = isIncompatible
@@ -208,77 +143,28 @@ export function DatabaseUpgrade({ payload }: DatabaseUpgradeProps) {
           </div>
         )}
 
-        {phase === "updating" && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="flex items-center gap-2 text-fg-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {percent === null
-                  ? t("dbUpgrade.preparing", "正在准备更新…")
-                  : t("dbUpgrade.downloading", "正在下载更新…")}
-              </span>
-              {percent !== null && (
-                <span className="tabular-nums text-fg-2">{percent}%</span>
-              )}
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-subtle">
-              <div
-                className={`h-full rounded-full bg-warning transition-all duration-200 ${
-                  percent === null ? "w-1/3 animate-pulse" : ""
-                }`}
-                style={percent === null ? undefined : { width: `${percent}%` }}
-              />
-            </div>
-            {progress && (
-              <p className="text-right text-xs tabular-nums text-fg-2">
-                {fmtMB(progress.downloaded)} MB
-                {progress.total ? ` / ${fmtMB(progress.total)} MB` : ""}
-              </p>
-            )}
-          </div>
-        )}
-
-        {phase === "error" && errorMsg && (
-          <p className="rounded-lg border border-transparent bg-danger-soft p-3 text-sm text-danger-text">
-            {errorMsg}
+        {phase === "error" && (
+          <p className="text-sm text-fg-2" role="status">
+            {t("settings.checkUpdateFailed")}
           </p>
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          {(phase === "upgradable" || phase === "error") && (
-            <Button
-              onClick={startUpgrade}
-              className="gap-2 bg-warning text-white hover:bg-warning"
-            >
-              {phase === "error" ? (
-                <RefreshCw className="h-4 w-4" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              {phase === "error"
-                ? t("dbUpgrade.retry", "重试升级")
-                : t("dbUpgrade.upgradeNow", "升级应用")}
-            </Button>
-          )}
-
-          {(phase === "incompatible" || phase === "error") && (
-            <Button
-              variant="outline"
-              className="gap-2"
-              onClick={() =>
-                void invoke("open_external", { url: RELEASES_URL })
-              }
-            >
-              <ExternalLink className="h-4 w-4" />
-              {t("dbUpgrade.openReleases", "打开发布页")}
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() =>
+              void invoke("open_external", { url: NETWORK_RELEASES_URL })
+            }
+          >
+            <ExternalLink className="h-4 w-4" />
+            {t("dbUpgrade.openReleases", "打开发布页")}
+          </Button>
 
           <Button
             variant="outline"
             className="gap-2"
             onClick={() => void invoke("open_app_config_folder")}
-            disabled={phase === "updating"}
           >
             <FolderOpen className="h-4 w-4" />
             {t("dbUpgrade.openConfigDir", "打开配置目录")}
@@ -288,7 +174,6 @@ export function DatabaseUpgrade({ payload }: DatabaseUpgradeProps) {
             variant="ghost"
             className="ml-auto text-fg-2"
             onClick={() => void exit(0)}
-            disabled={phase === "updating"}
           >
             {t("dbUpgrade.quit", "退出")}
           </Button>

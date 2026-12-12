@@ -8,7 +8,11 @@ import React, {
   useRef,
 } from "react";
 import { listen } from "@tauri-apps/api/event";
-import type { ReadyUpdate, UpdateInfo } from "../lib/updater";
+import type {
+  ReadyUpdate,
+  UpdateCheckStatus,
+  UpdateInfo,
+} from "../lib/updater";
 import { UPDATE_READY_EVENT, checkForUpdate } from "../lib/updater";
 import { settingsApi } from "../lib/api/settings";
 import { extractErrorMessage } from "../utils/errorUtils";
@@ -26,7 +30,7 @@ interface UpdateContextValue {
   dismissUpdate: () => void;
 
   // 操作方法
-  checkUpdate: () => Promise<boolean>;
+  checkUpdate: () => Promise<UpdateCheckStatus | null>;
   resetDismiss: () => void;
 
   // 自动更新（下载状态在后端，主窗口重建后从后端取回）
@@ -124,13 +128,13 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   const isCheckingRef = useRef(false);
 
   const checkUpdate = useCallback(async () => {
-    if (isCheckingRef.current) return false;
+    if (isCheckingRef.current) return null;
     isCheckingRef.current = true;
     setIsChecking(true);
     setError(null);
 
     try {
-      const result = await checkForUpdate({ timeout: 30000 });
+      const result = await checkForUpdate();
 
       if (result.status === "available") {
         setHasUpdate(true);
@@ -141,12 +145,12 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
           localStorage.getItem(DISMISSED_VERSION_KEY) ===
             result.info.availableVersion,
         );
-        return true; // 有更新
+        return result.status;
       } else {
         setHasUpdate(false);
         setUpdateInfo(null);
         setIsDismissed(false);
-        return false; // 已是最新
+        return result.status;
       }
     } catch (err) {
       console.error("检查更新失败:", err);

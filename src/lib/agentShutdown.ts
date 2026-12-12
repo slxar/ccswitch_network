@@ -5,18 +5,10 @@ import type { AppId } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { extractErrorMessage } from "@/utils/errorUtils";
 
-const closableApps: Partial<Record<AppId, string>> = {
-  claude: "Claude Code",
-  "claude-desktop": "Claude Desktop",
-  codex: "Codex",
-  gemini: "Gemini CLI",
-  grokbuild: "Grok Build",
-  agy: "Antigravity",
-};
+import { APP_DISPLAY_NAME } from "@/components/shell/AppGlyph";
 
 export function agentShutdownToast(app: AppId, t: TFunction) {
-  const name = closableApps[app];
-  if (!name) return undefined;
+  const name = APP_DISPLAY_NAME[app];
 
   const label = t("notifications.closeInstances", {
     defaultValue: "Close all instances",

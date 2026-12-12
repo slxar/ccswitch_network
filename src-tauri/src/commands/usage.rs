@@ -40,6 +40,32 @@ pub async fn get_usage_summary(
     .await
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderUsageWindows {
+    five_hours: UsageSummary,
+    seven_days: UsageSummary,
+    as_of: i64,
+}
+
+#[tauri::command]
+pub async fn get_provider_usage_windows(
+    state: State<'_, AppState>,
+    app_type: String,
+    provider_id: String,
+) -> Result<ProviderUsageWindows, AppError> {
+    let app = app_type.parse()?;
+    let now = chrono::Utc::now().timestamp();
+    run_db_query(&state, move |db| {
+        Ok(ProviderUsageWindows {
+            five_hours: db.provider_usage_summary(&app, &provider_id, now - 5 * 3600, now)?,
+            seven_days: db.provider_usage_summary(&app, &provider_id, now - 7 * 86400, now)?,
+            as_of: now,
+        })
+    })
+    .await
+}
+
 /// 获取单个会话的使用量汇总（会话阅读页头部）
 #[tauri::command]
 pub async fn get_session_usage_summary(

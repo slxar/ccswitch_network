@@ -4,8 +4,10 @@
 //! 熔断器（熔断器由真实转发流量驱动）。详见 `services::stream_check`。
 
 use crate::app_config::AppType;
+use crate::commands::codex_oauth::CodexOAuthState;
 use crate::commands::copilot::CopilotAuthState;
 use crate::error::AppError;
+use crate::services::provider_diagnostics::{test_model, ProviderModelTestResult};
 use crate::services::stream_check::{StreamCheckConfig, StreamCheckResult, StreamCheckService};
 use crate::store::AppState;
 use tauri::State;
@@ -65,6 +67,76 @@ async fn resolve_copilot_base_url_override(
     };
 
     Ok(Some(endpoint))
+}
+
+#[tauri::command]
+pub async fn test_provider_model(
+    state: State<'_, AppState>,
+    codex_state: State<'_, CodexOAuthState>,
+    app_type: String,
+    provider_id: String,
+    model: String,
+) -> Result<ProviderModelTestResult, String> {
+    let app = app_type.parse::<AppType>().map_err(|e| e.to_string())?;
+    let model = model.trim();
+    if model.is_empty() || model.len() > 256 || model.chars().any(char::is_control) {
+        return Err("Enter a valid model ID.".into());
+    }
+    let rows = state
+        .db
+        .get_provider_rows(&app)
+        .map_err(|e| e.to_string())?;
+    let provider = rows
+        .get(&provider_id)
+        .map_err(|_| "Could not read the provider configuration.")?
+        .ok_or("This provider no longer exists.")?;
+    let bound_account =
+        crate::services::provider::ProviderService::managed_codex_oauth_account_id(provider);
+    let official_codex =
+        app == AppType::Codex && crate::services::provider::codex_direct::is_official(provider);
+    let chatgpt_auth = if provider.is_codex_oauth() || (official_codex && bound_account.is_some()) {
+        let id = match bound_account {
+            Some(id) => id,
+            None => codex_state
+                .0
+                .default_account_id()
+                .await
+                .ok_or("Sign in with ChatGPT in the Authorization Center first.")?,
+        };
+        let token = codex_state
+            .0
+            .get_valid_token_for_account(&id)
+            .await
+            .map_err(|_| "Could not authenticate this ChatGPT account.")?;
+        let account = codex_state
+            .0
+            .chatgpt_account_id_for_account(&id)
+            .await
+            .map_err(|_| "Could not identify this ChatGPT account.")?;
+        Some((token, Some(account)))
+    } else if official_codex && provider.resolve_usage_credentials(&app).1.is_empty() {
+        if crate::mode::current::provider_for(&state.db, &app, crate::mode::current::Purpose::InUse)
+            .map_err(|_| "Could not identify the active Codex provider.")?
+            .as_deref()
+            != Some(provider_id.as_str())
+        {
+            return Err("Switch to this Codex card before testing its native login.".into());
+        }
+        let (token, account, _, _) = tauri::async_runtime::spawn_blocking(
+            crate::services::subscription::read_codex_credentials,
+        )
+        .await
+        .map_err(|_| "Could not read the Codex login.")?;
+        Some((
+            token.ok_or("Sign in to Codex with ChatGPT first.")?,
+            account,
+        ))
+    } else if provider.uses_managed_account_auth() {
+        return Err("Model tests are unavailable for this managed authentication type.".into());
+    } else {
+        None
+    };
+    test_model(&app, provider, model, chatgpt_auth).await
 }
 
 #[cfg(test)]
