@@ -233,7 +233,11 @@ pub fn begin_install() -> Option<InstallGuard> {
 }
 
 pub fn build_updater(app: &AppHandle) -> Result<Updater, String> {
-    let mut builder = app.updater_builder().timeout(Duration::from_secs(120));
+    let mut builder = app.updater_builder().configure_client(|client| {
+        client
+            .connect_timeout(Duration::from_secs(15))
+            .read_timeout(Duration::from_secs(60))
+    });
     if let Some(proxy) = crate::proxy::http_client::get_current_proxy_url() {
         let url = reqwest::Url::parse(&proxy).map_err(|_| "Invalid update proxy URL")?;
         builder = builder.proxy(url);
