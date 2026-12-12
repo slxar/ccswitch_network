@@ -55,7 +55,7 @@ interface UsageWindows {
   asOf: number;
 }
 
-function configuredModels(provider: Provider) {
+export function getConfiguredTestModels(provider: Provider) {
   const config = provider.settingsConfig;
   const env = config.env as Record<string, unknown> | undefined;
   const modelIds = [
@@ -86,7 +86,7 @@ function configuredModels(provider: Provider) {
 }
 
 function ModelTest({ appId, provider, canCheckEndpoint }: Props) {
-  const models = useMemo(() => configuredModels(provider), [provider]);
+  const models = useMemo(() => getConfiguredTestModels(provider), [provider]);
   const accountId = resolveManagedAccountId(
     provider.meta,
     "codex_oauth",
@@ -119,11 +119,16 @@ function ModelTest({ appId, provider, canCheckEndpoint }: Props) {
   );
 }
 
-export function useCodexDiagnosticModels(accountId?: string) {
+export function useCodexDiagnosticModels(accountId?: string, useDefault = false) {
   return useQuery({
-    queryKey: ["provider-diagnostics", "codex-models", accountId],
+    queryKey: [
+      "provider-diagnostics",
+      "codex-models",
+      accountId,
+      !accountId && useDefault,
+    ],
     queryFn: () => fetchCodexOauthModels(accountId),
-    enabled: Boolean(accountId),
+    enabled: Boolean(accountId) || useDefault,
     staleTime: 60_000,
     retry: false,
   });

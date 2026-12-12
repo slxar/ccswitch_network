@@ -156,6 +156,19 @@
     "windowRestore": "還原視窗",
     "windowClose": "關閉視窗"
   },
+  "providerTesting": {
+    "title": "供應商測試",
+    "app": "應用程式",
+    "provider": "供應商",
+    "prompt": "提示詞",
+    "noProviders": "尚未設定供應商",
+    "quota": "測試請求可能會消耗供應商額度。",
+    "sessions": "測試工作階段",
+    "clearFinished": "清除已結束的測試",
+    "empty": "目前沒有測試。",
+    "completed": "已完成",
+    "partial": "部分回應"
+  },
   "providerDiagnostics": {
     "savedUsage": "上次儲存的用量",
     "activateAccountForCheck": "在 {{app}} 中使用此帳號後即可即時檢查。",

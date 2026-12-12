@@ -156,6 +156,19 @@
     "windowRestore": "ウィンドウを元に戻す",
     "windowClose": "ウィンドウを閉じる"
   },
+  "providerTesting": {
+    "title": "プロバイダーテスト",
+    "app": "アプリ",
+    "provider": "プロバイダー",
+    "prompt": "プロンプト",
+    "noProviders": "プロバイダーが設定されていません",
+    "quota": "テストでプロバイダーの利用枠を消費する場合があります。",
+    "sessions": "テストセッション",
+    "clearFinished": "終了したテストを消去",
+    "empty": "テストはまだありません。",
+    "completed": "完了",
+    "partial": "部分的な応答"
+  },
   "providerDiagnostics": {
     "savedUsage": "前回保存された使用量",
     "activateAccountForCheck": "リアルタイムで確認するには {{app}} でこのアカウントを使用してください。",

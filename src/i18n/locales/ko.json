@@ -156,6 +156,19 @@
     "windowRestore": "창 이전 크기로 복원",
     "windowClose": "창 닫기"
   },
+  "providerTesting": {
+    "title": "공급자 테스트",
+    "app": "앱",
+    "provider": "공급자",
+    "prompt": "프롬프트",
+    "noProviders": "설정된 공급자가 없습니다",
+    "quota": "테스트 요청에 공급자 할당량이 사용될 수 있습니다.",
+    "sessions": "테스트 세션",
+    "clearFinished": "종료된 테스트 지우기",
+    "empty": "아직 테스트가 없습니다.",
+    "completed": "완료",
+    "partial": "부분 응답"
+  },
   "providerDiagnostics": {
     "savedUsage": "마지막으로 저장된 사용량",
     "activateAccountForCheck": "실시간으로 확인하려면 {{app}}에서 이 계정을 사용하세요.",

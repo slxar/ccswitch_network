@@ -156,6 +156,19 @@
     "windowRestore": "Restore window",
     "windowClose": "Close window"
   },
+  "providerTesting": {
+    "title": "Provider Testing",
+    "app": "Application",
+    "provider": "Provider",
+    "prompt": "Prompt",
+    "noProviders": "No providers configured",
+    "quota": "This request may use provider quota.",
+    "sessions": "Test sessions",
+    "clearFinished": "Clear finished",
+    "empty": "No tests yet.",
+    "completed": "Completed",
+    "partial": "Partial response"
+  },
   "providerDiagnostics": {
     "savedUsage": "Last saved usage",
     "activateAccountForCheck": "Use this account in {{app}} to check it live.",

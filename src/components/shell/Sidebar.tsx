@@ -9,6 +9,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Database,
+  FlaskConical,
   Folder,
   Globe,
   History,
@@ -297,6 +298,11 @@ function MainDirectory({
       label: t("nav.auth"),
       icon: KeyRound,
       alert: authNeedsAttention ? t("nav.authNeedsReauth") : undefined,
+    },
+    {
+      page: "providerTesting",
+      label: t("providerTesting.title"),
+      icon: FlaskConical,
     },
     {
       page: "usage",

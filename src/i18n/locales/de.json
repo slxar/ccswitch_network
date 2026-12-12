@@ -156,6 +156,19 @@
     "windowRestore": "Fenster wiederherstellen",
     "windowClose": "Fenster schließen"
   },
+  "providerTesting": {
+    "title": "Anbietertests",
+    "app": "Anwendung",
+    "provider": "Anbieter",
+    "prompt": "Prompt",
+    "noProviders": "Keine Anbieter konfiguriert",
+    "quota": "Diese Anfrage kann das Anbieterkontingent belasten.",
+    "sessions": "Testsitzungen",
+    "clearFinished": "Abgeschlossene Tests löschen",
+    "empty": "Noch keine Tests.",
+    "completed": "Abgeschlossen",
+    "partial": "Teilantwort"
+  },
   "providerDiagnostics": {
     "savedUsage": "Zuletzt gespeicherte Nutzung",
     "activateAccountForCheck": "Verwende dieses Konto in {{app}}, um es live zu prüfen.",

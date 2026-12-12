@@ -8,7 +8,7 @@ use crate::commands::codex_oauth::CodexOAuthState;
 use crate::commands::copilot::CopilotAuthState;
 use crate::error::AppError;
 use crate::services::provider_diagnostics::{
-    test_chatgpt_model, test_model, ProviderModelTestResult,
+    test_chatgpt_model, test_model, ModelTestPrompt, ProviderModelTestResult,
 };
 use crate::services::stream_check::{StreamCheckConfig, StreamCheckResult, StreamCheckService};
 use crate::store::AppState;
@@ -78,9 +78,17 @@ pub async fn test_provider_model(
     app_type: String,
     provider_id: String,
     model: String,
+    prompt: Option<String>,
 ) -> Result<ProviderModelTestResult, String> {
     let app = app_type.parse::<AppType>().map_err(|e| e.to_string())?;
     let model = diagnostic_model(&model)?;
+    let prompt = match prompt.as_deref() {
+        Some(text) if text.trim().is_empty() || text.chars().count() > 12_000 => {
+            return Err("Enter a prompt of 1 to 12,000 characters.".into());
+        }
+        Some(text) => ModelTestPrompt::Custom(text),
+        None => ModelTestPrompt::Quick,
+    };
     let rows = state
         .db
         .get_provider_rows(&app)
@@ -126,7 +134,7 @@ pub async fn test_provider_model(
     } else {
         None
     };
-    test_model(&app, provider, model, chatgpt_auth).await
+    test_model(&app, provider, model, chatgpt_auth, prompt).await
 }
 
 #[tauri::command]
@@ -137,7 +145,7 @@ pub async fn test_chatgpt_account_model(
 ) -> Result<ProviderModelTestResult, String> {
     let model = diagnostic_model(&model)?;
     let (token, account) = chatgpt_test_credentials(&state, account_id.trim()).await?;
-    test_chatgpt_model(model, token, Some(account), None).await
+    test_chatgpt_model(model, token, Some(account), None, ModelTestPrompt::Quick).await
 }
 
 async fn chatgpt_test_credentials(

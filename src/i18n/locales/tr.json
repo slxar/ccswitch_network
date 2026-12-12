@@ -156,6 +156,19 @@
     "windowRestore": "Pencereyi geri yükle",
     "windowClose": "Pencereyi kapat"
   },
+  "providerTesting": {
+    "title": "Sağlayıcı Testleri",
+    "app": "Uygulama",
+    "provider": "Sağlayıcı",
+    "prompt": "İstem",
+    "noProviders": "Sağlayıcı yapılandırılmamış",
+    "quota": "Test isteği sağlayıcı kotasını kullanabilir.",
+    "sessions": "Test oturumları",
+    "clearFinished": "Biten testleri temizle",
+    "empty": "Henüz test yok.",
+    "completed": "Tamamlandı",
+    "partial": "Kısmi yanıt"
+  },
   "providerDiagnostics": {
     "savedUsage": "Son kaydedilen kullanım",
     "activateAccountForCheck": "Canlı denetim için bu hesabı {{app}} içinde kullanın.",

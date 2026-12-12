@@ -45,6 +45,7 @@ import {
   checkEnvConflicts,
 } from "@/lib/api/env";
 import { useProviderActions } from "@/hooks/useProviderActions";
+import { useProviderTestSessions } from "@/hooks/useProviderTestSessions";
 import { planDuplicateSortOrder } from "@/hooks/useDragSort";
 import { useCopilotVscodeSyncNotifications } from "@/hooks/useCopilotVscodeSyncStatus";
 import { openclawKeys, useOpenClawHealth } from "@/hooks/useOpenClaw";
@@ -170,6 +171,11 @@ const AuthCenterPanel = lazy(() =>
     default: m.AuthCenterPanel,
   })),
 );
+const ProviderTestingPage = lazy(() =>
+  import("@/components/providers/ProviderTestingPage").then((m) => ({
+    default: m.ProviderTestingPage,
+  })),
+);
 const AppsPage = lazy(() =>
   import("@/components/apps/AppsPage").then((m) => ({ default: m.AppsPage })),
 );
@@ -243,6 +249,7 @@ function App() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { hasUpdate } = useUpdate();
+  const providerTestSessions = useProviderTestSessions();
 
   const [activeApp, setActiveApp] = useState<AppId>(getInitialApp);
   const sharedFeatureApp = sharedFeatureAppOf(activeApp);
@@ -1864,6 +1871,10 @@ function App() {
 
   const renderGlobalPage = () => {
     switch (currentView) {
+      case "providerTesting":
+        return (
+          <ProviderTestingPage initialApp={activeApp} {...providerTestSessions} />
+        );
       case "usage":
         return (
           <UsagePage

@@ -156,6 +156,19 @@
     "windowRestore": "还原窗口",
     "windowClose": "关闭窗口"
   },
+  "providerTesting": {
+    "title": "供应商测试",
+    "app": "应用",
+    "provider": "供应商",
+    "prompt": "提示词",
+    "noProviders": "尚未配置供应商",
+    "quota": "测试请求可能会消耗供应商额度。",
+    "sessions": "测试会话",
+    "clearFinished": "清除已结束的测试",
+    "empty": "还没有测试。",
+    "completed": "已完成",
+    "partial": "部分响应"
+  },
   "providerDiagnostics": {
     "savedUsage": "上次保存的用量",
     "activateAccountForCheck": "在 {{app}} 中使用此账号后即可实时检查。",
