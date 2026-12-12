@@ -1721,6 +1721,7 @@ pub fn run() {
             // subscription quota
             commands::get_subscription_quota,
             commands::get_codex_oauth_quota,
+            commands::get_codex_oauth_subscription_expiry,
             commands::redeem_codex_reset_credit,
             commands::get_codex_oauth_models,
             commands::get_xai_oauth_models,

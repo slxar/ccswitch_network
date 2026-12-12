@@ -5484,6 +5484,7 @@
     "needsReauth": "再ログインが必要",
     "empty": "{{service}} アカウントにまだログインしていません。",
     "signedInOn": "{{date}}にログイン",
+    "subscriptionActiveUntil": "サブスクリプションの有効期限 {{date}}",
     "enterpriseServer": "Enterprise Server",
     "enterpriseDomain": "企業ドメイン",
     "enterpriseDomainRequired": "先に企業ドメインを入力してください（例：company.ghe.com）",

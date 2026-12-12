@@ -5397,6 +5397,7 @@
     "needsReauth": "Oturum açılması gerekiyor",
     "empty": "Henüz {{service}} hesabına giriş yapılmadı.",
     "signedInOn": "{{date}}'de oturum açıldı",
+    "subscriptionActiveUntil": "Abonelik {{date}} tarihine kadar etkin",
     "enterpriseServer": "Kurumsal Sunucu",
     "enterpriseDomain": "Kurumsal alan adı",
     "enterpriseDomainRequired": "Önce kurumsal etki alanını girin, ör. şirket.ghe.com",

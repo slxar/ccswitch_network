@@ -97,6 +97,64 @@ fn is_transient_token_error(error: &CodexOAuthError) -> bool {
     )
 }
 
+#[derive(serde::Deserialize)]
+struct ChatGptSubscription {
+    active_until: Option<chrono::DateTime<chrono::FixedOffset>>,
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn get_codex_oauth_subscription_expiry(
+    account_id: String,
+    state: State<'_, CodexOAuthState>,
+) -> Result<Option<i64>, String> {
+    let manager = &state.0;
+    let token = manager
+        .get_valid_token_for_account(&account_id)
+        .await
+        .map_err(|_| "ChatGPT account credentials are unavailable".to_string())?;
+    let workspace = manager
+        .chatgpt_account_id_for_account(&account_id)
+        .await
+        .map_err(|_| "ChatGPT account workspace is unavailable".to_string())?;
+
+    const URL: &str = "https://chatgpt.com/backend-api/subscriptions";
+    let client = crate::proxy::http_client::build_for_url(
+        reqwest::Client::builder()
+            .http1_only()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(std::time::Duration::from_secs(10)),
+        URL,
+    )?;
+    let response = client
+        .get(URL)
+        .query(&[("account_id", &workspace)])
+        .bearer_auth(token)
+        .header("Accept", "application/json")
+        .header("ChatGPT-Account-Id", workspace)
+        .header("OpenAI-Beta", "codex-1")
+        .header("Originator", "Codex Desktop")
+        .header(
+            "User-Agent",
+            "codex_cli_rs/0.76.0 (Debian 13.0.0; x86_64) WindowsTerminal",
+        )
+        .send()
+        .await
+        .map_err(|_| "Could not reach ChatGPT subscription status".to_string())?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "ChatGPT subscription status returned HTTP {}",
+            response.status()
+        ));
+    }
+    let subscription = response
+        .json::<ChatGptSubscription>()
+        .await
+        .map_err(|_| "Could not read ChatGPT subscription status".to_string())?;
+    Ok(subscription
+        .active_until
+        .map(|date| date.timestamp_millis()))
+}
+
 /// 获取 Codex OAuth (ChatGPT Plus/Pro) 可用模型列表
 ///
 /// ChatGPT Codex 反代使用 `chatgpt.com/backend-api/codex/*`，不是 OpenAI 兼容
@@ -174,4 +232,30 @@ pub async fn redeem_codex_reset_credit(
 pub enum CodexResetAccount {
     Native,
     Managed { account_id: Option<String> },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ChatGptSubscription;
+
+    #[test]
+    fn codex_subscription_expiry_reads_active_until_only() {
+        let subscription: ChatGptSubscription = serde_json::from_value(serde_json::json!({
+            "active_until": "2030-12-25T00:00:00+08:00",
+            "will_renew": true
+        }))
+        .unwrap();
+        assert_eq!(
+            subscription.active_until.unwrap().timestamp_millis(),
+            1_924_358_400_000
+        );
+
+        for response in [
+            serde_json::json!({"active_until": null}),
+            serde_json::json!({"resets_at": "2030-12-25T00:00:00Z"}),
+        ] {
+            let subscription: ChatGptSubscription = serde_json::from_value(response).unwrap();
+            assert!(subscription.active_until.is_none());
+        }
+    }
 }

@@ -15,6 +15,8 @@ export const subscriptionApi = {
     invoke("get_subscription_quota", { tool }),
   getCodexOauthQuota: (accountId: string | null): Promise<SubscriptionQuota> =>
     invoke("get_codex_oauth_quota", { accountId }),
+  getCodexOauthSubscriptionExpiry: (accountId: string): Promise<number | null> =>
+    invoke("get_codex_oauth_subscription_expiry", { accountId }),
   redeemCodexReset: (
     account: CodexResetAccount,
     creditId: string,

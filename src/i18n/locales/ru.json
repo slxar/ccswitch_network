@@ -5482,6 +5482,7 @@
     "needsReauth": "Требуется вход",
     "empty": "Вход в аккаунт {{service}} ещё не выполнен.",
     "signedInOn": "Вход выполнен {{date}}",
+    "subscriptionActiveUntil": "Подписка действует до {{date}}",
     "enterpriseServer": "Enterprise Server",
     "enterpriseDomain": "Корпоративный домен",
     "enterpriseDomainRequired": "Сначала введите корпоративный домен, например company.ghe.com",

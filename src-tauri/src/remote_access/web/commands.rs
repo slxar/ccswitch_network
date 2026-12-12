@@ -219,6 +219,7 @@ pub(super) fn is_allowed(command: &str) -> bool {
         "queryProviderUsage"
         | "get_subscription_quota"
         | "get_codex_oauth_quota"
+        | "get_codex_oauth_subscription_expiry"
         | "redeem_codex_reset_credit"
         | "get_codex_oauth_models"
         | "get_xai_oauth_models"

@@ -24,6 +24,10 @@ import {
   type AccountDiagnosticsData,
   type DiagnosticAccount,
 } from "./accountDiagnosticsData";
+import {
+  SubscriptionExpiryDate,
+  useChatGptSubscriptionExpiry,
+} from "./ChatGptSubscriptionExpiry";
 
 export type AccountDiagnosticView = "test" | "usage";
 
@@ -218,6 +222,8 @@ function AccountQuotaDetails({ data }: { data: AccountDiagnosticsData }) {
 function AccountUsage({ account }: { account: DiagnosticAccount }) {
   const { t } = useTranslation();
   const { read, locale, display } = useAccountDiagnosticReader(account);
+  const chatGptAccountId = account.target === "codex_oauth" ? account.id : null;
+  const expiry = useChatGptSubscriptionExpiry(chatGptAccountId);
   const usage = useQuery({
     queryKey: ["account-diagnostics", account, locale, display],
     queryFn: read,
@@ -227,6 +233,7 @@ function AccountUsage({ account }: { account: DiagnosticAccount }) {
   return (
     <>
       <div className="min-h-0 space-y-3 overflow-auto px-6 py-4 text-body">
+        <SubscriptionExpiryDate expiresAt={expiry.data} className="text-fg-2" />
         {usage.isPending && <p role="status">{t("common.loading")}</p>}
         {usage.isError && (
           <p role="alert" className="break-words text-danger-text">
@@ -239,11 +246,18 @@ function AccountUsage({ account }: { account: DiagnosticAccount }) {
         <CloseButton />
         <Button
           variant="outline"
-          disabled={usage.isFetching}
-          onClick={() => void usage.refetch()}
+          disabled={usage.isFetching || expiry.isFetching}
+          onClick={() => {
+            void usage.refetch();
+            if (chatGptAccountId !== null) void expiry.refetch();
+          }}
         >
           <RefreshCw
-            className={usage.isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"}
+            className={
+              usage.isFetching || expiry.isFetching
+                ? "h-4 w-4 animate-spin"
+                : "h-4 w-4"
+            }
           />
           {t("common.refresh")}
         </Button>

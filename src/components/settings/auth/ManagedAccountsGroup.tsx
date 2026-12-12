@@ -39,6 +39,7 @@ import {
   type AccountDiagnosticView,
 } from "./AccountDiagnostics";
 import type { DiagnosticAccount } from "./accountDiagnosticsData";
+import { ChatGptSubscriptionExpiry } from "./ChatGptSubscriptionExpiry";
 
 export interface GroupAccountRow {
   id: string;
@@ -789,6 +790,9 @@ function AccountRow({
               </React.Fragment>
             ))}
           </div>
+        )}
+        {diagnosticTarget === "codex_oauth" && !account.needsReauth && (
+          <ChatGptSubscriptionExpiry accountId={account.id} />
         )}
         {/* 单独一行：跟在第二行后面时，窄窗口里会把域名、登录日期挤成省略号 */}
         {account.users.length > 0 && (

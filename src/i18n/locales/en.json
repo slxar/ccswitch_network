@@ -5514,6 +5514,7 @@
     "needsReauth": "Sign-in needed",
     "empty": "No {{service}} account signed in yet.",
     "signedInOn": "Signed in {{date}}",
+    "subscriptionActiveUntil": "Subscription active until {{date}}",
     "enterpriseServer": "Enterprise Server",
     "enterpriseDomain": "Enterprise domain",
     "enterpriseDomainRequired": "Enter the enterprise domain first, e.g. company.ghe.com",

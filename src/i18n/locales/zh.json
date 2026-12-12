@@ -5513,6 +5513,7 @@
     "needsReauth": "需要重新登录",
     "empty": "还没有登录 {{service}} 账号。",
     "signedInOn": "{{date}}登录",
+    "subscriptionActiveUntil": "订阅有效期至 {{date}}",
     "enterpriseServer": "Enterprise Server",
     "enterpriseDomain": "企业域名",
     "enterpriseDomainRequired": "先填企业域名，例如 company.ghe.com",

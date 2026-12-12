@@ -5484,6 +5484,7 @@
     "needsReauth": "Anmeldung erforderlich",
     "empty": "Noch kein {{service}}-Konto angemeldet.",
     "signedInOn": "Angemeldet am {{date}}",
+    "subscriptionActiveUntil": "Abonnement aktiv bis {{date}}",
     "enterpriseServer": "Enterprise Server",
     "enterpriseDomain": "Enterprise-Domain",
     "enterpriseDomainRequired": "Geben Sie zuerst die Enterprise-Domain ein, z. B. company.ghe.com",

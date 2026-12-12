@@ -5484,6 +5484,7 @@
     "needsReauth": "다시 로그인 필요",
     "empty": "아직 로그인된 {{service}} 계정이 없습니다.",
     "signedInOn": "{{date}}에 로그인함",
+    "subscriptionActiveUntil": "구독 유효 기간 {{date}}까지",
     "enterpriseServer": "Enterprise Server",
     "enterpriseDomain": "기업 도메인",
     "enterpriseDomainRequired": "먼저 기업 도메인을 입력하세요 (예: company.ghe.com)",

@@ -5513,6 +5513,7 @@
     "needsReauth": "需要重新登入",
     "empty": "還沒有登入 {{service}} 帳號。",
     "signedInOn": "{{date}}登入",
+    "subscriptionActiveUntil": "訂閱有效至 {{date}}",
     "enterpriseServer": "Enterprise Server",
     "enterpriseDomain": "企業網域",
     "enterpriseDomainRequired": "先填企業網域，例如 company.ghe.com",

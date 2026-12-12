@@ -16,29 +16,43 @@ beforeEach(() => {
     quota: zh.quota,
     subscription: zh.subscription,
     providerDiagnostics: zh.providerDiagnostics,
+    authCenter: zh.authCenter,
   });
 });
 
 it("tests and loads usage for the selected ChatGPT login", async () => {
-  invoke.mockImplementation(async (command: string) => {
-    switch (command) {
-      case "get_codex_oauth_models":
-        return [{ id: "test-model" }];
-      case "test_chatgpt_account_model":
-        return { success: true, message: "Response verified", httpStatus: 200 };
-      case "get_codex_oauth_quota":
-        return {
-          success: true,
-          credentialStatus: "valid",
-          tiers: [{ name: "five_hour", utilization: 20, resetsAt: null }],
-          extraUsage: null,
-        };
-      case "get_settings":
-        return {};
-      default:
-        throw new Error(`Unexpected command: ${command}`);
-    }
-  });
+  const firstExpiry = "2030-12-25T12:00:00.000Z";
+  const renewedExpiry = "2031-01-25T12:00:00.000Z";
+  let selectedExpiry = firstExpiry;
+  invoke.mockImplementation(
+    async (command: string, params?: { accountId: string }) => {
+      switch (command) {
+        case "get_codex_oauth_models":
+          return [{ id: "test-model" }];
+        case "test_chatgpt_account_model":
+          return {
+            success: true,
+            message: "Response verified",
+            httpStatus: 200,
+          };
+        case "get_codex_oauth_quota":
+          return {
+            success: true,
+            credentialStatus: "valid",
+            tiers: [{ name: "five_hour", utilization: 20, resetsAt: null }],
+            extraUsage: null,
+          };
+        case "get_codex_oauth_subscription_expiry":
+          return params?.accountId === "selected"
+            ? Date.parse(selectedExpiry)
+            : null;
+        case "get_settings":
+          return {};
+        default:
+          throw new Error(`Unexpected command: ${command}`);
+      }
+    },
+  );
 
   const user = userEvent.setup();
   const client = new QueryClient({
@@ -96,6 +110,10 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
   const menu = screen.getByRole("button", {
     name: "Selected account 的更多操作",
   });
+  expect(await screen.findByText(/订阅有效期至/)).toHaveAttribute(
+    "datetime",
+    firstExpiry,
+  );
   await user.click(menu);
   await user.click(await screen.findByRole("menuitem", { name: "测试账号" }));
   const testDialog = screen.getByRole("dialog", { name: "测试账号" });
@@ -128,12 +146,34 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
   await user.click(await screen.findByRole("menuitem", { name: "用量详情" }));
   const usage = screen.getByRole("dialog", { name: "用量详情" });
   expect(await within(usage).findByText(/80%/)).toBeInTheDocument();
+  expect(within(usage).getByText(/订阅有效期至/)).toHaveAttribute(
+    "datetime",
+    firstExpiry,
+  );
   expect(invoke).toHaveBeenCalledWith("get_codex_oauth_quota", {
     accountId: "selected",
   });
-  expect(invoke).not.toHaveBeenCalledWith(
-    expect.any(String),
-    expect.objectContaining({ accountId: "default" }),
+  expect(invoke).toHaveBeenCalledWith("get_codex_oauth_subscription_expiry", {
+    accountId: "selected",
+  });
+  expect(invoke).not.toHaveBeenCalledWith("get_codex_oauth_quota", {
+    accountId: "default",
+  });
+
+  selectedExpiry = renewedExpiry;
+  await user.click(
+    within(usage).getByRole("button", { name: zh.common.refresh }),
+  );
+  await waitFor(() =>
+    expect(within(usage).getByText(/订阅有效期至/)).toHaveAttribute(
+      "datetime",
+      renewedExpiry,
+    ),
+  );
+  await user.keyboard("{Escape}");
+  expect(screen.getByText(/订阅有效期至/)).toHaveAttribute(
+    "datetime",
+    renewedExpiry,
   );
 });
 
