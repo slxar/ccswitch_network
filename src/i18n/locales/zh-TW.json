@@ -157,6 +157,15 @@
     "windowClose": "關閉視窗"
   },
   "providerDiagnostics": {
+    "savedUsage": "上次儲存的用量",
+    "activateAccountForCheck": "在 {{app}} 中使用此帳號後即可即時檢查。",
+    "testAccount": "測試帳號",
+    "connectionVerified": "連線驗證成功",
+    "localAccountCheck": "已找到儲存的登入",
+    "accountCheckUnavailable": "無法即時檢查",
+    "localAccountCheckHint": "檢查本機儲存的 Qoder 登入。",
+    "connectionCheckHint": "向服務送出唯讀請求以驗證帳號。",
+    "noAccountUsage": "此服務未回傳該帳號的用量詳情。",
     "testProvider": "測試供應商",
     "usageDetails": "用量詳情",
     "mode": "測試模式",

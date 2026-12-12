@@ -415,6 +415,7 @@ export const CopilotAuthSection: React.FC<CopilotAuthSectionProps> = ({
 
   return (
     <ManagedAccountsGroup
+      diagnosticTarget="github_copilot"
       slug="copilot"
       name="GitHub Copilot"
       iconName="githubcopilot"

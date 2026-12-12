@@ -157,6 +157,15 @@
     "windowClose": "Close window"
   },
   "providerDiagnostics": {
+    "savedUsage": "Last saved usage",
+    "activateAccountForCheck": "Use this account in {{app}} to check it live.",
+    "testAccount": "Test account",
+    "connectionVerified": "Connection verified",
+    "localAccountCheck": "Saved sign-in found",
+    "accountCheckUnavailable": "Live check unavailable",
+    "localAccountCheckHint": "Checks the saved Qoder sign-in on this machine.",
+    "connectionCheckHint": "Checks the account with a read-only request to the service.",
+    "noAccountUsage": "This service returned no usage details for the account.",
     "testProvider": "Test provider",
     "usageDetails": "Usage details",
     "mode": "Test mode",

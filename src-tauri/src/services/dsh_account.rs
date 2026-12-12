@@ -71,7 +71,7 @@ pub struct DshAccountStatus {
     pub top_up_url: Option<String>,
     /// Profile or balance query failure; the login itself is kept.
     pub error: Option<String>,
-    /// Profile and balance were asked for (`status(true)`); false means only the
+    /// Profile and balance were asked for; false means only the
     /// local login record was read.
     pub queried: bool,
     /// SHA-256 of the stored token. `issuer` is only the platform origin, so this
@@ -202,11 +202,18 @@ fn grant_fingerprint(token: &str) -> String {
 
 /// The shared login plus, when signed in and `remote` is true, the account profile
 /// and balance. With `remote` false nothing is sent to Platform (manual-only quota).
-pub async fn status(remote: bool) -> Result<DshAccountStatus, String> {
+pub async fn status(
+    remote: bool,
+    expected_grant: Option<&str>,
+) -> Result<DshAccountStatus, String> {
     let Some((token, issuer)) = crate::dsh_config::account_grant().map_err(|e| e.to_string())?
     else {
         return Ok(DshAccountStatus::default());
     };
+    let fingerprint = grant_fingerprint(&token);
+    if expected_grant.is_some_and(|expected| expected != fingerprint) {
+        return Err("The selected DeepSeek login changed. Reopen Authorization Center.".into());
+    }
     let origin = validated_origin(&issuer)?;
     let mut status = DshAccountStatus {
         signed_in: true,
@@ -214,7 +221,7 @@ pub async fn status(remote: bool) -> Result<DshAccountStatus, String> {
         top_up_url: Some(format!("{origin}/top_up")),
         issuer: Some(issuer),
         queried: remote,
-        grant_fingerprint: Some(grant_fingerprint(&token)),
+        grant_fingerprint: Some(fingerprint),
         ..Default::default()
     };
     if !remote {
@@ -736,7 +743,11 @@ mod tests {
         let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
         let issuer = format!("http://{}", listener.local_addr().unwrap());
         crate::dsh_config::store_account_grant("test-token", &issuer).unwrap();
-        assert!(status(true).await.unwrap_err().contains("issuer"));
+        assert!(status(true, Some("different-grant"))
+            .await
+            .unwrap_err()
+            .contains("selected DeepSeek login changed"));
+        assert!(status(true, None).await.unwrap_err().contains("issuer"));
         sign_out().await.unwrap();
         assert!(crate::dsh_config::account_grant().unwrap().is_none());
         assert!(
@@ -760,7 +771,7 @@ mod tests {
         std::env::set_var("DSH_HOME", home.path());
         crate::dsh_config::store_account_grant("test-token", PLATFORM_ORIGIN).unwrap();
 
-        let status = status(false).await.unwrap();
+        let status = status(false, None).await.unwrap();
 
         match previous {
             Some(value) => std::env::set_var("DSH_HOME", value),

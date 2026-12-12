@@ -7,7 +7,9 @@ use crate::app_config::AppType;
 use crate::commands::codex_oauth::CodexOAuthState;
 use crate::commands::copilot::CopilotAuthState;
 use crate::error::AppError;
-use crate::services::provider_diagnostics::{test_model, ProviderModelTestResult};
+use crate::services::provider_diagnostics::{
+    test_chatgpt_model, test_model, ProviderModelTestResult,
+};
 use crate::services::stream_check::{StreamCheckConfig, StreamCheckResult, StreamCheckService};
 use crate::store::AppState;
 use tauri::State;
@@ -78,10 +80,7 @@ pub async fn test_provider_model(
     model: String,
 ) -> Result<ProviderModelTestResult, String> {
     let app = app_type.parse::<AppType>().map_err(|e| e.to_string())?;
-    let model = model.trim();
-    if model.is_empty() || model.len() > 256 || model.chars().any(char::is_control) {
-        return Err("Enter a valid model ID.".into());
-    }
+    let model = diagnostic_model(&model)?;
     let rows = state
         .db
         .get_provider_rows(&app)
@@ -103,16 +102,7 @@ pub async fn test_provider_model(
                 .await
                 .ok_or("Sign in with ChatGPT in the Authorization Center first.")?,
         };
-        let token = codex_state
-            .0
-            .get_valid_token_for_account(&id)
-            .await
-            .map_err(|_| "Could not authenticate this ChatGPT account.")?;
-        let account = codex_state
-            .0
-            .chatgpt_account_id_for_account(&id)
-            .await
-            .map_err(|_| "Could not identify this ChatGPT account.")?;
+        let (token, account) = chatgpt_test_credentials(&codex_state, &id).await?;
         Some((token, Some(account)))
     } else if official_codex && provider.resolve_usage_credentials(&app).1.is_empty() {
         if crate::mode::current::provider_for(&state.db, &app, crate::mode::current::Purpose::InUse)
@@ -137,6 +127,42 @@ pub async fn test_provider_model(
         None
     };
     test_model(&app, provider, model, chatgpt_auth).await
+}
+
+#[tauri::command]
+pub async fn test_chatgpt_account_model(
+    state: State<'_, CodexOAuthState>,
+    account_id: String,
+    model: String,
+) -> Result<ProviderModelTestResult, String> {
+    let model = diagnostic_model(&model)?;
+    let (token, account) = chatgpt_test_credentials(&state, account_id.trim()).await?;
+    test_chatgpt_model(model, token, Some(account), None).await
+}
+
+async fn chatgpt_test_credentials(
+    state: &CodexOAuthState,
+    id: &str,
+) -> Result<(String, String), String> {
+    let token = state
+        .0
+        .get_valid_token_for_account(id)
+        .await
+        .map_err(|_| "Could not authenticate this ChatGPT account.")?;
+    let account = state
+        .0
+        .chatgpt_account_id_for_account(id)
+        .await
+        .map_err(|_| "Could not identify this ChatGPT account.")?;
+    Ok((token, account))
+}
+
+fn diagnostic_model(model: &str) -> Result<&str, String> {
+    let model = model.trim();
+    if model.is_empty() || model.len() > 256 || model.chars().any(char::is_control) {
+        return Err("Enter a valid model ID.".into());
+    }
+    Ok(model)
 }
 
 #[cfg(test)]

@@ -42,7 +42,7 @@ interface Props {
   restoreFocus: () => void;
 }
 
-interface TestResult {
+export interface DiagnosticTestResult {
   success: boolean;
   message: string;
   elapsedMs?: number | null;
@@ -86,43 +86,69 @@ function configuredModels(provider: Provider) {
 }
 
 function ModelTest({ appId, provider, canCheckEndpoint }: Props) {
-  const { t } = useTranslation();
-  const formId = useId();
-  const [mode, setMode] = useState<"model" | "endpoint">("model");
   const models = useMemo(() => configuredModels(provider), [provider]);
-  const [modelInput, setModelInput] = useState<string>();
   const accountId = resolveManagedAccountId(
     provider.meta,
     "codex_oauth",
   )?.trim();
-  const accountModels = useQuery({
+  const accountModels = useCodexDiagnosticModels(accountId);
+  return (
+    <DiagnosticModelTest
+      models={[...models, ...(accountModels.data?.map(({ id }) => id) ?? [])]}
+      runModel={(model) =>
+        invoke("test_provider_model", {
+          appType: appId,
+          providerId: provider.id,
+          model,
+        })
+      }
+      runEndpoint={
+        canCheckEndpoint
+          ? async () => {
+              const result = await streamCheckProvider(appId, provider.id);
+              return {
+                success: result.success,
+                message: result.message,
+                httpStatus: result.httpStatus,
+                elapsedMs: result.responseTimeMs,
+              };
+            }
+          : undefined
+      }
+    />
+  );
+}
+
+export function useCodexDiagnosticModels(accountId?: string) {
+  return useQuery({
     queryKey: ["provider-diagnostics", "codex-models", accountId],
     queryFn: () => fetchCodexOauthModels(accountId),
     enabled: Boolean(accountId),
     staleTime: 60_000,
     retry: false,
   });
-  const choices = [
-    ...new Set([...models, ...(accountModels.data?.map(({ id }) => id) ?? [])]),
-  ];
+}
+
+export function DiagnosticModelTest({
+  models,
+  runModel,
+  runEndpoint,
+}: {
+  models: readonly string[];
+  runModel: (model: string) => Promise<DiagnosticTestResult>;
+  runEndpoint?: () => Promise<DiagnosticTestResult>;
+}) {
+  const { t } = useTranslation();
+  const formId = useId();
+  const [mode, setMode] = useState<"model" | "endpoint">("model");
+  const [modelInput, setModelInput] = useState<string>();
+  const choices = [...new Set(models)];
   const model = modelInput ?? choices[0] ?? "";
   const test = useMutation({
-    mutationFn: async (): Promise<TestResult> => {
-      if (mode === "endpoint") {
-        const result = await streamCheckProvider(appId, provider.id);
-        return {
-          success: result.success,
-          message: result.message,
-          httpStatus: result.httpStatus,
-          elapsedMs: result.responseTimeMs,
-        };
-      }
-      return invoke("test_provider_model", {
-        appType: appId,
-        providerId: provider.id,
-        model: model.trim(),
-      });
-    },
+    mutationFn: () =>
+      mode === "endpoint" && runEndpoint
+        ? runEndpoint()
+        : runModel(model.trim()),
   });
 
   return (
@@ -136,7 +162,7 @@ function ModelTest({ appId, provider, canCheckEndpoint }: Props) {
             test.mutate();
         }}
       >
-        {canCheckEndpoint && (
+        {runEndpoint && (
           <label className="grid gap-1.5 text-body">
             {t("providerDiagnostics.mode")}
             <select

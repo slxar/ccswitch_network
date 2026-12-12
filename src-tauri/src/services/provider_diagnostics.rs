@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use reqwest::{RequestBuilder, Response, Url};
+use reqwest::{header::HeaderValue, RequestBuilder, Response, Url};
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -188,82 +188,97 @@ pub async fn test_model(
     model: &str,
     chatgpt_auth: Option<(String, Option<String>)>,
 ) -> Result<ProviderModelTestResult, String> {
-    let (protocol, mut request) = if let Some((token, account)) = chatgpt_auth {
-        let protocol = Protocol::ChatGpt;
-        let (url, body) = protocol.request(CHATGPT_CODEX_BASE_URL, false, model)?;
-        let mut request = model_request(url, body)?
-            .bearer_auth(token)
-            .header("Accept", "text/event-stream")
-            .header("originator", CODEX_OAUTH_ORIGINATOR)
-            .header("version", CODEX_OAUTH_CLIENT_VERSION)
-            .header("User-Agent", CODEX_OAUTH_ORIGINATOR);
-        if let Some(account) = account {
-            request = request.header("ChatGPT-Account-Id", account);
-        }
-        (protocol, request)
-    } else {
-        let protocol = Protocol::from_config(app, provider)?;
-        let (mut base, key) = provider.resolve_usage_credentials(app);
-        let is_codex_api_key =
-            app == &AppType::Codex && provider.has_official_category() && !key.is_empty();
-        if base.is_empty() {
-            if is_codex_api_key {
-                base = "https://api.openai.com/v1".into();
-            } else {
-                base = super::stream_check::StreamCheckService::resolve_base_url(app, provider)
-                    .map_err(|_| {
-                        "This provider does not have an endpoint available for model tests."
-                            .to_string()
-                    })?;
-            }
-        }
-        let full_url = provider
-            .meta
-            .as_ref()
-            .and_then(|meta| meta.is_full_url)
-            .unwrap_or(false);
-        let (url, body) = protocol.request(&base, full_url, model)?;
-        let mut request = model_request(url, body)?;
-        let adapter = get_adapter(app)
-            .filter(|_| !matches!(app, AppType::OpenCode | AppType::OpenClaw | AppType::Hermes));
-        if let Some((adapter, auth)) = adapter
-            .as_ref()
-            .and_then(|adapter| adapter.extract_auth(provider).map(|auth| (adapter, auth)))
-        {
-            if !auth.api_key.is_empty() {
-                if matches!(protocol, Protocol::Gemini)
-                    && matches!(app, AppType::Claude | AppType::ClaudeDesktop)
-                {
-                    request = request.header("x-goog-api-key", auth.api_key);
-                } else {
-                    for (name, value) in adapter
-                        .get_auth_headers(&auth)
-                        .map_err(|_| "The provider credential is invalid.")?
-                    {
-                        request = request.header(name, value);
-                    }
-                }
-            }
-        } else if !key.is_empty() {
-            request = match protocol {
-                Protocol::Gemini => request.header("x-goog-api-key", key),
-                Protocol::Messages => request.header("x-api-key", key),
-                _ => request.bearer_auth(key),
-            };
-        }
-        if matches!(protocol, Protocol::Messages) {
-            request = request.header("anthropic-version", "2023-06-01");
-        }
-        (protocol, request)
-    };
-
-    if let Some(agent) = provider
+    let user_agent = provider
         .meta
         .as_ref()
-        .and_then(|meta| meta.custom_user_agent_header().ok().flatten())
+        .and_then(|meta| meta.custom_user_agent_header().ok().flatten());
+    if let Some((token, account)) = chatgpt_auth {
+        return test_chatgpt_model(model, token, account, user_agent).await;
+    }
+    let protocol = Protocol::from_config(app, provider)?;
+    let (mut base, key) = provider.resolve_usage_credentials(app);
+    let is_codex_api_key =
+        app == &AppType::Codex && provider.has_official_category() && !key.is_empty();
+    if base.is_empty() {
+        if is_codex_api_key {
+            base = "https://api.openai.com/v1".into();
+        } else {
+            base = super::stream_check::StreamCheckService::resolve_base_url(app, provider)
+                .map_err(|_| {
+                    "This provider does not have an endpoint available for model tests.".to_string()
+                })?;
+        }
+    }
+    let full_url = provider
+        .meta
+        .as_ref()
+        .and_then(|meta| meta.is_full_url)
+        .unwrap_or(false);
+    let (url, body) = protocol.request(&base, full_url, model)?;
+    let mut request = model_request(url, body)?;
+    let adapter = get_adapter(app)
+        .filter(|_| !matches!(app, AppType::OpenCode | AppType::OpenClaw | AppType::Hermes));
+    if let Some((adapter, auth)) = adapter
+        .as_ref()
+        .and_then(|adapter| adapter.extract_auth(provider).map(|auth| (adapter, auth)))
     {
+        if !auth.api_key.is_empty() {
+            if matches!(protocol, Protocol::Gemini)
+                && matches!(app, AppType::Claude | AppType::ClaudeDesktop)
+            {
+                request = request.header("x-goog-api-key", auth.api_key);
+            } else {
+                for (name, value) in adapter
+                    .get_auth_headers(&auth)
+                    .map_err(|_| "The provider credential is invalid.")?
+                {
+                    request = request.header(name, value);
+                }
+            }
+        }
+    } else if !key.is_empty() {
+        request = match protocol {
+            Protocol::Gemini => request.header("x-goog-api-key", key),
+            Protocol::Messages => request.header("x-api-key", key),
+            _ => request.bearer_auth(key),
+        };
+    }
+    if matches!(protocol, Protocol::Messages) {
+        request = request.header("anthropic-version", "2023-06-01");
+    }
+    if let Some(agent) = user_agent {
         request = request.header("User-Agent", agent);
     }
+    run_test(protocol, request).await
+}
+
+pub(crate) async fn test_chatgpt_model(
+    model: &str,
+    token: String,
+    account: Option<String>,
+    user_agent: Option<HeaderValue>,
+) -> Result<ProviderModelTestResult, String> {
+    let protocol = Protocol::ChatGpt;
+    let (url, body) = protocol.request(CHATGPT_CODEX_BASE_URL, false, model)?;
+    let mut request = model_request(url, body)?
+        .bearer_auth(token)
+        .header("Accept", "text/event-stream")
+        .header("originator", CODEX_OAUTH_ORIGINATOR)
+        .header("version", CODEX_OAUTH_CLIENT_VERSION)
+        .header(
+            "User-Agent",
+            user_agent.unwrap_or(HeaderValue::from_static(CODEX_OAUTH_ORIGINATOR)),
+        );
+    if let Some(account) = account {
+        request = request.header("ChatGPT-Account-Id", account);
+    }
+    run_test(protocol, request).await
+}
+
+async fn run_test(
+    protocol: Protocol,
+    request: RequestBuilder,
+) -> Result<ProviderModelTestResult, String> {
     let start = Instant::now();
     let (success, message, status) = match request.send().await {
         Ok(response) if response.status().is_success() => {

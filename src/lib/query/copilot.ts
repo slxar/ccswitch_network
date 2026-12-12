@@ -65,6 +65,52 @@ export interface UseCopilotQuotaOptions {
   autoQuery?: boolean;
 }
 
+export async function fetchCopilotQuota(
+  accountId: string | null,
+): Promise<CopilotQuota> {
+  const usage = accountId
+    ? await copilotGetUsageForAccount(accountId)
+    : await copilotGetUsage();
+
+  const snapshots = usage.quota_snapshots;
+  // Paid completions and chat can be unlimited. Free Credits can report has_quota=false.
+  const entries: [CopilotQuotaKind, QuotaDetail | undefined][] = [
+    ["premium", snapshots.premium_interactions],
+    ["completions", snapshots.completions],
+    ["chat", snapshots.chat],
+  ];
+  const tiers = entries.flatMap(([name, detail]): CopilotQuotaTier[] => {
+    if (!detail || detail.unlimited) return [];
+    const base = {
+      name,
+      resetsAt: usage.quota_reset_date,
+      remaining: detail.remaining,
+      entitlement: detail.entitlement,
+    };
+    if (detail.has_quota === false) {
+      return [{ ...base, utilization: 0, included: false }];
+    }
+    if (detail.entitlement <= 0) return [];
+    return [
+      {
+        ...base,
+        utilization:
+          ((detail.entitlement - detail.remaining) / detail.entitlement) * 100,
+        included: true,
+      },
+    ];
+  });
+
+  return {
+    success: true,
+    plan: copilotPlanLabel(usage.access_type_sku, usage.copilot_plan),
+    resetDate: usage.quota_reset_date,
+    tiers,
+    error: null,
+    queriedAt: Date.now(),
+  };
+}
+
 export function useCopilotQuota(
   accountId: string | null,
   options: UseCopilotQuotaOptions = {},
@@ -75,51 +121,7 @@ export function useCopilotQuota(
   const autoQuery = autoAllowed && (options.autoQuery ?? false);
   const query = useQuery<CopilotQuota>({
     queryKey: ["copilot", "quota", accountId ?? "default"],
-    queryFn: async (): Promise<CopilotQuota> => {
-      const usage = accountId
-        ? await copilotGetUsageForAccount(accountId)
-        : await copilotGetUsage();
-
-      const snapshots = usage.quota_snapshots;
-      // 付费计划的补全、聊天标成 unlimited，不显示；Free 的补全、聊天有每月上限，要显示。
-      // Free 没有 Credits（has_quota=false、总额 0）：留一行写「不含」，免得两个号的行对不上
-      const entries: [CopilotQuotaKind, QuotaDetail | undefined][] = [
-        ["premium", snapshots.premium_interactions],
-        ["completions", snapshots.completions],
-        ["chat", snapshots.chat],
-      ];
-      const tiers = entries.flatMap(([name, detail]): CopilotQuotaTier[] => {
-        if (!detail || detail.unlimited) return [];
-        const base = {
-          name,
-          resetsAt: usage.quota_reset_date,
-          remaining: detail.remaining,
-          entitlement: detail.entitlement,
-        };
-        if (detail.has_quota === false) {
-          return [{ ...base, utilization: 0, included: false }];
-        }
-        if (detail.entitlement <= 0) return [];
-        return [
-          {
-            ...base,
-            utilization:
-              ((detail.entitlement - detail.remaining) / detail.entitlement) *
-              100,
-            included: true,
-          },
-        ];
-      });
-
-      return {
-        success: true,
-        plan: copilotPlanLabel(usage.access_type_sku, usage.copilot_plan),
-        resetDate: usage.quota_reset_date,
-        tiers,
-        error: null,
-        queriedAt: Date.now(),
-      };
-    },
+    queryFn: () => fetchCopilotQuota(accountId),
     enabled: autoAllowed && enabled,
     refetchInterval: autoQuery ? REFETCH_INTERVAL : false,
     refetchIntervalInBackground: autoQuery,

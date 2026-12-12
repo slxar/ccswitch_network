@@ -201,6 +201,7 @@ export const CodebuddyAccountSection: React.FC<
 
   return (
     <ManagedAccountsGroup
+      diagnosticTarget="codebuddy_oauth"
       slug="codebuddy"
       name="CodeBuddy"
       iconName="codebuddy"

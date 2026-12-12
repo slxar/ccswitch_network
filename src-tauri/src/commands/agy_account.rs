@@ -94,6 +94,8 @@ pub struct AgyAccountQuota {
     pub quota: SubscriptionQuota,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub gateway_in_use: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
 }
 
 /// 授权中心逐个账号、以及绑了账号的官方卡显示的剩余额度。agy 正登着这个号时问 agy 的
@@ -231,6 +233,7 @@ async fn agy_quota_with_gateway(
         return Ok(AgyAccountQuota {
             quota,
             gateway_in_use: gateway,
+            live: false,
         });
     }
     let current = manager.current_account_id().await;
@@ -244,6 +247,7 @@ async fn agy_quota_with_gateway(
         return Ok(AgyAccountQuota {
             quota: last.unwrap_or_else(|| SubscriptionQuota::not_found(TOOL)),
             gateway_in_use: gateway,
+            live: false,
         });
     }
 
@@ -265,6 +269,7 @@ async fn agy_quota_with_gateway(
                     .await
                     .unwrap_or_else(|| SubscriptionQuota::not_found(TOOL)),
                 gateway_in_use: false,
+                live: false,
             });
         }
     }
@@ -276,6 +281,7 @@ async fn agy_quota_with_gateway(
     Ok(AgyAccountQuota {
         quota: outcome.quota,
         gateway_in_use: false,
+        live: outcome.still_current,
     })
 }
 
@@ -899,6 +905,7 @@ mod tests {
         let without_gateway = serde_json::to_value(AgyAccountQuota {
             quota: SubscriptionQuota::not_found(TOOL),
             gateway_in_use: false,
+            live: false,
         })
         .unwrap();
         assert_eq!(without_gateway["credentialStatus"], "not_found");
@@ -907,6 +914,7 @@ mod tests {
         let with_gateway = serde_json::to_value(AgyAccountQuota {
             quota: SubscriptionQuota::not_found(TOOL),
             gateway_in_use: true,
+            live: false,
         })
         .unwrap();
         assert_eq!(with_gateway["credentialStatus"], "not_found");
@@ -984,6 +992,7 @@ mod tests {
         assert!(with_snapshot.quota.success);
         assert_eq!(with_snapshot.quota.tiers[0].utilization, 35.0);
         assert!(with_snapshot.gateway_in_use);
+        assert!(!with_snapshot.live);
 
         // 3. 关闭网关后，非当前号缺快照不带 gateway_in_use
         std::fs::write(&gateway_path, r#"{"gateway":{"enabled":false}}"#).unwrap();

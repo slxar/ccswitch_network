@@ -157,6 +157,15 @@
     "windowClose": "关闭窗口"
   },
   "providerDiagnostics": {
+    "savedUsage": "上次保存的用量",
+    "activateAccountForCheck": "在 {{app}} 中使用此账号后即可实时检查。",
+    "testAccount": "测试账号",
+    "connectionVerified": "连接验证通过",
+    "localAccountCheck": "已找到保存的登录",
+    "accountCheckUnavailable": "无法实时检查",
+    "localAccountCheckHint": "检查本机保存的 Qoder 登录。",
+    "connectionCheckHint": "向服务发送只读请求以验证账号。",
+    "noAccountUsage": "该服务未返回此账号的用量详情。",
     "testProvider": "测试供应商",
     "usageDetails": "用量详情",
     "mode": "测试模式",

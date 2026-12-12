@@ -601,7 +601,6 @@ export function ProviderCard({
             <GrokBoundAccountLine
               accountId={grokBoundAccountId}
               providerName={provider.name}
-              moreButtonRef={moreButtonRef}
               note={manualNote}
               plan={subtitlePlan}
             />
@@ -765,6 +764,7 @@ export function ProviderCard({
           </div>
           <ProviderCardActions
             providerName={provider.name}
+            moreButtonRef={moreButtonRef}
             presentation={presentation}
             onEdit={() => onEdit(provider)}
             onDelete={() => onDelete(provider)}

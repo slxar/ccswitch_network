@@ -122,6 +122,7 @@ export function KimiAccountLogin({ helpSide }: KimiAccountLoginProps) {
 
   return (
     <ManagedAccountsGroup
+      diagnosticTarget="kimi_oauth"
       slug="kimi"
       name="Kimi Code"
       iconName="kimi"

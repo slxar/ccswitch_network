@@ -457,6 +457,7 @@ export const CodexOAuthSection: React.FC<CodexOAuthSectionProps> = ({
 
   return (
     <ManagedAccountsGroup
+      diagnosticTarget="codex_oauth"
       slug="chatgpt"
       name="ChatGPT"
       iconName="openai"

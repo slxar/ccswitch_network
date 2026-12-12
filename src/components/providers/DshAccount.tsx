@@ -284,6 +284,7 @@ export function DshAccountLogin({ helpSide }: DshAccountLoginProps) {
             id: "default",
             login: name,
             avatarUrl: data.profile?.avatarUrl,
+            diagnosticGrant: data.grantFingerprint,
             details: data.expired
               ? [t("dsh.account.expired")]
               : [
@@ -309,6 +310,7 @@ export function DshAccountLogin({ helpSide }: DshAccountLoginProps) {
 
   return (
     <ManagedAccountsGroup
+      diagnosticTarget="dsh_account"
       slug="dsh"
       name="DeepSeek Harness"
       iconName="deepseek"

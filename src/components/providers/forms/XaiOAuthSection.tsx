@@ -178,6 +178,7 @@ export const XaiOAuthSection: React.FC<XaiOAuthSectionProps> = ({
 
     return (
       <ManagedAccountsGroup
+        diagnosticTarget="xai_oauth"
         slug="xai"
         name="xAI"
         iconName="xai"

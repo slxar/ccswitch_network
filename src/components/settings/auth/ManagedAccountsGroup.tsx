@@ -24,6 +24,7 @@ import {
 import { ManagedAccountUsage } from "@/components/providers/forms/ManagedAccountRemoveDialog";
 import type { ManagedAccountUser } from "@/lib/managedAccountUsage";
 import type {
+  AuthCenterTarget,
   ManagedAuthAccount,
   ManagedAuthDeviceCodeResponse,
 } from "@/lib/api";
@@ -32,6 +33,12 @@ import { settingsApi } from "@/lib/api";
 import { readAuthOpenBrowser } from "@/lib/authLoginLink";
 import { cn } from "@/lib/utils";
 import { ProviderIcon } from "@/components/ProviderIcon";
+import {
+  AccountDiagnostics,
+  AccountDiagnosticsItems,
+  type AccountDiagnosticView,
+} from "./AccountDiagnostics";
+import type { DiagnosticAccount } from "./accountDiagnosticsData";
 
 export interface GroupAccountRow {
   id: string;
@@ -45,6 +52,7 @@ export interface GroupAccountRow {
   users: ManagedAccountUser[];
   /** 右侧的额度（AccountQuotaColumn）；需要重新登录的账号不传 */
   quota?: React.ReactNode;
+  diagnosticGrant?: string | null;
   /** ⋯ 里删除项的文案（Kimi Code 自己的登录是「移出列表」） */
   removeLabel?: string;
   /** 删除项不能点的原因（Kimi 正在用的号要先切走），照常列出、原因写在下面 */
@@ -81,6 +89,7 @@ export interface GroupLoginFlow {
 }
 
 interface ManagedAccountsGroupProps {
+  diagnosticTarget: AuthCenterTarget;
   /** DOM id 前缀 */
   slug: string;
   name: string;
@@ -133,6 +142,7 @@ const PILL =
  * 登录等待块。删账号走确认框（列出受影响的供应商），由调用方传进 children。
  */
 export function ManagedAccountsGroup({
+  diagnosticTarget,
   slug,
   name,
   iconName,
@@ -390,8 +400,9 @@ export function ManagedAccountsGroup({
       {ready &&
         accounts.map((account) => (
           <AccountRow
-            key={account.id}
+            key={account.diagnosticGrant ?? account.id}
             account={account}
+            diagnosticTarget={diagnosticTarget}
             defaultLabel={defaultLabel}
             setDefaultLabel={setDefaultLabel}
             canReauth={
@@ -700,6 +711,7 @@ function AccountAvatar({
 }
 
 interface AccountRowProps {
+  diagnosticTarget: AuthCenterTarget;
   account: GroupAccountRow;
   defaultLabel?: string;
   setDefaultLabel?: string;
@@ -717,6 +729,7 @@ interface AccountRowProps {
 
 function AccountRow({
   account,
+  diagnosticTarget,
   defaultLabel,
   setDefaultLabel,
   canReauth,
@@ -730,6 +743,15 @@ function AccountRow({
   onRemove,
 }: AccountRowProps) {
   const { t } = useTranslation();
+  const [diagnosticView, setDiagnosticView] =
+    useState<AccountDiagnosticView | null>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const diagnosticAccount: DiagnosticAccount | null =
+    diagnosticTarget === "dsh_account"
+      ? account.diagnosticGrant
+        ? { target: diagnosticTarget, grant: account.diagnosticGrant }
+        : null
+      : { target: diagnosticTarget, id: account.id };
   const subId = useId();
   const canSetDefault =
     onSetDefault !== undefined && !account.isDefault && !account.needsReauth;
@@ -802,6 +824,7 @@ function AccountRow({
         <HoverTip content={t("common.more", { defaultValue: "更多" })}>
           <DropdownMenuTrigger asChild>
             <Button
+              ref={menuButton}
               type="button"
               variant="quiet"
               size="icon-compact"
@@ -818,6 +841,9 @@ function AccountRow({
           align="end"
           className="min-w-[148px] rounded-panel bg-surface p-1 shadow-v7-md"
         >
+          {diagnosticAccount && (
+            <AccountDiagnosticsItems onSelect={setDiagnosticView} />
+          )}
           {canSetDefault && (
             <DropdownMenuItem
               disabled={settingDefault || busy}
@@ -866,6 +892,15 @@ function AccountRow({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {diagnosticView && diagnosticAccount && (
+        <AccountDiagnostics
+          account={diagnosticAccount}
+          login={account.login}
+          view={diagnosticView}
+          onClose={() => setDiagnosticView(null)}
+          restoreFocus={() => menuButton.current?.focus()}
+        />
+      )}
     </div>
   );
 }

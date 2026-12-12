@@ -157,6 +157,15 @@
     "windowClose": "Закрыть окно"
   },
   "providerDiagnostics": {
+    "savedUsage": "Последние сохранённые данные",
+    "activateAccountForCheck": "Чтобы проверить аккаунт онлайн, используйте его в {{app}}.",
+    "testAccount": "Проверить аккаунт",
+    "connectionVerified": "Подключение подтверждено",
+    "localAccountCheck": "Найден сохранённый вход",
+    "accountCheckUnavailable": "Проверка онлайн недоступна",
+    "localAccountCheckHint": "Проверяет сохранённый на этом устройстве вход в Qoder.",
+    "connectionCheckHint": "Проверяет аккаунт запросом к сервису без изменения данных.",
+    "noAccountUsage": "Сервис не вернул сведения об использовании этого аккаунта.",
     "testProvider": "Проверить провайдера",
     "usageDetails": "Сведения об использовании",
     "mode": "Режим проверки",

@@ -74,6 +74,7 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "set_auto_failover_enabled"
         | "stream_check_provider"
         | "test_provider_model"
+        | "test_chatgpt_account_model"
         | "get_custom_icons"
         | "add_custom_icon"
         | "rename_custom_icon"

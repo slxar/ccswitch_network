@@ -47,8 +47,8 @@ export interface DshLoginStart {
 
 export const dshApi = {
   /** `remote` 为 false 时不联网，只读本机登录 */
-  accountStatus: (remote: boolean) =>
-    invoke<DshAccountStatus>("dsh_account_status", { remote }),
+  accountStatus: (remote: boolean, expectedGrant?: string) =>
+    invoke<DshAccountStatus>("dsh_account_status", { remote, expectedGrant }),
   /** Web 和 Desktop 同时退出 */
   accountSignOut: () => invoke<void>("dsh_account_sign_out"),
   /** 和 DeepSeek Harness Web 同一套浏览器登录；登录写进 Web 与 Desktop 共用的凭据文件 */

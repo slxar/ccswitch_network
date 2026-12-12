@@ -157,6 +157,15 @@
     "windowClose": "Pencereyi kapat"
   },
   "providerDiagnostics": {
+    "savedUsage": "Son kaydedilen kullanım",
+    "activateAccountForCheck": "Canlı denetim için bu hesabı {{app}} içinde kullanın.",
+    "testAccount": "Hesabı test et",
+    "connectionVerified": "Bağlantı doğrulandı",
+    "localAccountCheck": "Kayıtlı oturum bulundu",
+    "accountCheckUnavailable": "Canlı denetim kullanılamıyor",
+    "localAccountCheckHint": "Bu cihazda kayıtlı Qoder oturumunu denetler.",
+    "connectionCheckHint": "Hesabı hizmete salt okunur istek göndererek doğrular.",
+    "noAccountUsage": "Hizmet bu hesabın kullanım ayrıntılarını döndürmedi.",
     "testProvider": "Sağlayıcıyı test et",
     "usageDetails": "Kullanım ayrıntıları",
     "mode": "Test modu",

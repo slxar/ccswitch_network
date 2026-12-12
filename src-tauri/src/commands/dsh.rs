@@ -4,8 +4,9 @@
 #[tauri::command]
 pub async fn dsh_account_status(
     remote: bool,
+    expected_grant: Option<String>,
 ) -> Result<crate::services::dsh_account::DshAccountStatus, String> {
-    crate::services::dsh_account::status(remote).await
+    crate::services::dsh_account::status(remote, expected_grant.as_deref()).await
 }
 
 /// Sign out of the DeepSeek account for both DSH Web and Desktop.

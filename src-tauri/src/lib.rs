@@ -1924,6 +1924,7 @@ pub fn run() {
             // Stream health check
             commands::stream_check_provider,
             commands::test_provider_model,
+            commands::test_chatgpt_account_model,
             // Session manager
             commands::list_sessions,
             commands::sync_session_index,

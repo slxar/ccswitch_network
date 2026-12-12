@@ -157,6 +157,15 @@
     "windowClose": "ウィンドウを閉じる"
   },
   "providerDiagnostics": {
+    "savedUsage": "前回保存された使用量",
+    "activateAccountForCheck": "リアルタイムで確認するには {{app}} でこのアカウントを使用してください。",
+    "testAccount": "アカウントをテスト",
+    "connectionVerified": "接続を確認しました",
+    "localAccountCheck": "保存済みのログインが見つかりました",
+    "accountCheckUnavailable": "リアルタイムで確認できません",
+    "localAccountCheckHint": "この端末に保存された Qoder のログインを確認します。",
+    "connectionCheckHint": "サービスに読み取り専用のリクエストを送信してアカウントを確認します。",
+    "noAccountUsage": "サービスからこのアカウントの使用量の詳細が返されませんでした。",
     "testProvider": "プロバイダーをテスト",
     "usageDetails": "使用量の詳細",
     "mode": "テストモード",

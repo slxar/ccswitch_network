@@ -424,6 +424,7 @@ function WorkBuddyEditionAccountSection({
 
   return (
     <ManagedAccountsGroup
+      diagnosticTarget="workbuddy_account"
       slug="workbuddy"
       name={appName}
       iconName="workbuddy"

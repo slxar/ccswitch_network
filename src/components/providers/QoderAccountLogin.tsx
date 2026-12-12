@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import {
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+  Trash2,
+  MoreHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { settingsApi } from "@/lib/api";
@@ -13,6 +19,16 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { HoverTip } from "@/components/ui/hover-tip";
 import { cn } from "@/lib/utils";
 import { ProviderIcon } from "@/components/ProviderIcon";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AccountDiagnostics,
+  AccountDiagnosticsItems,
+  type AccountDiagnosticView,
+} from "@/components/settings/auth/AccountDiagnostics";
 import { APP_DISPLAY_NAME } from "@/components/shell/AppGlyph";
 
 /**
@@ -345,6 +361,10 @@ export function QoderAccountLogin({ edition }: { edition: QoderEdition }) {
                     .join(" · ")}
                 </p>
               </div>
+              <QoderAccountDiagnostics
+                account={account}
+                login={label(account)}
+              />
               <Button
                 type="button"
                 variant="quiet"
@@ -444,5 +464,46 @@ export function QoderAccountLogin({ edition }: { edition: QoderEdition }) {
         }}
       />
     </section>
+  );
+}
+
+function QoderAccountDiagnostics({
+  account,
+  login,
+}: {
+  account: QoderAccount;
+  login: string;
+}) {
+  const { t } = useTranslation();
+  const [view, setView] = useState<AccountDiagnosticView | null>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={menuButton}
+            type="button"
+            variant="quiet"
+            size="icon-compact"
+            aria-label={t("authCenter.accountMenu", { login })}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <AccountDiagnosticsItems onSelect={setView} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {view && (
+        <AccountDiagnostics
+          account={{ target: "qoder_oauth", id: account.id }}
+          login={login}
+          view={view}
+          onClose={() => setView(null)}
+          restoreFocus={() => menuButton.current?.focus()}
+        />
+      )}
+    </>
   );
 }

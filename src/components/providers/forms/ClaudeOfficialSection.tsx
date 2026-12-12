@@ -241,6 +241,7 @@ export const ClaudeOfficialSection: React.FC<ClaudeOfficialSectionProps> = ({
 
   return (
     <ManagedAccountsGroup
+      diagnosticTarget="claude_official"
       slug="claude-official"
       name={SERVICE_NAME}
       iconName="claude"

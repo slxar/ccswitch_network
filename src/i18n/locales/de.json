@@ -157,6 +157,15 @@
     "windowClose": "Fenster schließen"
   },
   "providerDiagnostics": {
+    "savedUsage": "Zuletzt gespeicherte Nutzung",
+    "activateAccountForCheck": "Verwende dieses Konto in {{app}}, um es live zu prüfen.",
+    "testAccount": "Konto testen",
+    "connectionVerified": "Verbindung bestätigt",
+    "localAccountCheck": "Gespeicherte Anmeldung gefunden",
+    "accountCheckUnavailable": "Live-Prüfung nicht verfügbar",
+    "localAccountCheckHint": "Prüft die auf diesem Gerät gespeicherte Qoder-Anmeldung.",
+    "connectionCheckHint": "Prüft das Konto mit einer schreibgeschützten Anfrage an den Dienst.",
+    "noAccountUsage": "Der Dienst hat keine Nutzungsdetails für dieses Konto geliefert.",
     "testProvider": "Anbieter testen",
     "usageDetails": "Nutzungsdetails",
     "mode": "Testmodus",

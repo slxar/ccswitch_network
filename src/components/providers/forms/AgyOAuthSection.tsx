@@ -255,6 +255,7 @@ export const AgyOAuthSection: React.FC<AgyOAuthSectionProps> = ({
 
   return (
     <ManagedAccountsGroup
+      diagnosticTarget="agy_oauth"
       slug="agy"
       name="Antigravity"
       iconName="antigravity"
