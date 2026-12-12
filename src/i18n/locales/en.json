@@ -157,6 +157,17 @@
     "windowClose": "Close window"
   },
   "providerTesting": {
+    "customPrompt": "Custom prompt",
+    "fingerprint": "Model fingerprint",
+    "fingerprintHint": "Sends 3 requests to the provider, which may use quota. Dubias scores the replies locally.",
+    "closestModels": "Closest model matches",
+    "noFingerprintMatch": "No usable fingerprint match.",
+    "nonModelFingerprint": "The replies did not look like model-generated samples.",
+    "partialFingerprint": "Partial result. Confidence requires 3 valid replies.",
+    "referenceHint": "Confidence reflects matches within the Dubias reference bank ({{version}}).",
+    "samples": "Samples",
+    "sampleUsed": "Used · {{numbers}} of {{expected}} numbers",
+    "sampleExcluded": "Excluded · {{numbers}} of {{expected}} numbers",
     "title": "Provider Testing",
     "app": "Application",
     "provider": "Provider",

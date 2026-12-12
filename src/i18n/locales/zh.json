@@ -157,6 +157,17 @@
     "windowClose": "关闭窗口"
   },
   "providerTesting": {
+    "customPrompt": "自定义提示词",
+    "fingerprint": "模型指纹",
+    "fingerprintHint": "向供应商发送 3 次请求，可能消耗额度。Dubias 在本地分析回复。",
+    "closestModels": "最接近的模型",
+    "noFingerprintMatch": "没有可用的指纹匹配结果。",
+    "nonModelFingerprint": "这些回复不像模型生成的样本。",
+    "partialFingerprint": "部分结果。需要 3 个有效回复才能计算置信度。",
+    "referenceHint": "置信度反映 Dubias 参考库（{{version}}）内的匹配结果。",
+    "samples": "样本",
+    "sampleUsed": "已采用 · {{numbers}} / {{expected}} 个数字",
+    "sampleExcluded": "已排除 · {{numbers}} / {{expected}} 个数字",
     "title": "供应商测试",
     "app": "应用",
     "provider": "供应商",

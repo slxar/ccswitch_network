@@ -157,6 +157,17 @@
     "windowClose": "창 닫기"
   },
   "providerTesting": {
+    "customPrompt": "사용자 지정 프롬프트",
+    "fingerprint": "모델 지문",
+    "fingerprintHint": "공급자에 요청 3건을 보내며 할당량을 사용할 수 있습니다. Dubias가 로컬에서 응답을 평가합니다.",
+    "closestModels": "가장 유사한 모델",
+    "noFingerprintMatch": "사용 가능한 지문 일치 결과가 없습니다.",
+    "nonModelFingerprint": "응답에서 모델이 생성한 샘플의 특성이 확인되지 않았습니다.",
+    "partialFingerprint": "부분 결과입니다. 신뢰도를 계산하려면 유효한 응답 3건이 필요합니다.",
+    "referenceHint": "신뢰도는 Dubias 참조 데이터({{version}}) 내의 일치 정도를 나타냅니다.",
+    "samples": "샘플",
+    "sampleUsed": "사용됨 · {{expected}}개 중 {{numbers}}개",
+    "sampleExcluded": "제외됨 · {{expected}}개 중 {{numbers}}개",
     "title": "공급자 테스트",
     "app": "앱",
     "provider": "공급자",

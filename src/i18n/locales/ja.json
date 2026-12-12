@@ -157,6 +157,17 @@
     "windowClose": "ウィンドウを閉じる"
   },
   "providerTesting": {
+    "customPrompt": "カスタムプロンプト",
+    "fingerprint": "モデルのフィンガープリント",
+    "fingerprintHint": "プロバイダーに3件のリクエストを送信します。利用枠を消費する場合があります。Dubias がローカルで応答を評価します。",
+    "closestModels": "最も近いモデル",
+    "noFingerprintMatch": "有効な一致が見つかりませんでした。",
+    "nonModelFingerprint": "応答はモデルが生成したサンプルには見えませんでした。",
+    "partialFingerprint": "部分的な結果です。信頼度には3件の有効な応答が必要です。",
+    "referenceHint": "信頼度は Dubias の参照データ（{{version}}）内の一致に基づきます。",
+    "samples": "サンプル",
+    "sampleUsed": "採用 · {{expected}} 個中 {{numbers}} 個",
+    "sampleExcluded": "除外 · {{expected}} 個中 {{numbers}} 個",
     "title": "プロバイダーテスト",
     "app": "アプリ",
     "provider": "プロバイダー",

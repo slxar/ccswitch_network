@@ -157,6 +157,17 @@
     "windowClose": "關閉視窗"
   },
   "providerTesting": {
+    "customPrompt": "自訂提示詞",
+    "fingerprint": "模型指紋",
+    "fingerprintHint": "向供應商傳送 3 次請求，可能消耗額度。Dubias 會在本機分析回應。",
+    "closestModels": "最接近的模型",
+    "noFingerprintMatch": "無可用的指紋比對結果。",
+    "nonModelFingerprint": "這些回應不像模型產生的樣本。",
+    "partialFingerprint": "部分結果。需要 3 個有效回應才能計算信心值。",
+    "referenceHint": "信心值反映 Dubias 參考庫（{{version}}）內的比對結果。",
+    "samples": "樣本",
+    "sampleUsed": "已採用 · {{numbers}} / {{expected}} 個數字",
+    "sampleExcluded": "已排除 · {{numbers}} / {{expected}} 個數字",
     "title": "供應商測試",
     "app": "應用程式",
     "provider": "供應商",

@@ -8,8 +8,9 @@ use crate::commands::codex_oauth::CodexOAuthState;
 use crate::commands::copilot::CopilotAuthState;
 use crate::error::AppError;
 use crate::services::provider_diagnostics::{
-    test_chatgpt_model, test_model, ModelTestPrompt, ProviderModelTestResult,
+    test_chatgpt_model, test_model, ChatGptTestAuth, ModelTestPrompt, ProviderModelTestResult,
 };
+use crate::services::provider_fingerprint::{fingerprint_model, ModelFingerprintResult};
 use crate::services::stream_check::{StreamCheckConfig, StreamCheckResult, StreamCheckService};
 use crate::store::AppState;
 use tauri::State;
@@ -89,18 +90,39 @@ pub async fn test_provider_model(
         Some(text) => ModelTestPrompt::Custom(text),
         None => ModelTestPrompt::Quick,
     };
-    let rows = state
-        .db
-        .get_provider_rows(&app)
-        .map_err(|e| e.to_string())?;
+    let (provider, auth) = model_test_provider(&state, &codex_state, &app, &provider_id).await?;
+    test_model(&app, &provider, model, auth.as_ref(), prompt).await
+}
+
+#[tauri::command]
+pub async fn fingerprint_provider_model(
+    state: State<'_, AppState>,
+    codex_state: State<'_, CodexOAuthState>,
+    app_type: String,
+    provider_id: String,
+    model: String,
+) -> Result<ModelFingerprintResult, String> {
+    let app = app_type.parse::<AppType>().map_err(|e| e.to_string())?;
+    let model = diagnostic_model(&model)?;
+    let (provider, auth) = model_test_provider(&state, &codex_state, &app, &provider_id).await?;
+    fingerprint_model(&app, &provider, model, auth.as_ref()).await
+}
+
+async fn model_test_provider(
+    state: &AppState,
+    codex_state: &CodexOAuthState,
+    app: &AppType,
+    provider_id: &str,
+) -> Result<(crate::provider::Provider, Option<ChatGptTestAuth>), String> {
+    let rows = state.db.get_provider_rows(app).map_err(|e| e.to_string())?;
     let provider = rows
-        .get(&provider_id)
+        .get(provider_id)
         .map_err(|_| "Could not read the provider configuration.")?
         .ok_or("This provider no longer exists.")?;
     let bound_account =
         crate::services::provider::ProviderService::managed_codex_oauth_account_id(provider);
     let official_codex =
-        app == AppType::Codex && crate::services::provider::codex_direct::is_official(provider);
+        *app == AppType::Codex && crate::services::provider::codex_direct::is_official(provider);
     let chatgpt_auth = if provider.is_codex_oauth() || (official_codex && bound_account.is_some()) {
         let id = match bound_account {
             Some(id) => id,
@@ -110,13 +132,13 @@ pub async fn test_provider_model(
                 .await
                 .ok_or("Sign in with ChatGPT in the Authorization Center first.")?,
         };
-        let (token, account) = chatgpt_test_credentials(&codex_state, &id).await?;
+        let (token, account) = chatgpt_test_credentials(codex_state, &id).await?;
         Some((token, Some(account)))
-    } else if official_codex && provider.resolve_usage_credentials(&app).1.is_empty() {
-        if crate::mode::current::provider_for(&state.db, &app, crate::mode::current::Purpose::InUse)
+    } else if official_codex && provider.resolve_usage_credentials(app).1.is_empty() {
+        if crate::mode::current::provider_for(&state.db, app, crate::mode::current::Purpose::InUse)
             .map_err(|_| "Could not identify the active Codex provider.")?
             .as_deref()
-            != Some(provider_id.as_str())
+            != Some(provider_id)
         {
             return Err("Switch to this Codex card before testing its native login.".into());
         }
@@ -134,7 +156,7 @@ pub async fn test_provider_model(
     } else {
         None
     };
-    test_model(&app, provider, model, chatgpt_auth, prompt).await
+    Ok((provider.clone(), chatgpt_auth))
 }
 
 #[tauri::command]
@@ -145,7 +167,7 @@ pub async fn test_chatgpt_account_model(
 ) -> Result<ProviderModelTestResult, String> {
     let model = diagnostic_model(&model)?;
     let (token, account) = chatgpt_test_credentials(&state, account_id.trim()).await?;
-    test_chatgpt_model(model, token, Some(account), None, ModelTestPrompt::Quick).await
+    test_chatgpt_model(model, &token, Some(&account), None, ModelTestPrompt::Quick).await
 }
 
 async fn chatgpt_test_credentials(

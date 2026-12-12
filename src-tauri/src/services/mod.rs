@@ -27,6 +27,7 @@ pub mod profile;
 pub mod prompt;
 pub mod provider;
 pub mod provider_diagnostics;
+pub mod provider_fingerprint;
 pub mod proxy;
 pub mod s3;
 pub mod s3_auto_sync;

@@ -157,6 +157,17 @@
     "windowClose": "Fenster schließen"
   },
   "providerTesting": {
+    "customPrompt": "Eigener Prompt",
+    "fingerprint": "Modell-Fingerabdruck",
+    "fingerprintHint": "Sendet 3 Anfragen an den Anbieter und kann Kontingent verbrauchen. Dubias wertet die Antworten lokal aus.",
+    "closestModels": "Ähnlichste Modelle",
+    "noFingerprintMatch": "Keine verwertbare Übereinstimmung.",
+    "nonModelFingerprint": "Die Antworten wirken nicht wie von einem Modell erzeugte Stichproben.",
+    "partialFingerprint": "Teilergebnis. Für einen Konfidenzwert sind 3 gültige Antworten erforderlich.",
+    "referenceHint": "Die Konfidenz bezieht sich auf die Dubias-Referenzdatenbank ({{version}}).",
+    "samples": "Stichproben",
+    "sampleUsed": "Verwendet · {{numbers}} von {{expected}} Zahlen",
+    "sampleExcluded": "Ausgeschlossen · {{numbers}} von {{expected}} Zahlen",
     "title": "Anbietertests",
     "app": "Anwendung",
     "provider": "Anbieter",

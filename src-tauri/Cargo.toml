@@ -54,6 +54,7 @@ arboard = "3.6"
 flate2 = "1"
 brotli = "7"
 zstd = "0.13"
+lmfpd = "=0.2.2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync", "net", "process"] }
 futures = "0.3"
 # Keep legacy SSE support alongside Streamable HTTP; newer SDKs removed SSE.

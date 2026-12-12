@@ -157,6 +157,17 @@
     "windowClose": "Pencereyi kapat"
   },
   "providerTesting": {
+    "customPrompt": "Özel istem",
+    "fingerprint": "Model parmak izi",
+    "fingerprintHint": "Sağlayıcıya 3 istek gönderir ve kota kullanabilir. Dubias yanıtları yerel olarak puanlar.",
+    "closestModels": "En yakın modeller",
+    "noFingerprintMatch": "Kullanılabilir parmak izi eşleşmesi yok.",
+    "nonModelFingerprint": "Yanıtlar model tarafından üretilmiş örneklere benzemedi.",
+    "partialFingerprint": "Kısmi sonuç. Güven değeri için 3 geçerli yanıt gerekir.",
+    "referenceHint": "Güven, Dubias referans bankasındaki ({{version}}) eşleşmeleri yansıtır.",
+    "samples": "Örnekler",
+    "sampleUsed": "Kullanıldı · {{expected}} sayıdan {{numbers}} tanesi",
+    "sampleExcluded": "Hariç tutuldu · {{expected}} sayıdan {{numbers}} tanesi",
     "title": "Sağlayıcı Testleri",
     "app": "Uygulama",
     "provider": "Sağlayıcı",

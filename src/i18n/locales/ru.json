@@ -157,6 +157,17 @@
     "windowClose": "Закрыть окно"
   },
   "providerTesting": {
+    "customPrompt": "Свой запрос",
+    "fingerprint": "Отпечаток модели",
+    "fingerprintHint": "Отправляет провайдеру 3 запроса и может расходовать квоту. Dubias оценивает ответы локально.",
+    "closestModels": "Наиболее похожие модели",
+    "noFingerprintMatch": "Подходящих совпадений нет.",
+    "nonModelFingerprint": "Ответы не похожи на образцы, сгенерированные моделью.",
+    "partialFingerprint": "Частичный результат. Для оценки уверенности нужны 3 допустимых ответа.",
+    "referenceHint": "Уверенность рассчитана по базе эталонов Dubias ({{version}}).",
+    "samples": "Образцы",
+    "sampleUsed": "Использован · {{numbers}} из {{expected}} чисел",
+    "sampleExcluded": "Исключён · {{numbers}} из {{expected}} чисел",
     "title": "Тестирование провайдеров",
     "app": "Приложение",
     "provider": "Провайдер",

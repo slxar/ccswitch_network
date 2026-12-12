@@ -23,38 +23,41 @@ const MAX_RESPONSE_BYTES: usize = 128 * 1024;
 #[serde(rename_all = "camelCase")]
 pub struct ProviderModelTestResult {
     success: bool,
-    message: String,
+    pub(crate) message: String,
     elapsed_ms: u64,
-    http_status: Option<u16>,
+    pub(crate) http_status: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    output: Option<String>,
+    pub(crate) output: Option<String>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    partial: bool,
+    pub(crate) partial: bool,
 }
+
+pub(crate) type ChatGptTestAuth = (String, Option<String>);
 
 #[derive(Clone, Copy)]
 pub(crate) enum ModelTestPrompt<'a> {
     Quick,
     Custom(&'a str),
+    Fingerprint(&'a str),
 }
 
 impl ModelTestPrompt<'_> {
     fn detailed(self) -> bool {
-        matches!(self, Self::Custom(_))
+        !matches!(self, Self::Quick)
     }
 
     fn text(&self) -> &str {
         match self {
             Self::Quick => PROMPT,
-            Self::Custom(text) => text,
+            Self::Custom(text) | Self::Fingerprint(text) => text,
         }
     }
 
     fn output_limit(self, quick_limit: u32) -> u32 {
-        if self.detailed() {
-            1024
-        } else {
-            quick_limit
+        match self {
+            Self::Quick => quick_limit,
+            Self::Custom(_) => 1024,
+            Self::Fingerprint(_) => 8192,
         }
     }
 }
@@ -258,7 +261,7 @@ pub(crate) async fn test_model(
     app: &AppType,
     provider: &Provider,
     model: &str,
-    chatgpt_auth: Option<(String, Option<String>)>,
+    chatgpt_auth: Option<&ChatGptTestAuth>,
     prompt: ModelTestPrompt<'_>,
 ) -> Result<ProviderModelTestResult, String> {
     let user_agent = provider
@@ -266,7 +269,7 @@ pub(crate) async fn test_model(
         .as_ref()
         .and_then(|meta| meta.custom_user_agent_header().ok().flatten());
     if let Some((token, account)) = chatgpt_auth {
-        return test_chatgpt_model(model, token, account, user_agent, prompt).await;
+        return test_chatgpt_model(model, token, account.as_deref(), user_agent, prompt).await;
     }
     let protocol = Protocol::from_config(app, provider)?;
     let (mut base, key) = provider.resolve_usage_credentials(app);
@@ -327,8 +330,8 @@ pub(crate) async fn test_model(
 
 pub(crate) async fn test_chatgpt_model(
     model: &str,
-    token: String,
-    account: Option<String>,
+    token: &str,
+    account: Option<&str>,
     user_agent: Option<HeaderValue>,
     prompt: ModelTestPrompt<'_>,
 ) -> Result<ProviderModelTestResult, String> {
