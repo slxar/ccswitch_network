@@ -166,6 +166,7 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "remote_access_status" => true,
         // MCP, skills, plugins, and prompts
         "get_mcp_servers"
+        | "scan_unmanaged_mcp_servers"
         | "get_unreadable_mcp_servers"
         | "cancel_mcp_connectivity_checks"
         | "upsert_mcp_server"

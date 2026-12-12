@@ -58,6 +58,7 @@ import type { WorkBuddyQuota } from "@/lib/api/auth";
 import {
   useWorkBuddyAccountQuota,
   creditExpiryLine,
+  hasPendingCreditExpiry,
   workbuddyCreditsLine,
   workbuddyExpiryLine,
 } from "@/components/providers/workbuddyQuota";
@@ -789,7 +790,10 @@ export function codebuddyQuotaState(
   loading: boolean,
   locale: string,
   display: QuotaDisplay = "left",
-  { planInLabel = true }: { planInLabel?: boolean } = {},
+  {
+    planInLabel = true,
+    now = Date.now(),
+  }: { planInLabel?: boolean; now?: number } = {},
 ): AccountQuotaState {
   if (!quota) return loading ? { kind: "loading" } : null;
   if (
@@ -858,6 +862,7 @@ export function codebuddyQuotaState(
     quota.expiries,
     locale,
     "codebuddy_expiry",
+    now,
   );
   return {
     kind: "rows",
@@ -904,6 +909,13 @@ export function CodebuddyAccountQuota({
     refresh,
     manualIdle,
   } = useCodebuddyAccountQuota(accountId, lang);
+  const now = useNow(
+    Boolean(
+      quota?.success &&
+        !quota.unlimited &&
+        hasPendingCreditExpiry(quota.expiries),
+    ),
+  );
   const state: AccountQuotaState =
     !quota && isError
       ? {
@@ -912,6 +924,7 @@ export function CodebuddyAccountQuota({
         }
       : codebuddyQuotaState(t, quota, loading, i18n.language, display, {
           planInLabel: false,
+          now,
         });
   return (
     <AccountQuotaColumn
@@ -942,11 +955,12 @@ export function workbuddyQuotaState(
   locale: string,
   display: QuotaDisplay = "left",
   planInLabel = true,
+  now = Date.now(),
 ): AccountQuotaState {
   if (!quota) return loading ? { kind: "loading" } : null;
   const credits = workbuddyCreditsLine(t, quota, locale, display);
   if (credits) {
-    const expiry = workbuddyExpiryLine(t, quota, locale);
+    const expiry = workbuddyExpiryLine(t, quota, locale, now);
     return {
       kind: "rows",
       rows: [
@@ -1012,6 +1026,7 @@ export function WorkBuddyAccountQuota({
     refresh,
     manualIdle,
   } = useWorkBuddyAccountQuota(accountId);
+  const now = useNow(hasPendingCreditExpiry(quota?.snapshot?.expiries));
   const state: AccountQuotaState =
     !quota && isError
       ? {
@@ -1026,6 +1041,7 @@ export function WorkBuddyAccountQuota({
           i18n.language,
           display,
           planInLabel,
+          now,
         );
   return (
     <AccountQuotaColumn
