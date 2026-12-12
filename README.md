@@ -1,15 +1,20 @@
 # CC Switch Network
 
-An MIT-licensed desktop fork of [CC Switch](https://github.com/farion1231/cc-switch). It adds a password-protected LAN provider editor, an action to close supported agents after provider changes, and Codex banked reset redemption through the configured global proxy.
+CC Switch Network is an MIT-licensed desktop fork of [CC Switch](https://github.com/farion1231/cc-switch) for managing AI coding agents and their providers locally or over your LAN.
 
-## Run from source
+## Download for Apple Silicon
 
-Install Node.js and Rust using the versions in `.node-version` and `rust-toolchain.toml`. Install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system.
+Download the app ZIP or standalone arm64 executable from [GitHub Releases](https://github.com/slxar/ccswitch_network/releases/latest). Both require macOS 12 or later.
 
-```sh
-pnpm install --frozen-lockfile
-pnpm tauri dev
-```
+Extract the ZIP and open `CC Switch Network.app`. The macOS builds use ad hoc signing and ship without Apple notarization. Each release lists SHA-256 hashes for its downloads.
+
+## Network fork features
+
+- Manage providers and settings from another device through a password-protected HTTPS interface on your LAN.
+- Test provider connectivity or send a short request to a selected model. Open **Usage details** to see request counts, tokens, and estimated costs recorded for that provider.
+- Open an account’s **⋯** menu in **Authorization Center** to test that login and view its available quota, reset times, credits, or balance.
+- Close running agent instances from the provider tab after switching accounts or editing a provider.
+- Redeem available Codex banked resets through the global proxy configured in CC Switch Network.
 
 ## Connect from another device
 
@@ -17,7 +22,28 @@ pnpm tauri dev
 2. Save a password of at least 12 characters. Select the machine's LAN IPv4 address and start remote access.
 3. Open the displayed HTTPS address from the other device. Compare the self-signed certificate's SHA-256 fingerprint with the one shown in the app before signing in.
 
-The editor can read and change provider settings, including API keys. Stop remote access when you finish.
+The web interface can read and change provider settings, including API keys. Stop remote access when you finish.
+
+## Upstream syncs and releases
+
+CC Switch Network follows the upstream `main` branch, including changes between upstream releases. Each successful sync publishes a Network release with verified macOS arm64 downloads. The release tag pins the exact Network commit used to build the artifacts, and the release notes identify the imported upstream commit.
+
+**Settings → About** checks the fork for newer application versions. For a newer sync build with the same application version, use [GitHub Releases](https://github.com/slxar/ccswitch_network/releases).
+
+## Run from source
+
+Install Node.js and Rust using the versions in `.node-version` and `rust-toolchain.toml`. Install pnpm using the version in `package.json` and follow the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm tauri dev
+```
+
+On an Apple Silicon Mac, build a production app bundle with this command.
+
+```sh
+pnpm exec tauri build --target aarch64-apple-darwin --bundles app
+```
 
 ## Gemini OAuth refresh
 
