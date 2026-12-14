@@ -216,6 +216,7 @@
     "accountQuota": "ChatGPT-Kontokontingent",
     "quotaUsed": "{{percent}} verbraucht",
     "resetsAt": "Wird um {{time}} zurückgesetzt",
+    "resetsAtInTimeZone": "In {{timeZone}} · {{time}}",
     "bankedResets": "Gespeicherte Rücksetzungen übrig: {{count}}"
   },
   "provider": {
@@ -608,6 +609,11 @@
       "quotaDisplay": "Kontingentanzeige",
       "quotaDisplayLeft": "Verbleibend",
       "quotaDisplayUsed": "Verbraucht",
+      "quotaResetTimeZone": "Zusätzliche Zeitzone für Zurücksetzungen",
+      "quotaResetTimeZoneHelp": "Zeigt die Zurücksetzung von Kontingenten in einer zweiten Zeitzone neben der Ortszeit an.",
+      "quotaResetTimeZoneOff": "Aus",
+      "quotaResetTimeZoneSearch": "Zeitzonen suchen…",
+      "quotaResetTimeZoneEmpty": "Keine passenden Zeitzonen",
       "density": "Dichte",
       "densityHelp": "„Komfortabel“ verwendet größere Schrift und höhere Bedienelemente. „Kompakt“ behält die ursprünglichen Größen bei.",
       "densityComfortable": "Komfortabel",

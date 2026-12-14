@@ -209,6 +209,26 @@ describe("useSettings hook", () => {
     getQueryDataMock.mockImplementation(() => serverSettings);
   });
 
+  it("auto-saves an additional quota reset time zone and clears it explicitly", async () => {
+    const { result } = renderHook(() => useSettings());
+
+    await act(async () => {
+      await result.current.autoSaveSettings({
+        quotaResetTimeZone: "America/New_York",
+      });
+      await result.current.autoSaveSettings({ quotaResetTimeZone: null });
+    });
+
+    expect(mutateAsyncMock).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ quotaResetTimeZone: "America/New_York" }),
+    );
+    expect(mutateAsyncMock).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ quotaResetTimeZone: null }),
+    );
+  });
+
   it("auto-saves and applies Claude onboarding skip when toggled on", async () => {
     serverSettings = {
       ...serverSettings,

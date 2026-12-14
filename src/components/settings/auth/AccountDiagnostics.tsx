@@ -13,7 +13,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { useQuotaDisplay } from "@/components/quota/useQuotaDisplay";
+import { useNow } from "@/components/quota/QuotaLines";
+import { hasLiveQuotaLine } from "@/components/quota/quotaRules";
+import { useSettingsQuery } from "@/lib/query/queries";
 import {
   DiagnosticModelTest,
   useCodexDiagnosticModels,
@@ -29,6 +31,7 @@ import {
   useChatGptSubscriptionExpiry,
 } from "./ChatGptSubscriptionExpiry";
 import { accountQuotaReset } from "./quotaReset";
+import { QuotaResetTimes } from "./QuotaResetTimes";
 
 export type AccountDiagnosticView = "test" | "usage";
 
@@ -60,11 +63,13 @@ interface Props {
 
 function useAccountDiagnosticReader(account: DiagnosticAccount) {
   const { t, i18n } = useTranslation();
-  const display = useQuotaDisplay();
+  const { data: settings } = useSettingsQuery();
+  const display = settings?.quotaDisplay === "used" ? "used" : "left";
   const locale = i18n.resolvedLanguage ?? i18n.language;
   return {
     locale,
     display,
+    timeZone: settings?.quotaResetTimeZone,
     read: () => readAccountDiagnostics(account, { t, locale, display }),
   };
 }
@@ -150,24 +155,21 @@ function ConnectionTest({ account }: { account: DiagnosticAccount }) {
   );
 }
 
-function AccountResetDetail({ resetsAt }: { resetsAt?: string | null }) {
-  const { t, i18n } = useTranslation();
-  const reset = accountQuotaReset(resetsAt, i18n.language, Date.now());
-  if (!reset) return null;
-  return (
-    <dd className="text-caption text-fg-2">
-      <time dateTime={reset.dateTime}>
-        {t("providerDiagnostics.resetsAt", { time: reset.text })}
-      </time>
-    </dd>
-  );
-}
-
-function AccountQuotaDetails({ data }: { data: AccountDiagnosticsData }) {
+function AccountQuotaDetails({
+  data,
+  timeZone,
+}: {
+  data: AccountDiagnosticsData;
+  timeZone?: string | null;
+}) {
   const { t, i18n } = useTranslation();
   const date = (time: string | number) =>
     new Date(time).toLocaleString(i18n.resolvedLanguage);
   const state = data.state;
+  const now = useNow(
+    state?.kind === "rows" &&
+      state.rows.some(({ line }) => hasLiveQuotaLine(line)),
+  );
   const notice =
     data.note ?? (state?.kind === "failed" ? state.reason : undefined);
 
@@ -181,35 +183,50 @@ function AccountQuotaDetails({ data }: { data: AccountDiagnosticsData }) {
       )}
       {state?.kind === "rows" && state.rows.length > 0 ? (
         <dl className="divide-y divide-border">
-          {state.rows.map(({ label, line }) => (
-            <div key={line.key} className="space-y-1 py-2">
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="font-medium">{label}</dt>
-                <dd className="text-end tabular-nums">
-                  {line.value || line.text}
-                </dd>
+          {state.rows.map(({ label, line }) => {
+            const reset = accountQuotaReset(
+              line.resetsAt,
+              i18n.resolvedLanguage,
+              now,
+              timeZone,
+            );
+            return (
+              <div key={line.key} className="space-y-1 py-2">
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="font-medium">{label}</dt>
+                  <dd className="text-end tabular-nums">
+                    {line.value || line.text}
+                  </dd>
+                </div>
+                {line.detail && (
+                  <dd className="text-caption text-fg-2">{line.detail}</dd>
+                )}
+                {reset && (
+                  <dd className="text-caption text-fg-2">
+                    <QuotaResetTimes reset={reset} />
+                  </dd>
+                )}
+                {line.breakdown && (
+                  <dd>
+                    <ul className="space-y-1 pt-1 text-caption text-fg-2">
+                      {[
+                        ...line.breakdown.items,
+                        ...(line.breakdown.footer ?? []),
+                      ].map((item) => (
+                        <li
+                          key={item.key}
+                          className="flex justify-between gap-3"
+                        >
+                          <span>{item.label}</span>
+                          <span>{item.value}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                )}
               </div>
-              {line.detail && (
-                <dd className="text-caption text-fg-2">{line.detail}</dd>
-              )}
-              <AccountResetDetail resetsAt={line.resetsAt} />
-              {line.breakdown && (
-                <dd>
-                  <ul className="space-y-1 pt-1 text-caption text-fg-2">
-                    {[
-                      ...line.breakdown.items,
-                      ...(line.breakdown.footer ?? []),
-                    ].map((item) => (
-                      <li key={item.key} className="flex justify-between gap-3">
-                        <span>{item.label}</span>
-                        <span>{item.value}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </dd>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </dl>
       ) : (
         <p className="text-fg-2">
@@ -229,7 +246,8 @@ function AccountQuotaDetails({ data }: { data: AccountDiagnosticsData }) {
 
 function AccountUsage({ account }: { account: DiagnosticAccount }) {
   const { t } = useTranslation();
-  const { read, locale, display } = useAccountDiagnosticReader(account);
+  const { read, locale, display, timeZone } =
+    useAccountDiagnosticReader(account);
   const chatGptAccountId = account.target === "codex_oauth" ? account.id : null;
   const expiry = useChatGptSubscriptionExpiry(chatGptAccountId);
   const usage = useQuery({
@@ -248,7 +266,9 @@ function AccountUsage({ account }: { account: DiagnosticAccount }) {
             {extractErrorMessage(usage.error)}
           </p>
         )}
-        {usage.data && <AccountQuotaDetails data={usage.data} />}
+        {usage.data && (
+          <AccountQuotaDetails data={usage.data} timeZone={timeZone} />
+        )}
       </div>
       <DialogFooter>
         <CloseButton />

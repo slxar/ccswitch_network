@@ -4,6 +4,7 @@ import i18n from "i18next";
 import zh from "@/i18n/locales/zh.json";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
+import { ProviderDiagnostics } from "@/components/providers/ProviderDiagnostics";
 import { AccountDiagnostics } from "@/components/settings/auth/AccountDiagnostics";
 import { ManagedAccountsGroup } from "@/components/settings/auth/ManagedAccountsGroup";
 
@@ -50,7 +51,7 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
             ? Date.parse(selectedExpiry)
             : null;
         case "get_settings":
-          return {};
+          return { quotaResetTimeZone: "America/New_York" };
         default:
           throw new Error(`Unexpected command: ${command}`);
       }
@@ -153,6 +154,10 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
     "datetime",
     quotaReset,
   );
+  expect(await within(usage).findByText(/America\/New_York/)).toHaveAttribute(
+    "datetime",
+    quotaReset,
+  );
   expect(within(usage).getByText(/订阅有效期至/)).toHaveAttribute(
     "datetime",
     firstExpiry,
@@ -234,4 +239,71 @@ it("shows saved Antigravity quota without reporting a live connection", async ()
     await screen.findByText(zh.providerDiagnostics.savedUsage),
   ).toBeInTheDocument();
   expect(screen.getByText(/70%/)).toBeInTheDocument();
+});
+
+it("shows the additional reset zone in provider usage details", async () => {
+  const resetsAt = "2050-01-02T03:04:05Z";
+  const usage = {
+    totalRequests: 0,
+    realTotalTokens: 0,
+    totalInputTokens: 0,
+    totalOutputTokens: 0,
+    totalCacheReadTokens: 0,
+    totalCost: "0",
+  };
+  invoke.mockImplementation(async (command: string) => {
+    switch (command) {
+      case "get_settings":
+        return { quotaResetTimeZone: "Asia/Tokyo" };
+      case "get_provider_usage_windows":
+        return { fiveHours: usage, sevenDays: usage, asOf: 1 };
+      case "get_codex_oauth_quota":
+        return {
+          success: true,
+          credentialStatus: "valid",
+          tiers: [
+            { name: "five_hour", utilization: 0, resetsAt },
+            { name: "seven_day", utilization: 50, resetsAt: "2050-01-10" },
+          ],
+        };
+      default:
+        throw new Error(`Unexpected command: ${command}`);
+    }
+  });
+
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ProviderDiagnostics
+        appId="codex"
+        provider={{
+          id: "managed",
+          name: "Managed ChatGPT",
+          settingsConfig: {},
+          meta: { providerType: "codex_oauth" },
+        }}
+        view="usage"
+        isCurrent
+        canCheckEndpoint
+        onClose={vi.fn()}
+        restoreFocus={vi.fn()}
+      />
+    </QueryClientProvider>,
+  );
+
+  const additional = await screen.findByText(/Asia\/Tokyo/);
+  expect(additional).toHaveAttribute("datetime", resetsAt);
+  expect(additional.previousElementSibling).toHaveAttribute(
+    "datetime",
+    resetsAt,
+  );
+  expect(screen.getByText(/2050-01-10/)).toHaveAttribute(
+    "datetime",
+    "2050-01-10",
+  );
+  expect(screen.getAllByText(/Asia\/Tokyo/)).toHaveLength(1);
+  expect(
+    invoke.mock.calls.filter(
+      ([command]) => command === "get_codex_oauth_quota",
+    ),
+  ).toHaveLength(1);
 });

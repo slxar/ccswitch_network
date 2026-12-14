@@ -216,6 +216,7 @@
     "accountQuota": "ChatGPT 账号额度",
     "quotaUsed": "已用 {{percent}}",
     "resetsAt": "重置时间 {{time}}",
+    "resetsAtInTimeZone": "{{timeZone}} 时间 · {{time}}",
     "bankedResets": "剩余 {{count}} 次储存重置"
   },
   "provider": {
@@ -633,6 +634,11 @@
       "quotaDisplay": "额度显示",
       "quotaDisplayLeft": "剩余",
       "quotaDisplayUsed": "已用",
+      "quotaResetTimeZone": "额度重置附加时区",
+      "quotaResetTimeZoneHelp": "在本地时间下方显示另一个时区的额度重置时间。",
+      "quotaResetTimeZoneOff": "关闭",
+      "quotaResetTimeZoneSearch": "搜索时区…",
+      "quotaResetTimeZoneEmpty": "没有匹配的时区",
       "density": "界面密度",
       "densityHelp": "舒适的字号更大、控件更高；紧凑保持原来的尺寸。",
       "densityComfortable": "舒适",

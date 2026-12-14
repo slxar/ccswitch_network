@@ -679,6 +679,9 @@ pub struct AppSettings {
     /// 授权中心和托盘一起变；余额、Credits、重置次数不受影响（#8024）
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quota_display: Option<String>,
+    /// Additional IANA time zone for quota reset times. Unset shows local time only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quota_reset_time_zone: Option<String>,
     /// 官方账号额度只在手动刷新时查询（授权中心开关，#8990）：开着时界面不自动查，托盘
     /// 悬停也不刷新官方账号额度；第三方余额脚本不受影响
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -887,6 +890,7 @@ impl Default for AppSettings {
             qoder_edition: None,
             workbuddy_edition: None,
             quota_display: None,
+            quota_reset_time_zone: None,
             official_quota_manual_only: false,
             visible_apps: None,
             app_order: None,
@@ -992,6 +996,13 @@ impl AppSettings {
             .map(|s| s.trim())
             .filter(|s| matches!(*s, "left" | "used"))
             .map(|s| s.to_string());
+
+        self.quota_reset_time_zone = self
+            .quota_reset_time_zone
+            .as_deref()
+            .map(str::trim)
+            .filter(|zone| !zone.is_empty())
+            .map(str::to_string);
 
         if let Some(sync) = &mut self.webdav_sync {
             sync.normalize();
@@ -1723,6 +1734,32 @@ pub fn update_s3_sync_status(status: WebDavSyncStatus) -> Result<(), AppError> {
 mod tests {
     use super::*;
     use crate::app_config::AppType;
+
+    #[test]
+    fn quota_reset_time_zone_round_trips_and_can_be_cleared() {
+        let legacy = serde_json::to_value(AppSettings::default()).unwrap();
+        assert!(legacy.get("quotaResetTimeZone").is_none());
+        let mut settings: AppSettings = serde_json::from_value(legacy).unwrap();
+        assert_eq!(settings.quota_reset_time_zone, None);
+
+        settings.quota_reset_time_zone = Some(" America/New_York ".into());
+        settings.normalize_paths();
+        let mut saved = serde_json::to_value(settings).unwrap();
+        assert_eq!(saved["quotaResetTimeZone"], "America/New_York");
+        let reloaded: AppSettings = serde_json::from_value(saved.clone()).unwrap();
+        assert_eq!(
+            reloaded.quota_reset_time_zone.as_deref(),
+            Some("America/New_York")
+        );
+
+        saved["quotaResetTimeZone"] = serde_json::Value::Null;
+        let cleared: AppSettings = serde_json::from_value(saved).unwrap();
+        assert_eq!(cleared.quota_reset_time_zone, None);
+        assert!(serde_json::to_value(cleared)
+            .unwrap()
+            .get("quotaResetTimeZone")
+            .is_none());
+    }
 
     #[test]
     #[serial_test::serial]

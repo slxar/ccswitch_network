@@ -1,23 +1,50 @@
+import { createContext } from "react";
 import { parseTimestampMs } from "@/components/quota/quotaRules";
+
+export const AuthQuotaResetTimeZoneContext = createContext<string | null>(null);
+
+const RESET_DATE_TIME =
+  /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2}))?$/i;
+
+export function isQuotaResetTimeZone(timeZone: string) {
+  // Intl can also accept offsets such as +05:00. Store named zones.
+  if (!/^[a-z][\w+-]*(?:\/[\w+-]+)*$/i.test(timeZone)) return false;
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function accountQuotaReset(
   value: string | null | undefined,
-  locale: string,
+  locale: string | undefined,
   now: number,
+  timeZone?: string | null,
 ) {
-  const dateTime = value?.trim();
-  if (!dateTime) return null;
-  const ms = parseTimestampMs(dateTime);
-  if (ms === null) return null;
+  const dateTime = value?.trim() ?? "";
+  const match = RESET_DATE_TIME.exec(dateTime);
+  if (!match) return null;
+  const [, calendarDate, clockTime] = match;
+  const calendarMs = parseTimestampMs(calendarDate);
+  if (
+    calendarMs === null ||
+    new Date(calendarMs).toISOString().slice(0, 10) !== calendarDate
+  ) {
+    return null;
+  }
 
   // Older Copilot responses give a calendar date without a reset instant.
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateTime)) {
-    if (new Date(ms).toISOString().slice(0, 10) !== dateTime) return null;
-    if (dateTime < new Date(now).toISOString().slice(0, 10)) return null;
-    return { dateTime, text: dateTime, instant: null };
+  if (!clockTime) {
+    if (calendarDate < new Date(now).toISOString().slice(0, 10)) return null;
+    return { dateTime: calendarDate, text: calendarDate, instant: null };
   }
-  if (ms <= now || !/T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(dateTime)) return null;
-  const text = new Date(ms).toLocaleString(locale, {
+  const ms = parseTimestampMs(dateTime);
+  if (ms === null || ms <= now) return null;
+
+  const date = new Date(ms);
+  const options: Intl.DateTimeFormatOptions = {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -25,6 +52,14 @@ export function accountQuotaReset(
     minute: "2-digit",
     second: "2-digit",
     timeZoneName: "short",
-  });
-  return { dateTime, text, instant: dateTime };
+  };
+  const text = date.toLocaleString(locale, options);
+  const additional =
+    timeZone && isQuotaResetTimeZone(timeZone)
+      ? {
+          timeZone,
+          text: date.toLocaleString(locale, { ...options, timeZone }),
+        }
+      : undefined;
+  return { dateTime, text, instant: dateTime, additional };
 }

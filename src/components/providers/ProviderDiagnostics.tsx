@@ -15,10 +15,15 @@ import {
 } from "@/components/ui/dialog";
 import { tierLabel } from "@/components/SubscriptionQuotaFooter";
 import { Input } from "@/components/ui/input";
+import { useNow } from "@/components/quota/QuotaLines";
+import { hasLiveQuotaLine } from "@/components/quota/quotaRules";
+import { accountQuotaReset } from "@/components/settings/auth/quotaReset";
+import { QuotaResetTimes } from "@/components/settings/auth/QuotaResetTimes";
 import { useMoneyFormat } from "@/hooks/useMoneyFormat";
 import type { AppId } from "@/lib/api";
 import { streamCheckProvider } from "@/lib/api/connectivity-check";
 import { fetchCodexOauthModels } from "@/lib/api/model-fetch";
+import { useSettingsQuery } from "@/lib/query/queries";
 import {
   useCodexOauthQuota,
   useSubscriptionQuota,
@@ -119,7 +124,10 @@ function ModelTest({ appId, provider, canCheckEndpoint }: Props) {
   );
 }
 
-export function useCodexDiagnosticModels(accountId?: string, useDefault = false) {
+export function useCodexDiagnosticModels(
+  accountId?: string,
+  useDefault = false,
+) {
   return useQuery({
     queryKey: [
       "provider-diagnostics",
@@ -281,6 +289,7 @@ export function DiagnosticModelTest({
 function UsageDetails({ appId, provider, isCurrent }: Props) {
   const { t, i18n } = useTranslation();
   const { money } = useMoneyFormat();
+  const { data: settings } = useSettingsQuery();
   const usage = useQuery({
     queryKey: ["provider-diagnostics", "usage", appId, provider.id],
     queryFn: () =>
@@ -304,6 +313,9 @@ function UsageDetails({ appId, provider, isCurrent }: Props) {
     : useNativeQuota
       ? nativeQuota
       : null;
+  const now = useNow(
+    quota?.data?.tiers.some((tier) => hasLiveQuotaLine(tier)) ?? false,
+  );
   const refreshing = usage.isFetching || quota?.isFetching;
   const refresh = () => {
     void usage.refetch();
@@ -407,6 +419,12 @@ function UsageDetails({ appId, provider, isCurrent }: Props) {
             {quota.data.tiers.map((tier) => {
               const utilization = Math.max(0, Math.min(100, tier.utilization));
               const label = tierLabel(t, tier.name);
+              const reset = accountQuotaReset(
+                tier.resetsAt,
+                i18n.resolvedLanguage,
+                now,
+                settings?.quotaResetTimeZone,
+              );
               return (
                 <div
                   key={tier.name}
@@ -424,15 +442,10 @@ function UsageDetails({ appId, provider, isCurrent }: Props) {
                     value={utilization}
                     className="col-span-2 h-1.5 w-full accent-primary"
                   />
-                  {tier.resetsAt && (
-                    <span className="col-span-2 text-caption text-fg-2">
-                      {t("providerDiagnostics.resetsAt", {
-                        time: new Date(tier.resetsAt).toLocaleString(
-                          i18n.resolvedLanguage,
-                        ),
-                      })}
-                    </span>
-                  )}
+                  <QuotaResetTimes
+                    reset={reset}
+                    className="col-span-2 text-caption text-fg-2"
+                  />
                 </div>
               );
             })}

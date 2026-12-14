@@ -216,6 +216,7 @@
     "accountQuota": "ChatGPT 계정 할당량",
     "quotaUsed": "{{percent}} 사용",
     "resetsAt": "초기화 시각 {{time}}",
+    "resetsAtInTimeZone": "{{timeZone}} 시간 · {{time}}",
     "bankedResets": "저장된 초기화 {{count}}회 남음"
   },
   "provider": {
@@ -608,6 +609,11 @@
       "quotaDisplay": "할당량 표시",
       "quotaDisplayLeft": "남음",
       "quotaDisplayUsed": "사용됨",
+      "quotaResetTimeZone": "한도 초기화 추가 시간대",
+      "quotaResetTimeZoneHelp": "한도 초기화 시간을 현지 시간과 추가 시간대로 표시합니다.",
+      "quotaResetTimeZoneOff": "끔",
+      "quotaResetTimeZoneSearch": "시간대 검색…",
+      "quotaResetTimeZoneEmpty": "일치하는 시간대 없음",
       "density": "화면 밀도",
       "densityHelp": "넓게 설정하면 글자가 커지고 컨트롤의 높이가 늘어납니다. 좁게 설정하면 기존 크기를 유지합니다.",
       "densityComfortable": "넓게",

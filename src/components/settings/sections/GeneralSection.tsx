@@ -28,6 +28,7 @@ import {
   SettingsRow,
   SettingsSwitchRow,
 } from "@/components/settings/SettingsLayout";
+import { QuotaResetTimeZonePicker } from "./QuotaResetTimeZonePicker";
 
 interface GeneralSectionProps {
   settings: SettingsFormState;
@@ -125,6 +126,21 @@ export function GeneralSection({
                     label: t("settings.general.quotaDisplayUsed"),
                   },
                 ]}
+              />
+            }
+          />
+          <SettingsRow
+            label={t("settings.general.quotaResetTimeZone")}
+            help={{
+              title: t("settings.general.quotaResetTimeZone"),
+              body: t("settings.general.quotaResetTimeZoneHelp"),
+            }}
+            control={
+              <QuotaResetTimeZonePicker
+                value={settings.quotaResetTimeZone}
+                onChange={(quotaResetTimeZone) =>
+                  void onAutoSave({ quotaResetTimeZone })
+                }
               />
             }
           />

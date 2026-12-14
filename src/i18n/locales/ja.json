@@ -216,6 +216,7 @@
     "accountQuota": "ChatGPT アカウントの利用枠",
     "quotaUsed": "{{percent}} 使用済み",
     "resetsAt": "リセット日時 {{time}}",
+    "resetsAtInTimeZone": "{{timeZone}} の時刻 · {{time}}",
     "bankedResets": "リセット残り {{count}} 回"
   },
   "provider": {
@@ -608,6 +609,11 @@
       "quotaDisplay": "残量の表示",
       "quotaDisplayLeft": "残り",
       "quotaDisplayUsed": "使用済み",
+      "quotaResetTimeZone": "クォータのリセット時刻に追加するタイムゾーン",
+      "quotaResetTimeZoneHelp": "クォータのリセット時刻を現地時刻と追加のタイムゾーンで表示します。",
+      "quotaResetTimeZoneOff": "オフ",
+      "quotaResetTimeZoneSearch": "タイムゾーンを検索…",
+      "quotaResetTimeZoneEmpty": "一致するタイムゾーンがありません",
       "density": "表示密度",
       "densityHelp": "標準は文字が大きく、操作部品も高くなります。コンパクトは従来のサイズのままです。",
       "densityComfortable": "標準",

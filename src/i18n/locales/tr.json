@@ -216,6 +216,7 @@
     "accountQuota": "ChatGPT hesap kotası",
     "quotaUsed": "{{percent}} kullanıldı",
     "resetsAt": "Sıfırlanma zamanı {{time}}",
+    "resetsAtInTimeZone": "{{timeZone}} saat diliminde · {{time}}",
     "bankedResets": "{{count}} kayıtlı sıfırlama kaldı"
   },
   "provider": {
@@ -608,6 +609,11 @@
       "quotaDisplay": "Kota gösterimi",
       "quotaDisplayLeft": "Kalan",
       "quotaDisplayUsed": "Kullanılan",
+      "quotaResetTimeZone": "Sıfırlama için ek saat dilimi",
+      "quotaResetTimeZoneHelp": "Kota sıfırlama zamanını yerel saatin yanında ikinci bir saat diliminde gösterir.",
+      "quotaResetTimeZoneOff": "Kapalı",
+      "quotaResetTimeZoneSearch": "Saat dilimlerini ara…",
+      "quotaResetTimeZoneEmpty": "Eşleşen saat dilimi yok",
       "density": "Arayüz yoğunluğu",
       "densityHelp": "Rahat, daha büyük yazı ve daha yüksek denetimler kullanır. Sıkı, özgün boyutları korur.",
       "densityComfortable": "Rahat",

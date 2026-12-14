@@ -18,6 +18,8 @@ import { AutoQuotaToggle } from "@/components/settings/auth/AutoQuotaToggle";
 import type { AppId } from "@/lib/api/types";
 import { DEFAULT_VISIBLE_APPS, orderAppIds } from "@/config/appConfig";
 import { useSettingsQuery } from "@/lib/query";
+import type { Settings } from "@/types";
+import { AuthQuotaResetTimeZoneContext } from "./auth/quotaReset";
 
 interface AuthCenterPanelProps {
   authScrollTarget?: AuthCenterTarget | null;
@@ -141,9 +143,9 @@ const AUTH_CARDS: readonly AuthCard[] = [
  * 要定位的那张（供应商表单里点「管理账号」进来）总是显示，免得跳过去扑空。
  */
 function useOrderedAuthCards(
+  settings: Settings | undefined,
   pinned: AuthCenterTarget | null | undefined,
 ): AuthCard[] {
-  const { data: settings } = useSettingsQuery();
   const appOrder = settings?.appOrder;
   const visibleApps = settings?.visibleApps;
   return useMemo(() => {
@@ -181,7 +183,8 @@ export function AuthCenterPanel({
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sectionRefs = useRef(new Map<AuthCenterTarget, HTMLDivElement>());
-  const cards = useOrderedAuthCards(authScrollTarget);
+  const { data: settings } = useSettingsQuery();
+  const cards = useOrderedAuthCards(settings, authScrollTarget);
 
   useEffect(() => {
     if (!authScrollTarget) return;
@@ -270,22 +273,26 @@ export function AuthCenterPanel({
         <OpenBrowserToggle />
         <AutoQuotaToggle />
       </div>
-      {cards.map((card, index) => {
-        // 多张卡片时，最后一张贴近底部，说明卡向上弹；只有一张时贴近顶部，照常向下弹
-        const helpSide: HelpSide =
-          cards.length > 1 && index === cards.length - 1 ? "top" : "bottom";
-        return (
-          <div
-            key={card.target}
-            ref={(element) => {
-              if (element) sectionRefs.current.set(card.target, element);
-              else sectionRefs.current.delete(card.target);
-            }}
-          >
-            {card.render(helpSide)}
-          </div>
-        );
-      })}
+      <AuthQuotaResetTimeZoneContext.Provider
+        value={settings?.quotaResetTimeZone ?? null}
+      >
+        {cards.map((card, index) => {
+          // 多张卡片时，最后一张贴近底部，说明卡向上弹；只有一张时贴近顶部，照常向下弹
+          const helpSide: HelpSide =
+            cards.length > 1 && index === cards.length - 1 ? "top" : "bottom";
+          return (
+            <div
+              key={card.target}
+              ref={(element) => {
+                if (element) sectionRefs.current.set(card.target, element);
+                else sectionRefs.current.delete(card.target);
+              }}
+            >
+              {card.render(helpSide)}
+            </div>
+          );
+        })}
+      </AuthQuotaResetTimeZoneContext.Provider>
     </div>
   );
 }

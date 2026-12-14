@@ -216,6 +216,7 @@
     "accountQuota": "ChatGPT account quota",
     "quotaUsed": "{{percent}} used",
     "resetsAt": "Resets {{time}}",
+    "resetsAtInTimeZone": "In {{timeZone}} · {{time}}",
     "bankedResets": "Banked resets remaining: {{count}}"
   },
   "provider": {
@@ -634,6 +635,11 @@
       "quotaDisplay": "Quota display",
       "quotaDisplayLeft": "Left",
       "quotaDisplayUsed": "Used",
+      "quotaResetTimeZone": "Additional reset time zone",
+      "quotaResetTimeZoneHelp": "Show quota reset times in a second time zone alongside local time.",
+      "quotaResetTimeZoneOff": "Off",
+      "quotaResetTimeZoneSearch": "Search time zones…",
+      "quotaResetTimeZoneEmpty": "No matching time zones",
       "density": "Density",
       "densityHelp": "Comfortable uses larger text and taller controls. Compact keeps the original sizes.",
       "densityComfortable": "Comfortable",

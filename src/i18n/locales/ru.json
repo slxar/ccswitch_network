@@ -216,6 +216,7 @@
     "accountQuota": "Квота аккаунта ChatGPT",
     "quotaUsed": "Использовано {{percent}}",
     "resetsAt": "Сброс {{time}}",
+    "resetsAtInTimeZone": "В часовом поясе {{timeZone}} · {{time}}",
     "bankedResets": "Доступно сбросов: {{count}}"
   },
   "provider": {
@@ -608,6 +609,11 @@
       "quotaDisplay": "Отображение квоты",
       "quotaDisplayLeft": "Остаток",
       "quotaDisplayUsed": "Использовано",
+      "quotaResetTimeZone": "Дополнительный часовой пояс сброса",
+      "quotaResetTimeZoneHelp": "Показывать время сброса квоты в дополнительном часовом поясе рядом с местным временем.",
+      "quotaResetTimeZoneOff": "Выкл.",
+      "quotaResetTimeZoneSearch": "Поиск часовых поясов…",
+      "quotaResetTimeZoneEmpty": "Подходящих часовых поясов нет",
       "density": "Плотность",
       "densityHelp": "«Свободно» — крупнее текст и выше элементы управления. «Компактно» — исходные размеры.",
       "densityComfortable": "Свободно",

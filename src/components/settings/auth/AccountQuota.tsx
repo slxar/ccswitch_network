@@ -1,4 +1,11 @@
-import { Fragment, useEffect, useId, useRef, type ReactNode } from "react";
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  type ReactNode,
+} from "react";
 import { isCancelledError, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { RefreshCw } from "lucide-react";
@@ -64,7 +71,8 @@ import {
   workbuddyCreditsLine,
   workbuddyExpiryLine,
 } from "@/components/providers/workbuddyQuota";
-import { accountQuotaReset } from "./quotaReset";
+import { accountQuotaReset, AuthQuotaResetTimeZoneContext } from "./quotaReset";
+import { QuotaResetTimes } from "./QuotaResetTimes";
 
 export interface AccountQuotaRow {
   label: string;
@@ -114,6 +122,7 @@ export function AccountQuotaColumn({
 }: AccountQuotaColumnProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n?.language;
+  const timeZone = useContext(AuthQuotaResetTimeZoneContext);
   const clockActive =
     state?.kind === "rows" &&
     state.rows.some(({ line }) => hasLiveQuotaLine(line));
@@ -129,7 +138,7 @@ export function AccountQuotaColumn({
       ? state.rows.flatMap((row) => {
           const line = resolveQuotaLine(t, row.line, now, locale);
           if (!line) return [];
-          const reset = accountQuotaReset(line.resetsAt, locale, now);
+          const reset = accountQuotaReset(line.resetsAt, locale, now, timeZone);
           return [
             {
               ...row,
@@ -188,14 +197,10 @@ export function AccountQuotaColumn({
                     {resetCell(line)}
                   </div>
                 )}
-                {reset && (
-                  <time
-                    dateTime={reset.dateTime}
-                    className="text-caption leading-tight tabular-nums text-fg-3 [contain:inline-size] [overflow-wrap:anywhere]"
-                  >
-                    {t("providerDiagnostics.resetsAt", { time: reset.text })}
-                  </time>
-                )}
+                <QuotaResetTimes
+                  reset={reset}
+                  className="text-caption leading-tight tabular-nums text-fg-3 [contain:inline-size] [overflow-wrap:anywhere]"
+                />
               </Fragment>
             );
           })}

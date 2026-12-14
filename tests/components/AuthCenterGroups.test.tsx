@@ -508,10 +508,14 @@ describe("AccountQuotaColumn", () => {
     const { AccountQuotaColumn, subscriptionQuotaState } = await import(
       "@/components/settings/auth/AccountQuota"
     );
+    const { AuthQuotaResetTimeZoneContext } = await import(
+      "@/components/settings/auth/quotaReset"
+    );
     const locale = "zh-TW";
     const i18n = createInstance();
     await i18n.init({
       lng: locale,
+      interpolation: { escapeValue: false },
       resources: { [locale]: { translation: zhTW } },
     });
     const unusedReset = "2050-01-02T03:04:05+00:00";
@@ -546,15 +550,16 @@ describe("AccountQuotaColumn", () => {
       false,
       locale,
     );
-    const { container } = render(
-      <I18nextProvider i18n={i18n}>
-        <AccountQuotaColumn
-          login="me@example.com"
-          loading={false}
-          onRefresh={vi.fn()}
-          state={state}
-        />
-      </I18nextProvider>,
+    const column = (
+      <AccountQuotaColumn
+        login="me@example.com"
+        loading={false}
+        onRefresh={vi.fn()}
+        state={state}
+      />
+    );
+    const { container, rerender } = render(
+      <I18nextProvider i18n={i18n}>{column}</I18nextProvider>,
     );
     expect(screen.getAllByRole("meter")).toHaveLength(6);
     const times = Array.from(container.querySelectorAll("time"));
@@ -585,6 +590,28 @@ describe("AccountQuotaColumn", () => {
         index === 0 ? "100" : "62",
       );
     });
+
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <AuthQuotaResetTimeZoneContext.Provider value="America/New_York">
+          {column}
+        </AuthQuotaResetTimeZoneContext.Provider>
+      </I18nextProvider>,
+    );
+    const withZone = Array.from(container.querySelectorAll("time"));
+    expect(withZone.map((time) => time.dateTime)).toEqual([
+      unusedReset,
+      unusedReset,
+      usedReset,
+      usedReset,
+      "2050-01-10",
+    ]);
+    expect(withZone[0].textContent).toBe(times[0].textContent);
+    expect(withZone[1]).toHaveTextContent("America/New_York");
+    expect(screen.getAllByRole("meter")[0]).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+    );
   });
 
   it("opens the saved resets to list when each one expires", async () => {
