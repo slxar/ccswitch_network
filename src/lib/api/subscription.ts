@@ -11,8 +11,11 @@ export type CodexResetAccount =
   | { kind: "managed"; accountId: string | null };
 
 export const subscriptionApi = {
-  getQuota: (tool: string): Promise<SubscriptionQuota> =>
-    invoke("get_subscription_quota", { tool }),
+  getQuota: (
+    tool: string,
+    options?: { force?: boolean; maxAgeSecs?: number },
+  ): Promise<SubscriptionQuota> =>
+    invoke("get_subscription_quota", { tool, ...options }),
   getCodexOauthQuota: (accountId: string | null): Promise<SubscriptionQuota> =>
     invoke("get_codex_oauth_quota", { accountId }),
   getCodexOauthSubscriptionExpiry: (accountId: string): Promise<number | null> =>
@@ -34,11 +37,13 @@ export const subscriptionApi = {
   getAgyAccountQuota: (
     accountId: string,
     force = false,
+    maxAgeSecs?: number,
   ): Promise<AgyAccountQuota> =>
-    invoke(
-      "agy_account_quota",
-      force ? { accountId, force: true } : { accountId },
-    ),
+    invoke("agy_account_quota", {
+      accountId,
+      ...(force ? { force } : {}),
+      ...(maxAgeSecs !== undefined ? { maxAgeSecs } : {}),
+    }),
   /** 只读本地保存的 Antigravity 额度快照，不读钥匙串、不启动 `agy`。 */
   getAgyAccountLastQuota: (
     accountId: string,
