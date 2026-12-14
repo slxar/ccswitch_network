@@ -28,6 +28,7 @@ import {
   SubscriptionExpiryDate,
   useChatGptSubscriptionExpiry,
 } from "./ChatGptSubscriptionExpiry";
+import { accountQuotaReset } from "./quotaReset";
 
 export type AccountDiagnosticView = "test" | "usage";
 
@@ -149,6 +150,19 @@ function ConnectionTest({ account }: { account: DiagnosticAccount }) {
   );
 }
 
+function AccountResetDetail({ resetsAt }: { resetsAt?: string | null }) {
+  const { t, i18n } = useTranslation();
+  const reset = accountQuotaReset(resetsAt, i18n.language, Date.now());
+  if (!reset) return null;
+  return (
+    <dd className="text-caption text-fg-2">
+      <time dateTime={reset.dateTime}>
+        {t("providerDiagnostics.resetsAt", { time: reset.text })}
+      </time>
+    </dd>
+  );
+}
+
 function AccountQuotaDetails({ data }: { data: AccountDiagnosticsData }) {
   const { t, i18n } = useTranslation();
   const date = (time: string | number) =>
@@ -178,13 +192,7 @@ function AccountQuotaDetails({ data }: { data: AccountDiagnosticsData }) {
               {line.detail && (
                 <dd className="text-caption text-fg-2">{line.detail}</dd>
               )}
-              {line.resetsAt && (
-                <dd className="text-caption text-fg-2">
-                  {t("providerDiagnostics.resetsAt", {
-                    time: date(line.resetsAt),
-                  })}
-                </dd>
-              )}
+              <AccountResetDetail resetsAt={line.resetsAt} />
               {line.breakdown && (
                 <dd>
                   <ul className="space-y-1 pt-1 text-caption text-fg-2">

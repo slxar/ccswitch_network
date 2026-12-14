@@ -70,6 +70,7 @@ describe("useCopilotQuota", () => {
       remaining: 500,
       entitlement: 2000,
       utilization: 75,
+      resetsAt: "2026-12-01",
     });
   });
 
@@ -103,6 +104,7 @@ describe("useCopilotQuota", () => {
     copilotGetUsageForAccount.mockResolvedValue({
       copilot_plan: "individual_max",
       quota_reset_date: "2026-12-01",
+      quota_reset_date_utc: "2026-12-01T00:00:00.000Z",
       quota_snapshots: {
         premium_interactions: detail(20000, 20000),
         completions: detail(0, 0, true),
@@ -118,6 +120,10 @@ describe("useCopilotQuota", () => {
     expect(result.current.data!.tiers.map((tier) => tier.name)).toEqual([
       "premium",
     ]);
+    expect(result.current.data!.tiers[0]).toMatchObject({
+      utilization: 0,
+      resetsAt: "2026-12-01T00:00:00.000Z",
+    });
   });
 });
 

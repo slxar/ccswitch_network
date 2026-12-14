@@ -21,6 +21,7 @@ beforeEach(() => {
 });
 
 it("tests and loads usage for the selected ChatGPT login", async () => {
+  const quotaReset = "2030-12-14T18:23:45Z";
   const firstExpiry = "2030-12-25T12:00:00.000Z";
   const renewedExpiry = "2031-01-25T12:00:00.000Z";
   let selectedExpiry = firstExpiry;
@@ -39,7 +40,9 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
           return {
             success: true,
             credentialStatus: "valid",
-            tiers: [{ name: "five_hour", utilization: 20, resetsAt: null }],
+            tiers: [
+              { name: "five_hour", utilization: 20, resetsAt: quotaReset },
+            ],
             extraUsage: null,
           };
         case "get_codex_oauth_subscription_expiry":
@@ -146,6 +149,10 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
   await user.click(await screen.findByRole("menuitem", { name: "用量详情" }));
   const usage = screen.getByRole("dialog", { name: "用量详情" });
   expect(await within(usage).findByText(/80%/)).toBeInTheDocument();
+  expect(within(usage).getByText(/重置时间/)).toHaveAttribute(
+    "datetime",
+    quotaReset,
+  );
   expect(within(usage).getByText(/订阅有效期至/)).toHaveAttribute(
     "datetime",
     firstExpiry,

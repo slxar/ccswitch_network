@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, type ReactNode } from "react";
 import { isCancelledError, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { RefreshCw } from "lucide-react";
@@ -64,6 +64,7 @@ import {
   workbuddyCreditsLine,
   workbuddyExpiryLine,
 } from "@/components/providers/workbuddyQuota";
+import { accountQuotaReset } from "./quotaReset";
 
 export interface AccountQuotaRow {
   label: string;
@@ -127,7 +128,15 @@ export function AccountQuotaColumn({
     state.kind === "rows"
       ? state.rows.flatMap((row) => {
           const line = resolveQuotaLine(t, row.line, now, locale);
-          return line ? [{ ...row, line }] : [];
+          if (!line) return [];
+          const reset = accountQuotaReset(line.resetsAt, locale, now);
+          return [
+            {
+              ...row,
+              line: { ...line, resetsAt: reset?.instant },
+              reset,
+            },
+          ];
         })
       : null;
   if (resolvedRows && resolvedRows.length === 0) return null;
@@ -149,34 +158,45 @@ export function AccountQuotaColumn({
         )}
       >
         {resolvedRows &&
-          resolvedRows.map(({ label, line }) => {
+          resolvedRows.map(({ label, line, reset }) => {
             const pace = quotaLinePace(line, { now, queriedAt });
             const paceHint = formatQuotaPaceHint(t, pace);
             const rowTitle = [lineHint(t, line, now), paceHint]
               .filter(Boolean)
               .join(" · ");
-            return line.breakdown ? (
-              <QuotaBreakdownRow
-                key={line.key}
-                line={line}
-                breakdown={line.breakdown}
-                queriedAt={queriedAt}
-                liveNow={liveNow}
-                className={ROW_CLASS}
-              >
-                <QuotaRowCells
-                  label={label}
-                  line={line}
-                  pace={pace}
-                  trailing={<QuotaBreakdownChevron />}
-                />
-                {resetCell(line)}
-              </QuotaBreakdownRow>
-            ) : (
-              <div key={line.key} title={rowTitle} className={ROW_CLASS}>
-                <QuotaRowCells label={label} line={line} pace={pace} />
-                {resetCell(line)}
-              </div>
+            return (
+              <Fragment key={line.key}>
+                {line.breakdown ? (
+                  <QuotaBreakdownRow
+                    line={line}
+                    breakdown={line.breakdown}
+                    queriedAt={queriedAt}
+                    liveNow={liveNow}
+                    className={ROW_CLASS}
+                  >
+                    <QuotaRowCells
+                      label={label}
+                      line={line}
+                      pace={pace}
+                      trailing={<QuotaBreakdownChevron />}
+                    />
+                    {resetCell(line)}
+                  </QuotaBreakdownRow>
+                ) : (
+                  <div title={rowTitle} className={ROW_CLASS}>
+                    <QuotaRowCells label={label} line={line} pace={pace} />
+                    {resetCell(line)}
+                  </div>
+                )}
+                {reset && (
+                  <time
+                    dateTime={reset.dateTime}
+                    className="text-caption leading-tight tabular-nums text-fg-3 [contain:inline-size] [overflow-wrap:anywhere]"
+                  >
+                    {t("providerDiagnostics.resetsAt", { time: reset.text })}
+                  </time>
+                )}
+              </Fragment>
             );
           })}
         {state.kind === "failed" && (

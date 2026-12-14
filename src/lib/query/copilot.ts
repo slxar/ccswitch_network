@@ -73,6 +73,10 @@ export async function fetchCopilotQuota(
     : await copilotGetUsage();
 
   const snapshots = usage.quota_snapshots;
+  const resetDate =
+    usage.quota_reset_date_utc?.trim() ||
+    usage.quota_reset_date?.trim() ||
+    null;
   // Paid completions and chat can be unlimited. Free Credits can report has_quota=false.
   const entries: [CopilotQuotaKind, QuotaDetail | undefined][] = [
     ["premium", snapshots.premium_interactions],
@@ -83,7 +87,7 @@ export async function fetchCopilotQuota(
     if (!detail || detail.unlimited) return [];
     const base = {
       name,
-      resetsAt: usage.quota_reset_date,
+      resetsAt: resetDate,
       remaining: detail.remaining,
       entitlement: detail.entitlement,
     };
@@ -104,7 +108,7 @@ export async function fetchCopilotQuota(
   return {
     success: true,
     plan: copilotPlanLabel(usage.access_type_sku, usage.copilot_plan),
-    resetDate: usage.quota_reset_date,
+    resetDate,
     tiers,
     error: null,
     queriedAt: Date.now(),

@@ -933,7 +933,8 @@ fn is_codex_token_stale(last_refresh: &str, now_secs: i64) -> bool {
 struct CodexRateLimitWindow {
     used_percent: Option<f64>,
     limit_window_seconds: Option<i64>,
-    reset_at: Option<i64>,
+    #[serde(default)]
+    reset_at: serde_json::Value,
 }
 
 #[derive(Deserialize)]
@@ -1277,6 +1278,13 @@ pub(crate) async fn query_codex_usage(
         }
     };
 
+    Ok(codex_quota_from_usage_response(body, tool_label))
+}
+
+fn codex_quota_from_usage_response(
+    body: CodexUsageResponse,
+    tool_label: &str,
+) -> SubscriptionQuota {
     let mut tiers = Vec::new();
 
     if let Some(rate_limit) = body.rate_limit {
@@ -1291,14 +1299,7 @@ pub(crate) async fn query_codex_usage(
                         .map(window_seconds_to_tier_name)
                         .unwrap_or_else(|| "unknown".to_string()),
                     utilization: used,
-                    // 已用额度为 0 时，上游可能返回当前时间加窗口时长；
-                    // 隐藏该占位时间，避免产生虚假的倒计时。
-                    // 使用原始用量，保留非零用量取整后仍剩余 100% 的倒计时。
-                    resets_at: if used == 0.0 {
-                        None
-                    } else {
-                        window.reset_at.and_then(unix_ts_to_iso)
-                    },
+                    resets_at: window.reset_at.as_i64().and_then(unix_ts_to_iso),
                     used_value_usd: None,
                     pace_window: Default::default(),
                     max_value_usd: None,
@@ -1307,7 +1308,7 @@ pub(crate) async fn query_codex_usage(
         }
     }
 
-    Ok(SubscriptionQuota {
+    SubscriptionQuota {
         tool: tool_label.to_string(),
         credential_status: CredentialStatus::Valid,
         credential_message: None,
@@ -1319,7 +1320,7 @@ pub(crate) async fn query_codex_usage(
         plan_name: body.plan_type.as_deref().and_then(codex_plan_label),
         error: None,
         queried_at: Some(now_millis()),
-    })
+    }
 }
 
 // ── Gemini 凭据读取 ──────────────────────────────────────
@@ -2593,6 +2594,37 @@ mod tests {
         );
         assert_eq!(label(r#"{"plan_type":"unknown"}"#), None);
         assert_eq!(label(r#"{"rate_limit":null}"#), None);
+    }
+
+    #[test]
+    fn codex_quota_maps_provider_reset_times_for_unused_windows() {
+        let map_tiers = |raw: &str| {
+            let body = serde_json::from_str(raw).unwrap();
+            codex_quota_from_usage_response(body, "codex").tiers
+        };
+        let tiers = map_tiers(
+            r#"{"rate_limit":{
+                "primary_window":{"used_percent":0,"reset_at":1893456000},
+                "secondary_window":{"used_percent":0,"reset_at":1893542400}
+            }}"#,
+        );
+        assert_eq!(
+            tiers[0].resets_at.as_deref(),
+            Some("2030-01-01T00:00:00+00:00")
+        );
+        assert_eq!(
+            tiers[1].resets_at.as_deref(),
+            Some("2030-01-02T00:00:00+00:00")
+        );
+
+        let tiers = map_tiers(
+            r#"{"rate_limit":{
+                "primary_window":{"used_percent":0},
+                "secondary_window":{"used_percent":23,"reset_at":"invalid"}
+            }}"#,
+        );
+        assert_eq!(tiers.len(), 2);
+        assert!(tiers.iter().all(|tier| tier.resets_at.is_none()));
     }
 
     #[test]

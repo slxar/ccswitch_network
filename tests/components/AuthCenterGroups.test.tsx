@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { TFunction } from "i18next";
+import { createInstance, type TFunction } from "i18next";
+import { I18nextProvider } from "react-i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CopilotAuthSection } from "@/components/providers/forms/CopilotAuthSection";
 import { CodexOAuthSection } from "@/components/providers/forms/CodexOAuthSection";
 import { XaiOAuthSection } from "@/components/providers/forms/XaiOAuthSection";
+import zhTW from "@/i18n/locales/zh-TW.json";
 
 const mocks = vi.hoisted(() => ({
   useCopilotAuth: vi.fn(),
@@ -502,6 +504,89 @@ describe("subscriptionQuotaState", () => {
 });
 
 describe("AccountQuotaColumn", () => {
+  it("shows exact provider reset times for unused and used tiers", async () => {
+    const { AccountQuotaColumn, subscriptionQuotaState } = await import(
+      "@/components/settings/auth/AccountQuota"
+    );
+    const locale = "zh-TW";
+    const i18n = createInstance();
+    await i18n.init({
+      lng: locale,
+      resources: { [locale]: { translation: zhTW } },
+    });
+    const unusedReset = "2050-01-02T03:04:05+00:00";
+    const usedReset = "2050-01-07T08:09:10+00:00";
+    const state = subscriptionQuotaState(
+      i18n.t,
+      {
+        tool: "codex",
+        credentialStatus: "valid",
+        credentialMessage: null,
+        success: true,
+        tiers: [
+          { name: "five_hour", utilization: 0, resetsAt: unusedReset },
+          { name: "seven_day", utilization: 38, resetsAt: usedReset },
+          { name: "seven_day_fable", utilization: 42, resetsAt: null },
+          { name: "30_day", utilization: 0, resetsAt: "2050-01-10" },
+          {
+            name: "seven_day_opus",
+            utilization: 50,
+            resetsAt: "2050-01-02T03:04:05",
+          },
+          {
+            name: "seven_day_sonnet",
+            utilization: 60,
+            resetsAt: "2000-01-01T00:00:00Z",
+          },
+        ],
+        extraUsage: null,
+        error: null,
+        queriedAt: 1,
+      },
+      false,
+      locale,
+    );
+    const { container } = render(
+      <I18nextProvider i18n={i18n}>
+        <AccountQuotaColumn
+          login="me@example.com"
+          loading={false}
+          onRefresh={vi.fn()}
+          state={state}
+        />
+      </I18nextProvider>,
+    );
+    expect(screen.getAllByRole("meter")).toHaveLength(6);
+    const times = Array.from(container.querySelectorAll("time"));
+    expect(times.map((time) => time.dateTime)).toEqual([
+      unusedReset,
+      usedReset,
+      "2050-01-10",
+    ]);
+    const format = new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZoneName: "short",
+    });
+    expect(times[2].textContent).toBe("重置時間 2050-01-10");
+    times.slice(0, 2).forEach((time, index) => {
+      expect(time).toBeVisible();
+      expect(time).toHaveTextContent(
+        `重置時間 ${format.format(new Date(time.dateTime))}`,
+      );
+      const meter =
+        time.previousElementSibling?.querySelector('[role="meter"]');
+      expect(meter).toHaveAttribute(
+        "aria-valuenow",
+        index === 0 ? "100" : "62",
+      );
+    });
+  });
+
   it("opens the saved resets to list when each one expires", async () => {
     const user = userEvent.setup();
     const { AccountQuotaColumn } = await import(

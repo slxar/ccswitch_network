@@ -220,7 +220,10 @@ pub struct CopilotUsageResponse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub access_type_sku: Option<String>,
     /// 配额重置日期
+    #[serde(default)]
     pub quota_reset_date: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quota_reset_date_utc: Option<String>,
     /// 配额快照
     pub quota_snapshots: QuotaSnapshots,
     /// API 端点信息 (用于动态获取 API URL)
@@ -2124,6 +2127,26 @@ mod tests {
     use crate::provider::CodexCopilotApiFormat;
     use tempfile::tempdir;
     use tokio::sync::Notify;
+
+    #[test]
+    fn copilot_usage_preserves_the_provider_reset_instant() {
+        let detail = serde_json::json!({
+            "entitlement": 100, "remaining": 100, "percent_remaining": 100, "unlimited": false
+        });
+        let usage: CopilotUsageResponse = serde_json::from_value(serde_json::json!({
+            "copilot_plan": "individual",
+            "quota_reset_date": "2030-01-01",
+            "quota_reset_date_utc": "2030-01-01T00:00:00.000Z",
+            "quota_snapshots": {
+                "chat": detail, "completions": detail, "premium_interactions": detail
+            }
+        }))
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(usage).unwrap()["quota_reset_date_utc"],
+            "2030-01-01T00:00:00.000Z"
+        );
+    }
 
     #[test]
     fn extracts_model_capabilities_and_supported_endpoints() {
