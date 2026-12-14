@@ -781,28 +781,29 @@ function AccountRow({
             </span>
           )}
         </div>
-        {account.details.length > 0 && (
-          <div id={subId} className="min-w-0 truncate text-caption text-fg-2">
-            {account.details.map((part, index) => (
-              <React.Fragment key={index}>
-                {index > 0 && separator}
-                {part}
-              </React.Fragment>
-            ))}
-          </div>
-        )}
-        {diagnosticTarget === "codex_oauth" && !account.needsReauth && (
-          <ChatGptSubscriptionExpiry accountId={account.id} />
-        )}
-        {/* 单独一行：跟在第二行后面时，窄窗口里会把域名、登录日期挤成省略号 */}
-        {account.users.length > 0 && (
-          <div className="flex min-w-0">
-            <ManagedAccountUsage
-              users={account.users}
-              className="min-w-0 shrink truncate text-fg-3"
-            />
-          </div>
-        )}
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          {account.details.length > 0 && (
+            <div id={subId} className="min-w-0 truncate text-caption text-fg-2">
+              {account.details.map((part, index) => (
+                <React.Fragment key={index}>
+                  {index > 0 && separator}
+                  {part}
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+          {diagnosticTarget === "codex_oauth" && !account.needsReauth && (
+            <ChatGptSubscriptionExpiry accountId={account.id} />
+          )}
+          {account.users.length > 0 && (
+            <div className="flex min-w-0">
+              <ManagedAccountUsage
+                users={account.users}
+                className="min-w-0 shrink truncate text-fg-3"
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {!account.needsReauth && account.quota && (

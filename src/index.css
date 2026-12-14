@@ -699,16 +699,17 @@ input[type="password"]::-ms-clear {
   --auth-quota-value: 72px;
   --auth-quota-reset: 54px;
   --auth-quota-gap: 8px;
+  --auth-quota-times-space: 0px;
   --auth-quota-col-min: calc(
     var(--auth-quota-label-min) + var(--auth-quota-bar) +
       var(--auth-quota-value) + var(--auth-quota-reset) + 3 *
-      var(--auth-quota-gap)
+      var(--auth-quota-gap) + var(--auth-quota-times-space)
   );
   min-width: var(--auth-quota-col-min);
   max-width: calc(
     var(--auth-quota-label-max) + var(--auth-quota-bar) +
       var(--auth-quota-value) + var(--auth-quota-reset) + 3 *
-      var(--auth-quota-gap)
+      var(--auth-quota-gap) + var(--auth-quota-times-space)
   );
 }
 
@@ -720,6 +721,15 @@ input[type="password"]::-ms-clear {
 html[data-density="comfortable"] .auth-quota-col {
   --auth-quota-value: 80px;
   --auth-quota-reset: 60px;
+}
+
+.auth-quota-col:has(.auth-quota-times) {
+  row-gap: 6px;
+}
+
+.auth-quota-times {
+  contain: inline-size;
+  overflow-wrap: anywhere;
 }
 
 .auth-account-quota:empty {
@@ -741,7 +751,25 @@ html[data-density="comfortable"] .auth-quota-refresh {
   }
 }
 
-@container (max-width: 560px) {
+@container (min-width: 1120px) {
+  .auth-group:has(.auth-quota-times)
+    .auth-quota-col:not(.auth-quota-col-static) {
+    --auth-quota-times-width: 18rem;
+    --auth-quota-times-gap: 12px;
+    --auth-quota-times-space: calc(
+      var(--auth-quota-times-width) + var(--auth-quota-times-gap)
+    );
+  }
+
+  .auth-group:has(.auth-quota-times) .auth-quota-tier {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--auth-quota-times-width);
+    column-gap: var(--auth-quota-times-gap);
+    align-items: center;
+  }
+}
+
+@container (max-width: 730px) {
   .auth-account-row {
     flex-wrap: wrap;
     row-gap: 8px;
@@ -750,7 +778,8 @@ html[data-density="comfortable"] .auth-quota-refresh {
   .auth-account-quota {
     order: 1;
     flex-basis: 100%;
-    justify-content: flex-end;
+    min-width: 0;
+    justify-content: space-between;
     padding-inline-start: 40px;
     gap: 8px;
   }
@@ -765,6 +794,20 @@ html[data-density="comfortable"] .auth-quota-refresh {
   .auth-quota-refresh,
   html[data-density="comfortable"] .auth-quota-refresh {
     min-width: 0;
+  }
+}
+
+@container (max-width: 510px) {
+  .auth-account-quota:has(.auth-quota-tier) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding-inline-start: 0;
+  }
+
+  .auth-quota-col {
+    --auth-quota-bar: min(18cqi, 72px);
+    --auth-quota-gap: 6px;
   }
 }
 

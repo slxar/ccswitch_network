@@ -1,11 +1,4 @@
-import {
-  Fragment,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  type ReactNode,
-} from "react";
+import { useContext, useEffect, useId, useRef, type ReactNode } from "react";
 import { isCancelledError, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { RefreshCw } from "lucide-react";
@@ -72,7 +65,7 @@ import {
   workbuddyExpiryLine,
 } from "@/components/providers/workbuddyQuota";
 import { accountQuotaReset, AuthQuotaResetTimeZoneContext } from "./quotaReset";
-import { QuotaResetTimes } from "./QuotaResetTimes";
+import { CompactQuotaResetTimes } from "./QuotaResetTimes";
 
 export interface AccountQuotaRow {
   label: string;
@@ -153,7 +146,7 @@ export function AccountQuotaColumn({
   const resetCell = (line: QuotaLine) => (
     <ResetSlot
       countdown={countdownStr(line.resetsAt, now)}
-      className="w-[var(--auth-quota-reset)]"
+      className="w-[var(--auth-quota-reset)] min-w-max"
     />
   );
 
@@ -161,9 +154,9 @@ export function AccountQuotaColumn({
     <>
       <div
         className={cn(
-          "auth-quota-col flex shrink-0 flex-col gap-0.5",
+          "auth-quota-col flex shrink-0 flex-col",
           // 不是额度条时收紧到最小列宽，长原因截断，不把列撑宽
-          state.kind !== "rows" && "auth-quota-col-static",
+          state.kind === "rows" ? "gap-1" : "auth-quota-col-static gap-0.5",
         )}
       >
         {resolvedRows &&
@@ -174,7 +167,7 @@ export function AccountQuotaColumn({
               .filter(Boolean)
               .join(" · ");
             return (
-              <Fragment key={line.key}>
+              <div key={line.key} className="auth-quota-tier">
                 {line.breakdown ? (
                   <QuotaBreakdownRow
                     line={line}
@@ -197,11 +190,8 @@ export function AccountQuotaColumn({
                     {resetCell(line)}
                   </div>
                 )}
-                <QuotaResetTimes
-                  reset={reset}
-                  className="text-caption leading-tight tabular-nums text-fg-3 [contain:inline-size] [overflow-wrap:anywhere]"
-                />
-              </Fragment>
+                {reset && <CompactQuotaResetTimes reset={reset} />}
+              </div>
             );
           })}
         {state.kind === "failed" && (

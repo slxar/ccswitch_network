@@ -518,8 +518,8 @@ describe("AccountQuotaColumn", () => {
       interpolation: { escapeValue: false },
       resources: { [locale]: { translation: zhTW } },
     });
-    const unusedReset = "2050-01-02T03:04:05+00:00";
-    const usedReset = "2050-01-07T08:09:10+00:00";
+    const unusedReset = "2050-01-02T20:04:05+00:00";
+    const usedReset = "2050-01-07T02:09:10+00:00";
     const state = subscriptionQuotaState(
       i18n.t,
       {
@@ -577,23 +577,56 @@ describe("AccountQuotaColumn", () => {
       second: "2-digit",
       timeZoneName: "short",
     });
-    expect(times[2].textContent).toBe("重置時間 2050-01-10");
+    const visibleText = (time: HTMLTimeElement) =>
+      time.querySelector('[aria-hidden="true"]');
+    const localTimes = [unusedReset, usedReset].map((instant) => {
+      const date = new Date(instant);
+      const wallTime = new Date(
+        date.getTime() - date.getTimezoneOffset() * 60_000,
+      );
+      return wallTime.toISOString().slice(0, 19).replace("T", " ");
+    });
+
+    expect(visibleText(times[2])).toHaveTextContent("重置時間 2050-01-10");
     times.slice(0, 2).forEach((time, index) => {
       expect(time).toBeVisible();
-      expect(time).toHaveTextContent(
-        `重置時間 ${format.format(new Date(time.dateTime))}`,
+      expect(visibleText(time)).toHaveTextContent(
+        `重置時間 ${localTimes[index]}`,
       );
-      const meter =
-        time.previousElementSibling?.querySelector('[role="meter"]');
+      const label = `重置時間 ${format.format(new Date(time.dateTime))}`;
+      expect(time).toHaveAttribute("title", label);
+      expect(time.querySelector(".sr-only")?.textContent).toBe(label);
+      const meter = time
+        .closest(".auth-quota-tier")
+        ?.querySelector('[role="meter"]');
       expect(meter).toHaveAttribute(
         "aria-valuenow",
         index === 0 ? "100" : "62",
       );
     });
 
+    const selected = [
+      {
+        zone: "Asia/Hong_Kong",
+        city: "Hong Kong",
+        times: ["2050-01-03 04:04:05", "2050-01-07 10:09:10"],
+      },
+      {
+        zone: "America/New_York",
+        city: "New York",
+        times: ["2050-01-02 15:04:05", "2050-01-06 21:09:10"],
+      },
+      {
+        zone: "Etc/UTC",
+        city: "UTC",
+        times: ["2050-01-02 20:04:05", "2050-01-07 02:09:10"],
+      },
+    ].find(({ times }) =>
+      times.every((time, index) => time !== localTimes[index]),
+    )!;
     rerender(
       <I18nextProvider i18n={i18n}>
-        <AuthQuotaResetTimeZoneContext.Provider value="America/New_York">
+        <AuthQuotaResetTimeZoneContext.Provider value={selected.zone}>
           {column}
         </AuthQuotaResetTimeZoneContext.Provider>
       </I18nextProvider>,
@@ -606,12 +639,57 @@ describe("AccountQuotaColumn", () => {
       usedReset,
       "2050-01-10",
     ]);
-    expect(withZone[0].textContent).toBe(times[0].textContent);
-    expect(withZone[1]).toHaveTextContent("America/New_York");
+    expect(visibleText(withZone[0])).toHaveTextContent(
+      `重置時間 ${localTimes[0]}`,
+    );
+    [withZone[1], withZone[3]].forEach((time, index) => {
+      expect(visibleText(time)).toHaveTextContent(
+        `${selected.city} · ${selected.times[index]}`,
+      );
+      expect(time.title).toContain(selected.zone);
+      expect(time.querySelector(".sr-only")?.textContent).toBe(time.title);
+    });
     expect(screen.getAllByRole("meter")[0]).toHaveAttribute(
       "aria-valuenow",
       "100",
     );
+  });
+
+  it("shares a single timestamp when both zones show the same wall time", async () => {
+    const { CompactQuotaResetTimes } = await import(
+      "@/components/settings/auth/QuotaResetTimes"
+    );
+    const { accountQuotaReset } = await import(
+      "@/components/settings/auth/quotaReset"
+    );
+    const locale = "zh-TW";
+    const i18n = createInstance();
+    await i18n.init({
+      lng: locale,
+      interpolation: { escapeValue: false },
+      resources: { [locale]: { translation: zhTW } },
+    });
+    const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const instant = "2050-01-02T03:04:05Z";
+    const reset = accountQuotaReset(instant, locale, 0, zone);
+    const { container } = render(
+      <I18nextProvider i18n={i18n}>
+        <CompactQuotaResetTimes reset={reset!} />
+      </I18nextProvider>,
+    );
+
+    const times = container.querySelectorAll("time");
+    expect(times).toHaveLength(1);
+    const [time] = times;
+    expect(time).toHaveAttribute("datetime", instant);
+    const visibleText = time.querySelector('[aria-hidden="true"]');
+    const city = zone.replace(/^.*\//, "").replace(/_/g, " ");
+    expect(visibleText).toHaveTextContent(`· ${city}`);
+    expect(visibleText?.textContent?.match(/\d{2}:\d{2}:\d{2}/g)).toHaveLength(
+      1,
+    );
+    expect(time.title).toContain(zone);
+    expect(time.querySelector(".sr-only")?.textContent).toBe(time.title);
   });
 
   it("opens the saved resets to list when each one expires", async () => {
