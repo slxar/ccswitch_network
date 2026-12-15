@@ -1,5 +1,6 @@
 import { createContext } from "react";
 import { parseTimestampMs } from "@/components/quota/quotaRules";
+import { formatLocalizedDateTime } from "./dateTime";
 
 export const AuthQuotaResetTimeZoneContext = createContext<string | null>(null);
 
@@ -44,21 +45,12 @@ export function accountQuotaReset(
   if (ms === null || ms <= now) return null;
 
   const date = new Date(ms);
-  const options: Intl.DateTimeFormatOptions = {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    second: "2-digit",
-    timeZoneName: "short",
-  };
-  const text = date.toLocaleString(locale, options);
+  const text = formatLocalizedDateTime(date, locale);
   const additional =
     timeZone && isQuotaResetTimeZone(timeZone)
       ? {
           timeZone,
-          text: date.toLocaleString(locale, { ...options, timeZone }),
+          text: formatLocalizedDateTime(date, locale, timeZone),
         }
       : undefined;
   return { dateTime, text, instant: dateTime, additional };

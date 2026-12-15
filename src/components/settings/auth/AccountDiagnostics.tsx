@@ -259,7 +259,11 @@ function AccountUsage({ account }: { account: DiagnosticAccount }) {
   return (
     <>
       <div className="min-h-0 space-y-3 overflow-auto px-6 py-4 text-body">
-        <SubscriptionExpiryDate expiresAt={expiry.data} className="text-fg-2" />
+        <SubscriptionExpiryDate
+          expiresAt={expiry.data}
+          timeZone={timeZone}
+          className="text-fg-2"
+        />
         {usage.isPending && <p role="status">{t("common.loading")}</p>}
         {usage.isError && (
           <p role="alert" className="break-words text-danger-text">

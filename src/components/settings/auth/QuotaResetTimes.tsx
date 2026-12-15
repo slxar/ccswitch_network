@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { formatCompactDateTime, timeZoneCity } from "./dateTime";
 import type { accountQuotaReset } from "./quotaReset";
 
 export function QuotaResetTimes({
@@ -29,26 +30,6 @@ export function QuotaResetTimes({
   );
 }
 
-function compactResetTime(date: Date, timeZone?: string) {
-  const { year, month, day, hour, minute, second } = Object.fromEntries(
-    new Intl.DateTimeFormat("en", {
-      calendar: "iso8601",
-      numberingSystem: "latn",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-      timeZone,
-    })
-      .formatToParts(date)
-      .map(({ type, value }) => [type, value]),
-  );
-  return `${year.padStart(4, "0")}-${month}-${day} ${hour}:${minute}:${second}`;
-}
-
 export function CompactQuotaResetTimes({
   reset,
 }: {
@@ -56,15 +37,13 @@ export function CompactQuotaResetTimes({
 }) {
   const { t } = useTranslation();
   const date = reset.instant ? new Date(reset.instant) : null;
-  const local = date ? compactResetTime(date) : reset.dateTime;
+  const local = date ? formatCompactDateTime(date) : reset.dateTime;
   const localLabel = t("providerDiagnostics.resetsAt", { time: reset.text });
   const additional =
     date && reset.additional
       ? {
-          time: compactResetTime(date, reset.additional.timeZone),
-          city: reset.additional.timeZone
-            .replace(/^.*\//, "")
-            .replace(/_/g, " "),
+          time: formatCompactDateTime(date, reset.additional.timeZone),
+          city: timeZoneCity(reset.additional.timeZone),
           label: t("providerDiagnostics.resetsAtInTimeZone", {
             time: reset.additional.text,
             timeZone: reset.additional.timeZone,

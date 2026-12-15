@@ -6,7 +6,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ProviderDiagnostics } from "@/components/providers/ProviderDiagnostics";
 import { AccountDiagnostics } from "@/components/settings/auth/AccountDiagnostics";
+import { SubscriptionExpiryDate } from "@/components/settings/auth/ChatGptSubscriptionExpiry";
 import { ManagedAccountsGroup } from "@/components/settings/auth/ManagedAccountsGroup";
+import { AuthQuotaResetTimeZoneContext } from "@/components/settings/auth/quotaReset";
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
@@ -23,8 +25,26 @@ beforeEach(() => {
 
 it("tests and loads usage for the selected ChatGPT login", async () => {
   const quotaReset = "2030-12-14T18:23:45Z";
-  const firstExpiry = "2030-12-25T12:00:00.000Z";
-  const renewedExpiry = "2031-01-25T12:00:00.000Z";
+  const firstExpiry = "2030-12-25T02:03:47.123Z";
+  const renewedExpiry = "2031-01-25T09:13:58.456Z";
+  const timeZone = "America/New_York";
+  const localExpiry = (value: string) => {
+    const date = new Date(value);
+    return `${date.toLocaleDateString("sv-SE")} ${date.toLocaleTimeString("en-GB")}`;
+  };
+  const tooltipTime = (value: string, zone?: string) =>
+    new Date(value).toLocaleString("zh", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZoneName: "short",
+      timeZone: zone,
+    });
+  const expiryTitle = (value: string) =>
+    `${tooltipTime(value)}\nNew York · ${tooltipTime(value, timeZone)}`;
   let selectedExpiry = firstExpiry;
   invoke.mockImplementation(
     async (command: string, params?: { accountId: string }) => {
@@ -51,7 +71,7 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
             ? Date.parse(selectedExpiry)
             : null;
         case "get_settings":
-          return { quotaResetTimeZone: "America/New_York" };
+          return { quotaResetTimeZone: timeZone };
         default:
           throw new Error(`Unexpected command: ${command}`);
       }
@@ -109,15 +129,25 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
         }}
       />
     </QueryClientProvider>,
+    {
+      wrapper: ({ children }) => (
+        <AuthQuotaResetTimeZoneContext.Provider value={timeZone}>
+          {children}
+        </AuthQuotaResetTimeZoneContext.Provider>
+      ),
+    },
   );
 
   const menu = screen.getByRole("button", {
     name: "Selected account 的更多操作",
   });
-  expect(await screen.findByText(/订阅有效期至/)).toHaveAttribute(
-    "datetime",
-    firstExpiry,
+  const rowExpiry = await screen.findByText(/订阅有效期至/);
+  expect(rowExpiry).toHaveAttribute("datetime", firstExpiry);
+  expect(rowExpiry).toHaveTextContent(
+    `订阅有效期至 ${localExpiry(firstExpiry)}`,
   );
+  await user.hover(rowExpiry);
+  expect(rowExpiry).toHaveAttribute("title", expiryTitle(firstExpiry));
   await user.click(menu);
   await user.click(await screen.findByRole("menuitem", { name: "测试账号" }));
   const testDialog = screen.getByRole("dialog", { name: "测试账号" });
@@ -158,10 +188,13 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
     "datetime",
     quotaReset,
   );
-  expect(within(usage).getByText(/订阅有效期至/)).toHaveAttribute(
-    "datetime",
-    firstExpiry,
+  const usageExpiry = within(usage).getByText(/订阅有效期至/);
+  expect(usageExpiry).toHaveAttribute("datetime", firstExpiry);
+  expect(usageExpiry).toHaveTextContent(
+    `订阅有效期至 ${localExpiry(firstExpiry)}`,
   );
+  await user.hover(usageExpiry);
+  expect(usageExpiry).toHaveAttribute("title", expiryTitle(firstExpiry));
   expect(invoke).toHaveBeenCalledWith("get_codex_oauth_quota", {
     accountId: "selected",
   });
@@ -177,16 +210,37 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
     within(usage).getByRole("button", { name: zh.common.refresh }),
   );
   await waitFor(() =>
-    expect(within(usage).getByText(/订阅有效期至/)).toHaveAttribute(
-      "datetime",
-      renewedExpiry,
-    ),
+    expect(usageExpiry).toHaveAttribute("datetime", renewedExpiry),
   );
+  expect(usageExpiry).toHaveTextContent(
+    `订阅有效期至 ${localExpiry(renewedExpiry)}`,
+  );
+  expect(usageExpiry).toHaveAttribute("title", expiryTitle(renewedExpiry));
   await user.keyboard("{Escape}");
-  expect(screen.getByText(/订阅有效期至/)).toHaveAttribute(
-    "datetime",
-    renewedExpiry,
+  expect(rowExpiry).toHaveAttribute("datetime", renewedExpiry);
+  expect(rowExpiry).toHaveTextContent(
+    `订阅有效期至 ${localExpiry(renewedExpiry)}`,
   );
+});
+
+it("omits missing and invalid expiries and ignores an invalid zone", () => {
+  const { rerender } = render(<SubscriptionExpiryDate expiresAt={null} />);
+  expect(screen.queryByText(/订阅有效期至/)).not.toBeInTheDocument();
+
+  rerender(<SubscriptionExpiryDate expiresAt={Number.POSITIVE_INFINITY} />);
+  expect(screen.queryByText(/订阅有效期至/)).not.toBeInTheDocument();
+
+  const expiry = "2030-12-25T02:03:47.123Z";
+  rerender(
+    <SubscriptionExpiryDate
+      expiresAt={Date.parse(expiry)}
+      timeZone="Invalid/Zone"
+    />,
+  );
+  const timestamp = screen.getByText(/订阅有效期至/);
+  expect(timestamp).toHaveAttribute("datetime", expiry);
+  expect(timestamp).toHaveAttribute("title", expect.stringContaining(":47"));
+  expect(timestamp.getAttribute("title")).not.toContain("\n");
 });
 
 it("shows saved Antigravity quota without reporting a live connection", async () => {
