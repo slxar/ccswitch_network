@@ -23,15 +23,30 @@ beforeEach(() => {
   });
 });
 
+function localExpiry(value: string) {
+  const date = new Date(value);
+  return `${date.toLocaleDateString("sv-SE")} ${date.toLocaleTimeString("en-GB")}`;
+}
+
 it("tests and loads usage for the selected ChatGPT login", async () => {
   const quotaReset = "2030-12-14T18:23:45Z";
   const firstExpiry = "2030-12-25T02:03:47.123Z";
   const renewedExpiry = "2031-01-25T09:13:58.456Z";
-  const timeZone = "America/New_York";
-  const localExpiry = (value: string) => {
-    const date = new Date(value);
-    return `${date.toLocaleDateString("sv-SE")} ${date.toLocaleTimeString("en-GB")}`;
-  };
+  // Choose a different expiry date regardless of the test runner's local zone.
+  const { timeZone, city, firstInZone, renewedInZone } =
+    new Date(firstExpiry).getDate() === 24
+      ? {
+          timeZone: "Pacific/Kiritimati",
+          city: "Kiritimati",
+          firstInZone: "2030-12-25 16:03:47",
+          renewedInZone: "2031-01-25 23:13:58",
+        }
+      : {
+          timeZone: "Pacific/Honolulu",
+          city: "Honolulu",
+          firstInZone: "2030-12-24 16:03:47",
+          renewedInZone: "2031-01-24 23:13:58",
+        };
   const tooltipTime = (value: string, zone?: string) =>
     new Date(value).toLocaleString("zh", {
       year: "numeric",
@@ -43,8 +58,20 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
       timeZoneName: "short",
       timeZone: zone,
     });
-  const expiryTitle = (value: string) =>
-    `${tooltipTime(value)}\nNew York · ${tooltipTime(value, timeZone)}`;
+  const expectExpiry = (local: HTMLElement, value: string, inZone: string) => {
+    const additional = local.nextElementSibling;
+    const zoneTitle = `${city} · ${tooltipTime(value, timeZone)}`;
+    expect(local).toHaveAttribute("datetime", value);
+    expect(local).toHaveTextContent(`订阅有效期至 ${localExpiry(value)}`);
+    expect(local).toHaveAttribute(
+      "title",
+      `${tooltipTime(value)}\n${zoneTitle}`,
+    );
+    expect(additional).toBeVisible();
+    expect(additional).toHaveAttribute("datetime", value);
+    expect(additional).toHaveTextContent(`${city} · ${inZone}`);
+    expect(additional).toHaveAttribute("title", zoneTitle);
+  };
   let selectedExpiry = firstExpiry;
   invoke.mockImplementation(
     async (command: string, params?: { accountId: string }) => {
@@ -142,12 +169,7 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
     name: "Selected account 的更多操作",
   });
   const rowExpiry = await screen.findByText(/订阅有效期至/);
-  expect(rowExpiry).toHaveAttribute("datetime", firstExpiry);
-  expect(rowExpiry).toHaveTextContent(
-    `订阅有效期至 ${localExpiry(firstExpiry)}`,
-  );
-  await user.hover(rowExpiry);
-  expect(rowExpiry).toHaveAttribute("title", expiryTitle(firstExpiry));
+  expectExpiry(rowExpiry, firstExpiry, firstInZone);
   await user.click(menu);
   await user.click(await screen.findByRole("menuitem", { name: "测试账号" }));
   const testDialog = screen.getByRole("dialog", { name: "测试账号" });
@@ -184,17 +206,12 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
     "datetime",
     quotaReset,
   );
-  expect(await within(usage).findByText(/America\/New_York/)).toHaveAttribute(
+  expect(await within(usage).findByText(new RegExp(timeZone))).toHaveAttribute(
     "datetime",
     quotaReset,
   );
   const usageExpiry = within(usage).getByText(/订阅有效期至/);
-  expect(usageExpiry).toHaveAttribute("datetime", firstExpiry);
-  expect(usageExpiry).toHaveTextContent(
-    `订阅有效期至 ${localExpiry(firstExpiry)}`,
-  );
-  await user.hover(usageExpiry);
-  expect(usageExpiry).toHaveAttribute("title", expiryTitle(firstExpiry));
+  expectExpiry(usageExpiry, firstExpiry, firstInZone);
   expect(invoke).toHaveBeenCalledWith("get_codex_oauth_quota", {
     accountId: "selected",
   });
@@ -209,39 +226,60 @@ it("tests and loads usage for the selected ChatGPT login", async () => {
   await user.click(
     within(usage).getByRole("button", { name: zh.common.refresh }),
   );
-  await waitFor(() =>
-    expect(usageExpiry).toHaveAttribute("datetime", renewedExpiry),
-  );
-  expect(usageExpiry).toHaveTextContent(
-    `订阅有效期至 ${localExpiry(renewedExpiry)}`,
-  );
-  expect(usageExpiry).toHaveAttribute("title", expiryTitle(renewedExpiry));
+  await waitFor(() => expectExpiry(usageExpiry, renewedExpiry, renewedInZone));
   await user.keyboard("{Escape}");
-  expect(rowExpiry).toHaveAttribute("datetime", renewedExpiry);
-  expect(rowExpiry).toHaveTextContent(
-    `订阅有效期至 ${localExpiry(renewedExpiry)}`,
-  );
+  expectExpiry(rowExpiry, renewedExpiry, renewedInZone);
 });
 
-it("omits missing and invalid expiries and ignores an invalid zone", () => {
+it("omits missing and invalid expiries", () => {
   const { rerender } = render(<SubscriptionExpiryDate expiresAt={null} />);
   expect(screen.queryByText(/订阅有效期至/)).not.toBeInTheDocument();
 
   rerender(<SubscriptionExpiryDate expiresAt={Number.POSITIVE_INFINITY} />);
   expect(screen.queryByText(/订阅有效期至/)).not.toBeInTheDocument();
+});
 
+it("labels a single expiry with the selected city when wall times match", () => {
   const expiry = "2030-12-25T02:03:47.123Z";
-  rerender(
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const city = timeZone.replace(/^.*\//, "").replace(/_/g, " ");
+  render(
     <SubscriptionExpiryDate
       expiresAt={Date.parse(expiry)}
-      timeZone="Invalid/Zone"
+      timeZone={timeZone}
     />,
   );
   const timestamp = screen.getByText(/订阅有效期至/);
+  expect(timestamp).toBeVisible();
   expect(timestamp).toHaveAttribute("datetime", expiry);
-  expect(timestamp).toHaveAttribute("title", expect.stringContaining(":47"));
-  expect(timestamp.getAttribute("title")).not.toContain("\n");
+  expect(timestamp.textContent).toBe(
+    `订阅有效期至 ${localExpiry(expiry)} · ${city}`,
+  );
+  expect(timestamp).toHaveAttribute(
+    "title",
+    expect.stringContaining(`\n${city} · `),
+  );
+  expect(timestamp.nextElementSibling).toBeNull();
 });
+
+it.each([null, "Invalid/Zone"])(
+  "shows only the local expiry with the additional zone set to %s",
+  (timeZone) => {
+    const expiry = "2030-12-25T02:03:47.123Z";
+    render(
+      <SubscriptionExpiryDate
+        expiresAt={Date.parse(expiry)}
+        timeZone={timeZone}
+      />,
+    );
+    const timestamp = screen.getByText(/订阅有效期至/);
+    expect(timestamp).toHaveAttribute("datetime", expiry);
+    expect(timestamp.textContent).toBe(`订阅有效期至 ${localExpiry(expiry)}`);
+    expect(timestamp.nextElementSibling).toBeNull();
+    expect(timestamp).toHaveAttribute("title", expect.stringContaining(":47"));
+    expect(timestamp.getAttribute("title")).not.toContain("\n");
+  },
+);
 
 it("shows saved Antigravity quota without reporting a live connection", async () => {
   invoke.mockImplementation(async (command: string) => {

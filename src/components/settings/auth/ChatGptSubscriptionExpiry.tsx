@@ -25,6 +25,16 @@ export function useChatGptSubscriptionExpiry(accountId: string | null) {
   });
 }
 
+function CompactExpiryTime({ value }: { value: string }) {
+  const [calendarDate, clockTime] = value.split(" ");
+  return (
+    <>
+      <span className="whitespace-nowrap">{calendarDate}</span>{" "}
+      <span className="whitespace-nowrap">{clockTime}</span>
+    </>
+  );
+}
+
 export function SubscriptionExpiryDate({
   expiresAt,
   timeZone,
@@ -41,28 +51,41 @@ export function SubscriptionExpiryDate({
 
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const compact = formatCompactDateTime(date);
-  const [calendarDate, clockTime] = compact.split(" ");
   const [before, after] = t("authCenter.subscriptionActiveUntil", {
     date: compact,
   }).split(compact);
+  const dateTime = date.toISOString();
   const local = formatLocalizedDateTime(date, locale);
-  const title =
+  const additional =
     timeZone && isQuotaResetTimeZone(timeZone)
-      ? `${local}\n${timeZoneCity(timeZone)} · ${formatLocalizedDateTime(date, locale, timeZone)}`
-      : local;
+      ? {
+          time: formatCompactDateTime(date, timeZone),
+          city: timeZoneCity(timeZone),
+          localized: formatLocalizedDateTime(date, locale, timeZone),
+        }
+      : null;
+  const sameTime = additional !== null && additional.time === compact;
+  const title = additional
+    ? `${local}\n${additional.city} · ${additional.localized}`
+    : local;
 
   return (
     <p className={className}>
-      <time
-        className="tabular-nums"
-        dateTime={date.toISOString()}
-        title={title}
-      >
+      <time className="block tabular-nums" dateTime={dateTime} title={title}>
         {before}
-        <span className="whitespace-nowrap">{calendarDate}</span>{" "}
-        <span className="whitespace-nowrap">{clockTime}</span>
+        <CompactExpiryTime value={compact} />
         {after}
+        {sameTime && ` · ${additional.city}`}
       </time>
+      {additional && !sameTime && (
+        <time
+          className="block text-caption tabular-nums text-fg-3"
+          dateTime={dateTime}
+          title={`${additional.city} · ${additional.localized}`}
+        >
+          {additional.city} · <CompactExpiryTime value={additional.time} />
+        </time>
+      )}
     </p>
   );
 }
