@@ -1657,12 +1657,7 @@ wire_api = "responses"
 
 #[test]
 fn deepseek_host_native_catalog_mirrors_official_entries() {
-    // DeepSeek publishes an official Codex models.json (freeform
-    // apply_patch + GPT-5 harness + low/high/max reasoning levels). For a
-    // deepseek.com native provider the generated catalog must mirror it
-    // verbatim instead of the stripped neutral template — the harness
-    // tells the model to use apply_patch, so stripping the tool while
-    // keeping the harness would be self-inconsistent.
+    // Keep vendor tool capabilities and the Network catalog’s generic instructions.
     let settings = json!({
         "modelCatalog": {
             "models": [
@@ -1697,6 +1692,8 @@ fn deepseek_host_native_catalog_mirrors_official_entries() {
             .is_some_and(|s| s.starts_with("You are a coding assistant.")),
         "published catalog retains generic instructions"
     );
+    assert_eq!(flash["tool_mode"], json!("code_mode_only"));
+    assert_eq!(flash["minimal_client_version"], json!("0.164.0"));
     let efforts: Vec<&str> = flash["supported_reasoning_levels"]
         .as_array()
         .expect("official reasoning levels array")
@@ -1704,9 +1701,7 @@ fn deepseek_host_native_catalog_mirrors_official_entries() {
         .filter_map(|level| level.get("effort").and_then(|v| v.as_str()))
         .collect();
     assert_eq!(efforts, vec!["low", "high", "max"]);
-    // DeepSeek has no tool_search support; `true` makes Codex defer MCP
-    // tools behind tool search, so none can ever be called (#6647).
-    assert_eq!(flash.get("supports_search_tool"), Some(&json!(false)));
+    assert_eq!(flash.get("supports_search_tool"), Some(&json!(true)));
     assert_eq!(
         flash.get("web_search_tool_type").and_then(|v| v.as_str()),
         Some("text")
@@ -1722,9 +1717,9 @@ fn deepseek_host_native_catalog_mirrors_official_entries() {
         flash.get("input_modalities"),
         Some(&json!(["text", "image"]))
     );
-    assert!(
-        flash.get("model_messages").is_some(),
-        "official entries are mirrored verbatim, incl. model_messages"
+    assert_eq!(
+        flash["model_messages"]["instructions_template"],
+        flash["base_instructions"]
     );
     // No explicit contextWindow on the row: the official 1m window must
     // survive instead of being clobbered by the 128k default.
@@ -1743,6 +1738,8 @@ fn deepseek_host_native_catalog_mirrors_official_entries() {
         pro.get("slug").and_then(|v| v.as_str()),
         Some("deepseek-v4-pro")
     );
+    assert_eq!(pro.get("supports_search_tool"), Some(&json!(false)));
+    assert_eq!(pro["minimal_client_version"], json!("0.164.0"));
     // Explicit user context window override wins…
     assert_eq!(
         pro.get("context_window").and_then(|v| v.as_u64()),

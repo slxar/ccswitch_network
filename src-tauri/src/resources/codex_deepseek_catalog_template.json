@@ -17,7 +17,7 @@
         "limit": 10000
       },
       "supports_parallel_tool_calls": true,
-      "tool_mode": null,
+      "tool_mode": "code_mode_only",
       "multi_agent_version": "v2",
       "use_responses_lite": false,
       "include_skills_usage_instructions": false,
@@ -48,7 +48,7 @@
       ],
       "shell_type": "shell_command",
       "visibility": "list",
-      "minimal_client_version": "0.144.0",
+      "minimal_client_version": "0.164.0",
       "supported_in_api": true,
       "availability_nux": null,
       "upgrade": null,
@@ -63,10 +63,14 @@
         "approvals": null
       },
       "experimental_supported_tools": [],
-      "supports_search_tool": false,
+      "supports_search_tool": true,
       "default_service_tier": null,
       "supports_reasoning_summaries": true,
-      "base_instructions": "You are a coding assistant. Follow the user's request and project instructions."
+      "base_instructions": "You are a coding assistant. Follow the user's request and project instructions.",
+      "node_repl_disabled": false,
+      "node_repl_auto_review_required": false,
+      "include_apps_usage_instructions": false,
+      "include_plugin_usage_instructions": false
     },
     {
       "slug": "deepseek-v4-pro",
@@ -115,7 +119,7 @@
       ],
       "shell_type": "shell_command",
       "visibility": "list",
-      "minimal_client_version": "0.144.0",
+      "minimal_client_version": "0.164.0",
       "supported_in_api": true,
       "availability_nux": null,
       "upgrade": null,
