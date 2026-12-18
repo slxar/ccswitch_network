@@ -7,6 +7,8 @@ export interface RequestLog {
   appType: string;
   model: string;
   requestModel?: string;
+  /** 请求或会话日志记录的思考强度；未提供时不推断默认档位。 */
+  reasoningEffort?: string | null;
   /** 写入时实际用于计价的模型名；路由接管 + request 计价模式下可能与 model 不同 */
   pricingModel?: string;
   costMultiplier: string;
@@ -56,7 +58,23 @@ export interface ModelPricing {
   cacheCreationCostPerMillion: string;
 }
 
+export type ModelCatalogSource = "models.dev" | "modelinfo.dev";
+
+export const DEFAULT_MODEL_CATALOG_SOURCE: ModelCatalogSource = "models.dev";
+
+export const MODEL_CATALOG_SOURCES: readonly ModelCatalogSource[] = [
+  "models.dev",
+  "modelinfo.dev",
+];
+
+export function normalizeModelCatalogSource(
+  source?: string | null,
+): ModelCatalogSource {
+  return source === "modelinfo.dev" ? "modelinfo.dev" : "models.dev";
+}
+
 export interface ModelsDevSyncConfig {
+  source?: ModelCatalogSource;
   autoSyncEnabled: boolean;
   includeCommonModels: boolean;
   selectedModelKeys: string[];

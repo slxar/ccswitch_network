@@ -11,8 +11,8 @@ use crate::proxy::providers::codex_oauth_auth::{
     CODEX_OAUTH_CLIENT_VERSION, CODEX_OAUTH_ORIGINATOR,
 };
 use crate::proxy::providers::{
-    codex_provider_uses_anthropic, codex_provider_uses_chat_completions, get_adapter,
-    get_claude_api_format, CHATGPT_CODEX_BASE_URL,
+    codex_provider_uses_anthropic, codex_provider_uses_chat_completions,
+    codex_provider_uses_gemini_native, get_adapter, get_claude_api_format, CHATGPT_CODEX_BASE_URL,
 };
 mod stream;
 
@@ -86,6 +86,9 @@ impl Protocol {
         let string = |path| settings.pointer(path).and_then(Value::as_str);
         let format = match app {
             AppType::Claude | AppType::ClaudeDesktop => get_claude_api_format(provider),
+            AppType::Codex | AppType::GrokBuild if codex_provider_uses_gemini_native(provider) => {
+                "gemini_native"
+            }
             AppType::Codex | AppType::GrokBuild if codex_provider_uses_anthropic(provider) => {
                 "anthropic"
             }
@@ -473,6 +476,27 @@ mod tests {
     };
     use futures::{stream, StreamExt};
     use tokio::sync::Notify;
+
+    #[test]
+    fn codex_gemini_native_diagnostic_uses_generate_content() {
+        let provider = Provider::with_id(
+            "mock".into(),
+            "Mock".into(),
+            json!({"api_format": "gemini_native"}),
+            None,
+        );
+        let protocol = Protocol::from_config(&AppType::Codex, &provider).unwrap();
+        let (url, body) = protocol
+            .request(
+                "https://example.com",
+                false,
+                "test-model",
+                ModelTestPrompt::Quick,
+            )
+            .unwrap();
+        assert_eq!(url.path(), "/v1beta/models/test-model:generateContent");
+        assert_eq!(body["contents"][0]["parts"][0]["text"], PROMPT);
+    }
 
     #[tokio::test]
     async fn provider_model_test_authenticates_and_checks_model_output() {

@@ -10,6 +10,7 @@ import {
 import { TONE_TEXT, useNow } from "./QuotaLines";
 import { QuotaPaceBadge } from "./QuotaPaceBadge";
 import { formatQuotaPaceHint, quotaLinePace } from "./quotaPace";
+import { useShowQuotaPace } from "./useQuotaPaceDisplay";
 import {
   hasPendingTimestamp,
   parseTimestampMs,
@@ -125,6 +126,7 @@ function BreakdownItems({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const showQuotaPace = useShowQuotaPace();
   const [mountedAt] = useState(() => Date.now());
   const hasPending = items.some((item) =>
     hasPendingTimestamp(itemResetsAt(item)),
@@ -132,6 +134,7 @@ function BreakdownItems({
   const ownNow = useNow(liveNow === undefined && hasPending);
   const now = liveNow !== undefined ? Math.max(liveNow, mountedAt) : ownNow;
   const activePace = (item: QuotaBreakdownItem) => {
+    if (!showQuotaPace) return null;
     if (item.paceLine) {
       return quotaLinePace(item.paceLine, { now, queriedAt });
     }
