@@ -2821,6 +2821,10 @@
     "baseCost": "基本",
     "costMultiplier": "コスト倍率",
     "withMultiplier": "倍率込み",
+    "fastMode": "Fast モード",
+    "longContext": "ロングコンテキスト",
+    "longContextRate": "入力・キャッシュ ×2、出力 ×1.5",
+    "longContextHint": "このリクエストの入力（キャッシュを含む）が 272K トークンを超えたため、ロングコンテキスト料金で計算されています",
     "requestDetail": "リクエスト詳細",
     "requestNotFound": "リクエストが見つかりません",
     "requestLoadFailed": "リクエスト詳細を読み込めませんでした",
@@ -4704,7 +4708,7 @@
     "installDownloadGlobal": "国際サイト",
     "installWslDetectionHint": "WSL を選ぶと Linux のコマンドが表示されます。WSL で検出するには、設定でこのツールの WSL 設定ディレクトリを指定してください。",
     "installEnvironmentPending": "環境の検出前でも、Windows または WSL を選んでインストールコマンドを確認できます。",
-    "manualUpdateGuide": "更新ガイド",
+    "manualUpdateGuide": "手動で更新",
     "installManualUpdate": "このアプリを更新するには、元のインストーラーまたはパッケージマネージャーを使用してください。",
     "installPrereleaseUpdate": "元のプレリリースチャンネルから更新してください。チャンネルの切り替えを防ぐため、安定版のインストールコマンドは表示しません。",
     "installDownloadRequired": "このプラットフォーム向けのダウンロード方法は、公式ページで確認してください。",
@@ -5053,14 +5057,12 @@
       "ahead": "時間経過 {{elapsed}}%（ペースより {{diff}}% 超過）",
       "fast": "時間経過 {{elapsed}}%（ペースより {{diff}}% 超過・急消費）",
       "onPace": "時間経過 {{elapsed}}%（ペース通り）",
+      "notStarted": "期間はまだ始まっていません（未使用）",
       "badgeRoomy": "余裕",
       "badgeNormal": "適正",
       "badgeAhead": "速め",
       "badgeFast": "速すぎ",
-      "targetRoomy": "余裕 · {{target}}%",
-      "targetNormal": "適正 · {{target}}%",
-      "targetAhead": "速め · {{target}}%",
-      "targetFast": "速すぎ · {{target}}%"
+      "runsOutIn": "約{{time}}で枯渇"
     }
   },
   "appMatrix": {

@@ -2821,6 +2821,10 @@
     "baseCost": "Basis",
     "costMultiplier": "Kostenmultiplikator",
     "withMultiplier": "mit Multiplikator",
+    "fastMode": "Fast-Modus",
+    "longContext": "Langer Kontext",
+    "longContextRate": "Eingabe und Cache ×2, Ausgabe ×1,5",
+    "longContextHint": "Die Eingabe dieser Anfrage (inklusive Cache) lag über 272K Token und wurde zum Langkontext-Preis abgerechnet",
     "requestDetail": "Anfragedetails",
     "requestNotFound": "Anfrage nicht gefunden",
     "requestLoadFailed": "Anfragedetails konnten nicht geladen werden",
@@ -4704,7 +4708,7 @@
     "installDownloadGlobal": "Internationale Website",
     "installWslDetectionHint": "WSL zeigt Linux-Befehle an. Lege in den Einstellungen das WSL-Konfigurationsverzeichnis des Tools fest, damit CC Switch es dort erkennt.",
     "installEnvironmentPending": "Wähle Windows oder WSL, um die Installationsbefehle vor Abschluss der Erkennung zu sehen.",
-    "manualUpdateGuide": "Update-Anleitung",
+    "manualUpdateGuide": "Manuell aktualisieren",
     "installManualUpdate": "Verwende zur Aktualisierung dieser Installation das ursprüngliche Installationsprogramm oder die ursprüngliche Paketverwaltung.",
     "installPrereleaseUpdate": "Aktualisiere über den ursprünglichen Vorabversionskanal. Installationsbefehle für stabile Versionen werden hier ausgeblendet, damit der Kanal unverändert bleibt.",
     "installDownloadRequired": "Auf der offiziellen Seite findest du die Download-Optionen für diese Plattform.",
@@ -5053,14 +5057,12 @@
       "ahead": "{{elapsed}}% der Zeit vergangen ({{diff}}% über Tempo)",
       "fast": "{{elapsed}}% der Zeit vergangen ({{diff}}% über Tempo, sehr schnell)",
       "onPace": "{{elapsed}}% der Zeit vergangen (im Tempo)",
+      "notStarted": "Zeitraum noch nicht begonnen, nichts verbraucht",
       "badgeRoomy": "Locker",
       "badgeNormal": "OK",
       "badgeAhead": "Schnell",
       "badgeFast": "Rapide",
-      "targetRoomy": "Locker · {{target}}%",
-      "targetNormal": "OK · {{target}}%",
-      "targetAhead": "Schnell · {{target}}%",
-      "targetFast": "Rapide · {{target}}%"
+      "runsOutIn": "Leer in ~{{time}}"
     }
   },
   "appMatrix": {

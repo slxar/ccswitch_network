@@ -189,7 +189,7 @@ function BreakdownItems({
             </span>
             {hasPace && (
               <span className="flex justify-end">
-                <QuotaPaceBadge pace={pace} showTarget />
+                <QuotaPaceBadge pace={pace} showRunOut now={now} />
               </span>
             )}
           </li>

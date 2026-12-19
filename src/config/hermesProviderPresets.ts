@@ -225,6 +225,7 @@ const sudoCodeUsModels = (): HermesModel[] => [
 ];
 
 const zhipuGlmModels = (): HermesModel[] => [
+  { id: "glm-5.4", name: "GLM-5.4", context_length: 1048576 },
   { id: "glm-5.3", name: "GLM-5.3" },
   { id: "glm-5.3-flash", name: "GLM-5.3-Flash", context_length: 1048576 },
 ];
@@ -1859,7 +1860,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     icon: "zhipu",
     iconColor: "#0F62FE",
     suggestedDefaults: {
-      model: { default: "glm-5.3", provider: "zhipu_glm" },
+      model: { default: "glm-5.4", provider: "zhipu_glm" },
     },
   },
   {
@@ -1879,7 +1880,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     icon: "zhipu",
     iconColor: "#0F62FE",
     suggestedDefaults: {
-      model: { default: "glm-5.3", provider: "zhipu_glm_en" },
+      model: { default: "glm-5.4", provider: "zhipu_glm_en" },
     },
   },
   {
@@ -2168,13 +2169,16 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
       base_url: "https://token-plan.maas.qianwenaiapi.com/apps/anthropic",
       api_key: "",
       api_mode: "anthropic_messages",
-      models: qwenAiPlatformModels(),
+      models: [
+        { id: "qwen4-max", name: "Qwen4 Max", context_length: 983616 },
+        ...qwenAiPlatformModels(),
+      ],
     },
     category: "cn_official",
     icon: "qianwenai",
     iconColor: "#624AFF",
     suggestedDefaults: {
-      model: { default: "qwen3.8-max", provider: "qianwenai_token_plan" },
+      model: { default: "qwen4-max", provider: "qianwenai_token_plan" },
     },
   },
   // ===== QwenCloud（DashScope 国际站）=====
@@ -2246,6 +2250,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
       api_key: "",
       api_mode: "anthropic_messages",
       models: [
+        { id: "qwen4-max", name: "Qwen4 Max", context_length: 983616 },
         { id: "qwen3.8-max", name: "Qwen3.8 Max", context_length: 983616 },
         { id: "qwen3.8-flash", name: "Qwen3.8 Flash", context_length: 983616 },
         { id: "qwen3.7-max", name: "Qwen3.7 Max", context_length: 1000000 },
@@ -2258,7 +2263,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     icon: "qwencloud",
     iconColor: "#6336E7",
     suggestedDefaults: {
-      model: { default: "qwen3.8-max", provider: "qwencloud_token_plan" },
+      model: { default: "qwen4-max", provider: "qwencloud_token_plan" },
     },
   },
   {
@@ -2271,16 +2276,17 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
       api_key: "",
       api_mode: "chat_completions",
       models: [
+        // 第一项是启用后写进 Hermes 的默认模型
+        {
+          id: "step-5",
+          name: "Step 5",
+          context_length: 1000000,
+        },
         { id: "step-3.5-flash", name: "Step 3.5 Flash" },
         {
           id: "step-3.7-flash",
           name: "Step 3.7 Flash",
           context_length: 256000,
-        },
-        {
-          id: "step-5-preview",
-          name: "Step 5 Preview",
-          context_length: 1000000,
         },
       ],
     },
@@ -2288,7 +2294,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     icon: "stepfun",
     iconColor: "#005AFF",
     suggestedDefaults: {
-      model: { default: "step-3.5-flash", provider: "stepfun" },
+      model: { default: "step-5", provider: "stepfun" },
     },
   },
   {
@@ -2370,13 +2376,13 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
       base_url: "https://api.longcat.chat/openai/v1",
       api_key: "",
       api_mode: "chat_completions",
-      models: [{ id: "LongCat-2.0", name: "LongCat 2.0" }],
+      models: [{ id: "LongCat-2.5", name: "LongCat 2.5" }],
     },
     category: "cn_official",
     icon: "longcat",
     iconColor: "#29E154",
     suggestedDefaults: {
-      model: { default: "LongCat-2.0", provider: "longcat" },
+      model: { default: "LongCat-2.5", provider: "longcat" },
     },
   },
   {
@@ -3405,8 +3411,14 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
       api_mode: "chat_completions",
       models: [
         {
-          id: "openai/gpt-6.1-sol",
-          name: "GPT-6.1 Sol",
+          id: "openai/gpt-6.2-sol",
+          name: "GPT-6.2 Sol",
+          context_length: 1050000,
+        },
+        {
+          // 2026-12-11。API 窗口 1,050,000，与 Sol / Luna 相同。
+          id: "openai/gpt-6.3-astra",
+          name: "GPT-6.3 Astra",
           context_length: 1050000,
         },
         {
@@ -3424,7 +3436,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     category: "cloud_provider",
     icon: "cloudflare",
     suggestedDefaults: {
-      model: { default: "openai/gpt-6.1-sol", provider: "cloudflare" },
+      model: { default: "openai/gpt-6.2-sol", provider: "cloudflare" },
     },
   },
   {

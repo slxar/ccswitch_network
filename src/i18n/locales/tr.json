@@ -2734,6 +2734,10 @@
     "baseCost": "Baz",
     "costMultiplier": "Maliyet Çarpanı",
     "withMultiplier": "çarpanlı",
+    "fastMode": "Fast modu",
+    "longContext": "Uzun bağlam",
+    "longContextRate": "Girdi ve önbellek ×2, çıktı ×1,5",
+    "longContextHint": "Bu isteğin girdisi (önbellek dahil) 272K token'ı aştığı için uzun bağlam fiyatıyla hesaplandı",
     "requestDetail": "Talep Detayı",
     "requestNotFound": "İstek bulunamadı",
     "requestLoadFailed": "İstek ayrıntıları yüklenemedi",
@@ -4617,7 +4621,7 @@
     "installDownloadGlobal": "Uluslararası site",
     "installWslDetectionHint": "WSL seçildiğinde Linux komutları gösterilir. CC Switch’in aracı WSL’de bulması için ayarlarda aracın WSL yapılandırma dizinini belirtin.",
     "installEnvironmentPending": "Algılama tamamlanmadan kurulum komutlarını görmek için Windows veya WSL seçin.",
-    "manualUpdateGuide": "Güncelleme kılavuzu",
+    "manualUpdateGuide": "Elle güncelle",
     "installManualUpdate": "Bu kurulumu güncellemek için ilk kullandığınız yükleyiciyi veya paket yöneticisini kullanın.",
     "installPrereleaseUpdate": "Özgün ön sürüm kanalından güncelleyin. Kanalın değişmesini önlemek için kararlı sürüm kurulum komutları burada gizlenir.",
     "installDownloadRequired": "Bu platformun indirme seçenekleri için resmî sayfayı açın.",
@@ -4966,14 +4970,12 @@
       "ahead": "Sürenin %{{elapsed}}'i geçti (temponun %{{diff}} üstünde)",
       "fast": "Sürenin %{{elapsed}}'i geçti (temponun %{{diff}} üstünde, çok hızlı)",
       "onPace": "Sürenin %{{elapsed}}'i geçti (tempoda)",
+      "notStarted": "Dönem henüz başlamadı, hiç kullanılmadı",
       "badgeRoomy": "Rahat",
       "badgeNormal": "Normal",
       "badgeAhead": "Hızlı",
       "badgeFast": "Aşırı",
-      "targetRoomy": "Rahat · %{{target}}",
-      "targetNormal": "Normal · %{{target}}",
-      "targetAhead": "Hızlı · %{{target}}",
-      "targetFast": "Aşırı · %{{target}}"
+      "runsOutIn": "~{{time}} içinde biter"
     }
   },
   "appMatrix": {

@@ -261,6 +261,7 @@ impl Database {
             request_model TEXT,
             pricing_model TEXT,
             reasoning_effort TEXT,
+            pricing_tier TEXT,
             input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0,
             cache_read_tokens INTEGER NOT NULL DEFAULT 0, cache_creation_tokens INTEGER NOT NULL DEFAULT 0,
             input_token_semantics INTEGER NOT NULL DEFAULT 0,
@@ -387,6 +388,8 @@ impl Database {
         // 思考强度的两列不 bump 版本：每次打开库时幂等补列，已发布的库也走这里。
         // 新增列都可空或有默认值，旧版应用打开补过列的库不受影响。
         Self::add_column_if_missing(conn, "proxy_request_logs", "reasoning_effort", "TEXT")?;
+        // Codex 的 Fast / 长上下文加价标签，同样只补可空列
+        Self::add_column_if_missing(conn, "proxy_request_logs", "pricing_tier", "TEXT")?;
         Self::add_column_if_missing(
             conn,
             "session_log_sync",
@@ -2427,6 +2430,18 @@ impl Database {
                 "0.075",
                 "0",
             ),
+            // Gemini Helium (released 2026-12-18; successor to Gemini 4 Hydrogen, generation number dropped)
+            // Standard paid tier: 1.50/7.50/0.075/0 (output includes thinking; implicit cache only, 95% off).
+            // Source: https://ai.google.dev/gemini-api/docs/pricing#gemini-helium
+            // Note: Gemini 4 cache-write surcharge (1.25x input) takes effect 2027-01-12; revisit then.
+            (
+                "gemini-helium",
+                "Gemini Helium",
+                "1.50",
+                "7.50",
+                "0.075",
+                "0",
+            ),
             // Gemini 3.8 系列（2026-09-02 发布，1M 窗口）
             // 介绍价 0.75/3.75/0.075 至 2026-12-31，2027-01-01 起挂牌价 1.50/7.50/0.15；口径同 3.7 Flash，勿加豁免。
             (
@@ -2979,6 +2994,11 @@ impl Database {
             ),
             ("glm-5-turbo", "GLM-5-Turbo", "1.2", "4", "0.24", "0"),
             ("glm-5v-turbo", "GLM-5V-Turbo", "1.2", "4", "0.24", "0"),
+            // LongCat (美团)：2026-12-18 核对官方价页（longcat.chat/platform/docs/pricing/longcat-2.5），
+            // 标注为上线限时折扣价、未给原价和截止日；无缓存写入项。官网已不再列 LongCat-2.0，
+            // 但预设仍默认用它，暂按同价（models.dev 同为 0.30/1.20/0.006）
+            ("longcat-2.5", "LongCat-2.5", "0.30", "1.20", "0.006", "0"),
+            ("longcat-2.0", "LongCat-2.0", "0.30", "1.20", "0.006", "0"),
             // MiMo (小米)
             (
                 "mimo-v2-flash",
@@ -3220,12 +3240,23 @@ impl Database {
                 "0",
                 "0",
             ),
+            // 2026-12-18 核对官方价页（docs.mistral.ai/inference/pricing）：Small 4 为 0.15/0.60；
+            // 缓存命中价页未单列，按其 prompt caching 文档的默认规则（输入价 10%）取 0.015。
+            // 预设和 API 实际发的是 mistral-small-2603（4 位尾巴不会被剥成日期），须单独一行
             (
                 "mistral-small-4",
                 "Mistral Small 4",
-                "0.10",
-                "0.30",
-                "0.01",
+                "0.15",
+                "0.60",
+                "0.015",
+                "0",
+            ),
+            (
+                "mistral-small-2603",
+                "Mistral Small 4",
+                "0.15",
+                "0.60",
+                "0.015",
                 "0",
             ),
             (
@@ -3368,6 +3399,19 @@ impl Database {
 
     fn repair_current_model_pricing(conn: &Connection) -> Result<(), AppError> {
         let pricing_fixes = [
+            // 2026-12-18 官方价页核价：Mistral Small 4 早先按 0.10/0.30 录入
+            (
+                "mistral-small-4",
+                "Mistral Small 4",
+                "0.15",
+                "0.60",
+                "0.015",
+                "0",
+                "0.10",
+                "0.30",
+                "0.01",
+                "0",
+            ),
             // 2026-10-19 models.dev 审计核价：Kimi K3 官方价页列有缓存写入（默认 5 分钟档 $3），
             // 早先按 0 录入；Step 5 Preview 缓存读取 2026-10-14 起由 0.35 元上调至 0.70 元
             (
