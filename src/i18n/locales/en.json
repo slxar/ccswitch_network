@@ -1,4 +1,27 @@
 {
+  "nativeCodex": {
+    "unverified": "Could not confirm the selected Codex login on disk. Sign in again in Authorization Center and reselect the account before sending a request.",
+    "title": "Isolated Codex CLI",
+    "hint": "Sign in once per account. This terminal connects directly to ChatGPT with separate settings and history. Routing and desktop sign-in stay unchanged. Quitting CC Switch stops these sessions. The profile stays on disk.",
+    "verify": "Verify",
+    "open": "Open terminal",
+    "stop": "Stop",
+    "stopWarning": "Stop this account’s server? Active tasks will be interrupted. Login and history will remain on this Mac or PC.",
+    "stopped": "Server stopped.",
+    "signIn": "Sign in",
+    "wait": "Finish signing in with the selected account in your browser.",
+    "login": "Sign in with this exact account and workspace. If another login is running, stop the profile first.",
+    "verified": "Verified",
+    "used": "{{percent}}% used",
+    "models": "Available models",
+    "busy": "Profile busy. Finish signing in or stop the server first.",
+    "cli": "Install or update Codex CLI to use local app servers.",
+    "terminal": "Could not open the terminal. Check your terminal settings.",
+    "failed": "Could not verify this profile. Check connectivity and sign in again.",
+    "restart": "Restart ChatGPT",
+    "restartWarning": "Save your work. CC Switch will quit and reopen the ChatGPT or Codex desktop app to reload the selected login. Reload editor windows separately.",
+    "desktopError": "Could not restart the desktop app. Quit it fully and reopen it."
+  },
   "app": {
     "title": "CC Switch",
     "description": "All-in-One Assistant for Claude Code, Codex & Gemini CLI"

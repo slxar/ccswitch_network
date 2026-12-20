@@ -34,6 +34,7 @@ import { routeSwitchNotification } from "@/utils/routeSwitchNotification";
 import { extractErrorMessage } from "@/utils/errorUtils";
 import { openclawKeys } from "@/hooks/useOpenClaw";
 import { qoderApi } from "@/lib/api/qoder";
+import { resolveManagedAccountId } from "@/lib/authBinding";
 import { supportsOfficialProxyTakeover } from "@/utils/providerCapabilities";
 import { getRoutingReason } from "@/utils/routingReason";
 import { logFrontendInfo } from "@/lib/frontendLogger";
@@ -262,6 +263,26 @@ export function useProviderActions(
         const result = await switchProviderMutation.mutateAsync(provider.id);
         await syncClaudePlugin(provider);
 
+        if (activeApp === "codex" && officialSupportsTakeover) {
+          if (result?.warnings?.includes("codex_login_unverified")) {
+            toast.error(t("nativeCodex.unverified"), { closeButton: true });
+            return;
+          }
+          const accountId = resolveManagedAccountId(
+            provider.meta,
+            "codex_oauth",
+          )?.trim();
+          if (accountId) {
+            for (const queryKey of [
+              ["codex_oauth", "quota", accountId],
+              ["codex_oauth", "subscription-expiry", accountId],
+              ["provider-diagnostics", "codex-models", accountId],
+            ]) {
+              void queryClient.invalidateQueries({ queryKey });
+            }
+          }
+        }
+
         // Surface switch warnings by code — a generic "backfill failed"
         // message for an auth-cleanup warning would point the user at the
         // wrong problem entirely.
@@ -360,7 +381,14 @@ export function useProviderActions(
         // 错误提示由 mutation 处理
       }
     },
-    [switchProviderMutation, syncClaudePlugin, activeApp, isProxyTakeover, t],
+    [
+      switchProviderMutation,
+      syncClaudePlugin,
+      activeApp,
+      isProxyTakeover,
+      queryClient,
+      t,
+    ],
   );
 
   // 删除供应商

@@ -1375,6 +1375,23 @@ impl CodexOAuthManager {
         self.resolve_default_account_id().await
     }
 
+    #[cfg(unix)]
+    pub(crate) async fn profile_identity(
+        &self,
+        id: &str,
+    ) -> Option<crate::commands::codex_profile::Identity> {
+        let accounts = self.accounts.read().await;
+        let account = accounts.get(id)?;
+        let user = crate::codex_config::extract_codex_id_token_user_identity(
+            account.id_token.as_deref()?,
+        )?;
+        Some(crate::commands::codex_profile::Identity {
+            user,
+            workspace: account.chatgpt_account_id.clone()?,
+            email: account.email.clone()?,
+        })
+    }
+
     /// 将本地账号 ID 解析为上游 ChatGPT workspace ID。
     pub async fn chatgpt_account_id_for_account(
         &self,

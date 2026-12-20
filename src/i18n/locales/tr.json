@@ -1,4 +1,27 @@
 {
+  "nativeCodex": {
+    "unverified": "Codex oturumu doğrulanamadı. Göndermeden önce yetkilendirme merkezinde yeniden giriş yapıp hesabı tekrar seçin.",
+    "title": "Yalıtılmış Codex CLI",
+    "hint": "Her hesap için bir kez oturum açın. Terminal ayrı ayarlar ve geçmişle doğrudan ChatGPT’ye bağlanır. Yönlendirme ve masaüstü oturumu değişmez. CC Switch kapatılınca oturumlar durur, profil korunur.",
+    "verify": "Doğrula",
+    "open": "Terminali aç",
+    "stop": "Durdur",
+    "stopWarning": "Sunucu durdurulsun mu? İşlemler kesilir. Oturum bilgileri ve geçmiş korunur.",
+    "stopped": "Sunucu durdu.",
+    "signIn": "Giriş yap",
+    "wait": "Tarayıcıda seçili hesapla oturum açın.",
+    "login": "Bu hesap ve çalışma alanıyla giriş yapın. Gerekirse önce sunucuyu durdurun.",
+    "verified": "Doğrulandı",
+    "used": "%{{percent}} kullanıldı",
+    "models": "Kullanılabilir modeller",
+    "busy": "Girişi tamamlayın veya sunucuyu durdurun.",
+    "cli": "Codex CLI yükleyin veya güncelleyin.",
+    "terminal": "Terminal ayarlarını denetleyin.",
+    "failed": "Doğrulanamadı. Bağlantıyı denetleyip tekrar giriş yapın.",
+    "restart": "ChatGPT’yi yeniden başlat",
+    "restartWarning": "Çalışmanızı kaydedin. ChatGPT veya Codex seçilen hesapla yeniden başlatılır. Düzenleyici pencerelerini ayrıca yenileyin.",
+    "desktopError": "Masaüstü uygulamasını tamamen kapatıp tekrar açın."
+  },
   "app": {
     "title": "CC Switch",
     "description": "Claude Code, Codex ve Gemini CLI için Hepsi Bir Arada Asistan"

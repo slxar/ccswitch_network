@@ -1,3 +1,7 @@
+import {
+  nativeProfilesAvailable,
+  NativeCodexProfile,
+} from "@/components/settings/auth/NativeCodexProfile";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { GripVertical, ChevronDown, ChevronUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -233,6 +237,7 @@ export function ProviderCard({
   dragHandleProps,
 }: ProviderCardProps) {
   const { t } = useTranslation();
+  const [nativeProfile, setNativeProfile] = useState(false);
   const [diagnosticView, setDiagnosticView] =
     useState<ProviderDiagnosticView | null>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
@@ -784,6 +789,13 @@ export function ProviderCard({
                 ? () => onTest(provider)
                 : undefined
             }
+            onNativeCodex={
+              nativeProfilesAvailable &&
+              isBoundCodexOfficial &&
+              managedCodexAccountId
+                ? () => setNativeProfile(true)
+                : undefined
+            }
             onDiagnostics={
               (!isOfficial &&
                 provider.category !== "omo" &&
@@ -826,6 +838,15 @@ export function ProviderCard({
         </div>
       </div>
 
+      {nativeProfile && managedCodexAccountId && (
+        <NativeCodexProfile
+          key={managedCodexAccountId}
+          accountId={managedCodexAccountId}
+          login={provider.name}
+          onClose={() => setNativeProfile(false)}
+          restoreFocus={() => moreButtonRef.current?.focus()}
+        />
+      )}
       {diagnosticView && (
         <ProviderDiagnostics
           appId={appId}

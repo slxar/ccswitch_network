@@ -836,11 +836,15 @@ pub(crate) async fn remove_account_and_cards<R: tauri::Runtime>(
             .remove_account(account_id)
             .await
             .map_err(|e| e.to_string())?,
-        AppType::Codex => state
-            .codex_oauth_manager
-            .remove_account(account_id)
-            .await
-            .map_err(|e| e.to_string())?,
+        AppType::Codex => {
+            state
+                .codex_oauth_manager
+                .remove_account(account_id)
+                .await
+                .map_err(|e| e.to_string())?;
+            #[cfg(unix)]
+            super::codex_profile::stop(account_id);
+        }
         AppType::GrokBuild => handle
             .state::<XaiOAuthState>()
             .0
@@ -1040,6 +1044,8 @@ pub(crate) async fn logout_codex_oauth_with_switch_lock(
         .clear_auth()
         .await
         .map_err(|error| error.to_string())?;
+    #[cfg(unix)]
+    super::codex_profile::stop_all();
     app_state
         .db
         .unbind_codex_managed_accounts(&removed)

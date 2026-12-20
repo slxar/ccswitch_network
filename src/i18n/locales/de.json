@@ -1,4 +1,27 @@
 {
+  "nativeCodex": {
+    "unverified": "Codex-Anmeldung nicht bestätigt. Vor dem Senden im Autorisierungszentrum erneut anmelden und Konto auswählen.",
+    "title": "Isolierte Codex CLI",
+    "hint": "Einmal pro Konto anmelden. Das Terminal nutzt ChatGPT direkt mit eigenen Einstellungen und eigenem Verlauf. Routing und Desktop bleiben unverändert. Beim Beenden von CC Switch enden die Sitzungen. Das Profil bleibt gespeichert.",
+    "verify": "Prüfen",
+    "open": "Terminal öffnen",
+    "stop": "Stoppen",
+    "stopWarning": "Server stoppen? Laufende Aufgaben werden unterbrochen. Anmeldung und Verlauf bleiben erhalten.",
+    "stopped": "Server gestoppt.",
+    "signIn": "Anmelden",
+    "wait": "Im Browser mit dem gewählten Konto anmelden.",
+    "login": "Mit diesem Konto und Arbeitsbereich anmelden. Bei Bedarf zuerst den Server stoppen.",
+    "verified": "Bestätigt",
+    "used": "{{percent}} % verbraucht",
+    "models": "Verfügbare Modelle",
+    "busy": "Anmeldung abschließen oder Server stoppen.",
+    "cli": "Codex CLI installieren oder aktualisieren.",
+    "terminal": "Terminaleinstellungen prüfen.",
+    "failed": "Prüfung fehlgeschlagen. Verbindung prüfen und erneut anmelden.",
+    "restart": "ChatGPT neu starten",
+    "restartWarning": "Arbeit speichern. ChatGPT oder Codex wird mit dem gewählten Konto neu gestartet. Editorfenster separat neu laden.",
+    "desktopError": "Desktop-App vollständig beenden und erneut öffnen."
+  },
   "app": {
     "title": "CC Switch",
     "description": "Der All-in-One-Assistent für Claude Code, Codex & Gemini CLI"

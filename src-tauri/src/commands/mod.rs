@@ -4,6 +4,8 @@ mod balance;
 mod claude_account;
 mod codebuddy_account;
 mod codex_oauth;
+#[cfg(unix)]
+pub(crate) mod codex_profile;
 mod coding_plan;
 mod config;
 mod copilot;

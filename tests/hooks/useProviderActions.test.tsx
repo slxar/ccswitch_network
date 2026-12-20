@@ -234,6 +234,8 @@ describe("useProviderActions", () => {
       });
       expect(toastSuccessMock).toHaveBeenCalledWith("已添加到配置", {
         closeButton: true,
+        duration: 12000,
+        action: { label: "Close all instances", onClick: expect.any(Function) },
       });
     },
   );
@@ -253,6 +255,8 @@ describe("useProviderActions", () => {
       });
       expect(toastSuccessMock).toHaveBeenCalledWith("切换成功！", {
         closeButton: true,
+        duration: 12000,
+        action: { label: "Close all instances", onClick: expect.any(Function) },
       });
     },
   );
@@ -1122,5 +1126,44 @@ describe("useProviderActions", () => {
       fallbacks: ["other/fallback"],
       customPolicy: "preserve-me",
     });
+  });
+});
+
+it("does not report a successful route when the managed login cannot be verified", async () => {
+  const { wrapper, queryClient } = createWrapper();
+  const provider = createProvider({
+    settingsConfig: { auth: {}, config: "" },
+    meta: {
+      authBinding: {
+        source: "managed_account",
+        authProvider: "codex_oauth",
+        accountId: "selected",
+      },
+    },
+  });
+  const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+  const { result } = renderHook(() => useProviderActions("codex", true), {
+    wrapper,
+  });
+  switchProviderMutateAsync.mockResolvedValueOnce({
+    warnings: ["codex_login_unverified"],
+  });
+  await act(async () => {
+    await result.current.switchProvider(provider);
+  });
+  expect(toastErrorMock).toHaveBeenCalledWith(
+    "nativeCodex.unverified",
+    expect.anything(),
+  );
+  expect(toastSuccessMock).not.toHaveBeenCalled();
+  switchProviderMutateAsync.mockResolvedValueOnce({ warnings: [] });
+  await act(async () => {
+    await result.current.switchProvider(provider);
+  });
+  expect(invalidate).toHaveBeenCalledWith({
+    queryKey: ["codex_oauth", "quota", "selected"],
+  });
+  expect(invalidate).toHaveBeenCalledWith({
+    queryKey: ["provider-diagnostics", "codex-models", "selected"],
   });
 });

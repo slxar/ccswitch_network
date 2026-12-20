@@ -1,4 +1,27 @@
 {
+  "nativeCodex": {
+    "unverified": "Codex 로그인을 확인할 수 없습니다. 인증 센터에서 다시 로그인하고 계정을 다시 선택한 후 전송하세요.",
+    "title": "독립 Codex CLI",
+    "hint": "계정마다 처음 한 번 로그인하세요. 별도 설정과 기록을 사용해 ChatGPT에 직접 연결합니다. 라우팅과 데스크톱 로그인은 유지됩니다. CC Switch를 종료하면 세션이 중지되며 데이터는 남습니다.",
+    "verify": "확인",
+    "open": "터미널 열기",
+    "stop": "중지",
+    "stopWarning": "이 서버를 중지할까요? 진행 중인 작업이 중단됩니다. 로그인과 기록은 유지됩니다.",
+    "stopped": "서버가 중지되었습니다.",
+    "signIn": "로그인",
+    "wait": "브라우저에서 선택한 계정으로 로그인하세요.",
+    "login": "같은 계정과 워크스페이스로 로그인하세요. 필요하면 먼저 서버를 중지하세요.",
+    "verified": "확인됨",
+    "used": "{{percent}}% 사용",
+    "models": "사용 가능한 모델",
+    "busy": "로그인을 완료하거나 서버를 중지하세요.",
+    "cli": "Codex CLI를 설치하거나 업데이트하세요.",
+    "terminal": "터미널 설정을 확인하세요.",
+    "failed": "확인할 수 없습니다. 연결을 확인하고 다시 로그인하세요.",
+    "restart": "ChatGPT 다시 시작",
+    "restartWarning": "작업을 저장하세요. 선택한 계정을 적용하기 위해 ChatGPT 또는 Codex를 다시 시작합니다. 편집기 창은 별도로 새로 고치세요.",
+    "desktopError": "데스크톱 앱을 완전히 종료한 후 다시 여세요."
+  },
   "app": {
     "title": "CC Switch",
     "description": "Claude Code / Codex / Gemini CLI용 종합 지원 도구"

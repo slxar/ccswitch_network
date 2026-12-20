@@ -1,3 +1,7 @@
+import {
+  nativeProfilesAvailable,
+  NativeCodexProfile,
+} from "@/components/settings/auth/NativeCodexProfile";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "@/lib/toast";
@@ -744,6 +748,7 @@ function AccountRow({
   onRemove,
 }: AccountRowProps) {
   const { t } = useTranslation();
+  const [nativeProfile, setNativeProfile] = useState(false);
   const [diagnosticView, setDiagnosticView] =
     useState<AccountDiagnosticView | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -846,6 +851,12 @@ function AccountRow({
           align="end"
           className="min-w-[148px] rounded-panel bg-surface p-1 shadow-v7-md"
         >
+          {nativeProfilesAvailable &&
+            diagnosticAccount?.target === "codex_oauth" && (
+              <DropdownMenuItem onSelect={() => setNativeProfile(true)}>
+                {t("nativeCodex.title")}
+              </DropdownMenuItem>
+            )}
           {diagnosticAccount && (
             <AccountDiagnosticsItems onSelect={setDiagnosticView} />
           )}
@@ -897,6 +908,15 @@ function AccountRow({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {nativeProfile && diagnosticAccount?.target === "codex_oauth" && (
+        <NativeCodexProfile
+          key={account.id}
+          accountId={account.id}
+          login={account.login}
+          onClose={() => setNativeProfile(false)}
+          restoreFocus={() => menuButton.current?.focus()}
+        />
+      )}
       {diagnosticView && diagnosticAccount && (
         <AccountDiagnostics
           account={diagnosticAccount}

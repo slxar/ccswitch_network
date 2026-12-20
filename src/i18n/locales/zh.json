@@ -1,4 +1,27 @@
 {
+  "nativeCodex": {
+    "unverified": "无法确认本机的 Codex 登录。请在授权中心重新登录并重新选择账号后再发送请求。",
+    "title": "独立 Codex CLI",
+    "hint": "每个账号首次使用时需登录一次。此终端直连 ChatGPT，设置与历史记录相互独立，不影响路由或桌面端登录。退出 CC Switch 会停止这些会话，数据仍保留在本机。",
+    "verify": "验证",
+    "open": "打开终端",
+    "stop": "停止",
+    "stopWarning": "停止此账号的服务器？正在执行的任务将中断，登录与历史记录仍会保留。",
+    "stopped": "服务器已停止。",
+    "signIn": "登录",
+    "wait": "请在浏览器中使用所选账号完成登录。",
+    "login": "请使用此账号和工作区登录。如需更换登录，请先停止此账号的服务器。",
+    "verified": "已验证",
+    "used": "已用 {{percent}}%",
+    "models": "可用模型",
+    "busy": "账号使用中。请先完成登录或停止服务器。",
+    "cli": "请安装或更新 Codex CLI 以使用本地应用服务器。",
+    "terminal": "无法打开终端，请检查终端设置。",
+    "failed": "无法验证此账号。请检查网络连接并重新登录。",
+    "restart": "重启 ChatGPT",
+    "restartWarning": "请先保存工作。CC Switch 会退出并重新打开 ChatGPT 或 Codex 桌面端以加载所选账号。编辑器窗口需另行重新加载。",
+    "desktopError": "无法重启桌面端，请完全退出后再打开。"
+  },
   "app": {
     "title": "CC Switch",
     "description": "Claude Code / Codex / Gemini CLI 全方位辅助工具"

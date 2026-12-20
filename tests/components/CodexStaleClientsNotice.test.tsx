@@ -200,3 +200,27 @@ describe("CodexStaleClientsNotice", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+it("only relaunches the macOS desktop client after confirmation", async () => {
+  const platform = vi
+    .spyOn(window.navigator, "platform", "get")
+    .mockReturnValue("MacIntel");
+  let restarts = 0;
+  try {
+    server.use(
+      http.post(TAURI_ENDPOINT + "/restart_codex_desktop", () => {
+        restarts++;
+        return HttpResponse.json(null);
+      }),
+    );
+    renderNotice({ daemon: false, others: true, auth: true });
+    fireEvent.click(
+      screen.getByRole("button", { name: "nativeCodex.restart" }),
+    );
+    expect(restarts).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "common.confirm" }));
+    await waitFor(() => expect(restarts).toBe(1));
+  } finally {
+    platform.mockRestore();
+  }
+});

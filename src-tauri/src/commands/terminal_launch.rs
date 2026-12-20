@@ -570,6 +570,32 @@ fn codex_terminal_launch(
     })
 }
 
+#[cfg(unix)]
+pub(super) fn open_codex_profile(cli: &Path, home: &Path, socket: &Path) -> Result<(), String> {
+    let mut launch = codex_launch(
+        "Codex",
+        vec![],
+        vec![
+            (
+                "CODEX_HOME",
+                Some(home.to_str().ok_or("profile")?.to_owned()),
+            ),
+            ("OPENAI_API_KEY", None),
+            ("CODEX_API_KEY", None),
+            ("OPENAI_BASE_URL", None),
+        ],
+        vec![],
+    )?;
+    launch.title = "Codex · isolated account";
+    launch.program = "/usr/bin/env";
+    launch.args = vec![
+        cli.to_str().ok_or("cli")?.to_owned(),
+        "--remote".into(),
+        format!("unix://{}", socket.display()),
+    ];
+    launch_provider_terminal(&launch, None).map_err(|_| "terminal".to_owned())
+}
+
 fn codex_launch(
     name: &str,
     overrides: Vec<String>,

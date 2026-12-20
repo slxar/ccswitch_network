@@ -12,7 +12,7 @@
 //! 一个进程读到的，是它启动之前开始的最后一代。
 //!
 //! 进程只看不动：用户在界面上确认之后，才调 Codex 自己的 `codex app-server daemon restart`。
-//! 桌面版和编辑器插件不替用户重启，只提示彻底退出再开。进程表只在 macOS、Linux 上读（`ps`）。
+//! 进程表只在 macOS、Linux 上读（`ps`）。
 //! Windows 上没有进程表：守护进程按它自己的 `daemon.pid` 打开进程、比对创建时间来判断；其余
 //! app-server 看不到，改成「变了就提醒」——目录或文件登录和用户上次确认时（[`ACK_FILENAME`]）
 //! 不同就提示可能还在用旧的，用户关掉提示时记下现在这份。`ps` 读不出来时也这样退回。
@@ -578,6 +578,13 @@ fn app_server_role(command: &str) -> Option<Role> {
         return None;
     }
     let rest: Vec<&str> = words.collect();
+    if rest.windows(2).any(|args| {
+        args[0] == "--listen"
+            && args[1].starts_with("unix:///tmp/ccs-")
+            && args[1].ends_with("/server.sock")
+    }) {
+        return None;
+    }
     if matches!(rest.first(), Some(&"daemon") | Some(&"proxy")) {
         return None;
     }
@@ -817,6 +824,7 @@ mod tests {
             "62347       04:57 /Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex -c features.code_mode_host=true app-server --analytics-default-enabled -c plugins.codex-app-tools@openai-bundled.mcp_servers.codex_app.enabled=true".to_string(),
             "83919    02:11:54 /Users/me/.codex/plugins/.plugin-appserver/codex-cli/CodexCLI.app/Contents/MacOS/codex app-server --analytics-default-enabled".to_string(),
             "81234       01:00 /Users/me/Library/Application Support/Code/User/globalStorage/openai.chatgpt/bin/codex app-server".to_string(),
+            "89999       00:05 /opt/bin/codex app-server --listen unix:///tmp/ccs-example/server.sock".to_string(),
             "90000       00:05 /opt/homebrew/bin/codex app-server proxy".to_string(),
             "91000       00:05 /opt/homebrew/bin/codex --no-daemon".to_string(),
             "92000       00:05 /usr/bin/vim /Users/me/.codex/config.toml".to_string(),

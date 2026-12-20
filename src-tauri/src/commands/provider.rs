@@ -258,6 +258,25 @@ fn switch_provider_internal(
         .flatten();
     let mut result = ProviderService::switch(state, app_type.clone(), id)?;
     if matches!(app_type, AppType::Codex) {
+        let account = state
+            .db
+            .get_provider_by_id(id, &app_type)
+            .ok()
+            .flatten()
+            .filter(crate::services::provider::codex_direct::is_official)
+            .as_ref()
+            .and_then(ProviderService::managed_codex_oauth_account_id);
+        if let Some(account) = account {
+            let verified = std::fs::read(crate::codex_config::get_codex_auth_path())
+                .ok()
+                .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+                .is_some_and(|auth| {
+                    crate::codex_config::codex_live_auth_is_managed_chatgpt_login(&auth, &account)
+                });
+            if !verified {
+                result.warnings.push("codex_login_unverified".into());
+            }
+        }
         result.codex_history_split = crate::codex_history_migration::codex_history_split_hint(
             codex_bucket_before.as_deref(),
         );

@@ -74,6 +74,7 @@ interface ProviderCardActionsProps {
   onDuplicate?: () => void;
   onTest?: () => void;
   isTesting?: boolean;
+  onNativeCodex?: () => void;
   onDiagnostics?: () => void;
   onUsageDetails?: () => void;
   onConfigureUsage?: () => void;
@@ -99,6 +100,7 @@ export function ProviderCardActions({
   onDuplicate,
   onTest,
   isTesting,
+  onNativeCodex,
   onDiagnostics,
   onUsageDetails,
   onConfigureUsage,
@@ -228,6 +230,11 @@ export function ProviderCardActions({
             <DropdownMenuItem disabled={isTesting} onSelect={onTest}>
               {isTesting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {t("provider.connectivityCheck")}
+            </DropdownMenuItem>
+          )}
+          {onNativeCodex && (
+            <DropdownMenuItem onSelect={onNativeCodex}>
+              {t("nativeCodex.title")}
             </DropdownMenuItem>
           )}
           {onDiagnostics && (

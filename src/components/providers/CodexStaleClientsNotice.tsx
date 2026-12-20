@@ -1,3 +1,8 @@
+import { invoke } from "@tauri-apps/api/core";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { isLanBrowser } from "@/lib/lanEnvironment";
+import { isMac } from "@/lib/platform";
+import { toast } from "@/lib/toast";
 import { useState } from "react";
 import { RotateCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -17,8 +22,7 @@ interface CodexStaleClientsNoticeProps {
 
 /**
  * Codex 客户端可能缓存着旧账号或模型列表（模型目录只在启动时读，切换账号或直连、路由、聚合
- * 模式后都会变）。命令行连的守护进程确认后一键重启；桌面版、编辑器插件只提示用户彻底退出再
- * 开。重启会中断守护进程里正在运行的任务，执行期间确认框保持打开。看不到桌面版、编辑器插件
+ * 模式后都会变）。重启会中断正在运行的任务，执行期间确认框保持打开。看不到桌面版、编辑器插件
  * 进程时（Windows），只能说「可能」，关掉提示时让后端记下现在这份，同一份不再提示。
  */
 export function CodexStaleClientsNotice({
@@ -27,6 +31,23 @@ export function CodexStaleClientsNotice({
 }: CodexStaleClientsNoticeProps) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
+  const [desktopConfirm, setDesktopConfirm] = useState(false);
+  const client = useQueryClient();
+  const desktop = useMutation({
+    mutationFn: () => invoke("restart_codex_desktop"),
+    retry: false,
+    onError: () => toast.error(t("nativeCodex.desktopError")),
+    onSettled: () => {
+      setDesktopConfirm(false);
+      void client.invalidateQueries({ queryKey: ["providers", "codex"] });
+    },
+  });
+  const showDesktop =
+    isMac() &&
+    !isLanBrowser &&
+    staleClients.auth &&
+    staleClients.others &&
+    !staleClients.unverified;
   const restart = useRestartCodexAppServerDaemon();
   const acknowledge = useAcknowledgeCodexStaleClients();
   const dismiss = () => {
@@ -48,18 +69,32 @@ export function CodexStaleClientsNotice({
         onDismiss={onDismiss || staleClients.unverified ? dismiss : undefined}
         dismissLabel={t("common.close")}
         actions={
-          staleClients.daemon ? (
-            <Button
-              variant="neutral"
-              size="compact"
-              disabled={restart.isPending}
-              onClick={() => setConfirming(true)}
-            >
-              <RotateCw
-                className={`h-3.5 w-3.5 ${restart.isPending ? "animate-spin" : ""}`}
-              />
-              {t("proxy.stackMode.codexStale.restart")}
-            </Button>
+          showDesktop || staleClients.daemon ? (
+            <div className="flex flex-wrap gap-2">
+              {showDesktop && (
+                <Button
+                  variant="neutral"
+                  size="compact"
+                  disabled={desktop.isPending}
+                  onClick={() => setDesktopConfirm(true)}
+                >
+                  {t("nativeCodex.restart")}
+                </Button>
+              )}
+              {staleClients.daemon && (
+                <Button
+                  variant="neutral"
+                  size="compact"
+                  disabled={restart.isPending}
+                  onClick={() => setConfirming(true)}
+                >
+                  <RotateCw
+                    className={`h-3.5 w-3.5 ${restart.isPending ? "animate-spin" : ""}`}
+                  />
+                  {t("proxy.stackMode.codexStale.restart")}
+                </Button>
+              )}
+            </div>
           ) : undefined
         }
       >
@@ -79,6 +114,15 @@ export function CodexStaleClientsNotice({
           </span>
         )}
       </Notice>
+      <ConfirmDialog
+        isOpen={desktopConfirm}
+        title={t("nativeCodex.restart")}
+        message={t("nativeCodex.restartWarning")}
+        confirmText={t("common.confirm")}
+        pending={desktop.isPending}
+        onConfirm={() => desktop.mutate()}
+        onCancel={() => setDesktopConfirm(false)}
+      />
       <ConfirmDialog
         isOpen={confirming}
         title={t("proxy.stackMode.codexStale.confirmTitle")}
