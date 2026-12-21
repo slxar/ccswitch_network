@@ -344,6 +344,7 @@
       "agyBindingMissing": "Bu karta bağlı Antigravity hesabı bu bilgisayarda yok. Hesabı Hesaplar bölümünden ekleyin veya bu başlatma için agy'nin mevcut oturumunu kullanın.",
       "agyUseCurrentLogin": "Bu başlatma için agy'nin mevcut oturumunu kullan",
       "agySwitchBody": "Terminal açılmadan önce agy'nin oturumu {{account}} hesabına geçirilir; bundan sonra başlatılan agy oturumları bu hesabı kullanır.",
+      "isolationBodyAgy": "Bu terminal etkin sağlayıcıyı değiştirmeden “{{name}}” kullanmaya devam eder. agy bu kartın izin kurallarını ayrı kaydettiği için başka bir yerde izin verdiğiniz işlemler için yeniden onay isteyebilir.",
       "isolationBodyCopilot": "Bu terminaldeki copilot, yalnızca bu oturum için --model ile \"{{name}}\" sağlayıcısının ilk modeliyle başlar. Uç nokta ve anahtar Copilot'un providers.json dosyasından okunur; diğer terminaller de /model ile seçebilir."
     },
     "name": "İsim",
@@ -655,7 +656,8 @@
       "trayStyleMenu": "Menü",
       "trayStyleHelp": "Tepsi simgesine tıkladığınızda ne açılacağını belirler (Windows'ta sol tıklama her zaman ana pencereyi, sağ tıklama ise seçilen görünümü açar). Panel: her uygulamanın etkin sağlayıcısını, kotasını ve kullanımını arama ve geçiş seçenekleriyle gösterir. Menü: sistemin yerel menüsünü açar. Değişiklik hemen uygulanır.",
       "minimizeToTrayHelp": "Açık olduğunda, kapat düğmesi yalnızca pencereyi gizler ve CC Switch sistem tepsisinde çalışmaya devam eder (hafif mod tepsi menüsündedir). Kapatıldığında kapatma düğmesi kapanır.",
-      "terminalHelp": "Sağlayıcı kartlarındaki “Açık terminal”in kullandığı terminal. Mevcut değilse sistemin varsayılan terminali kullanılır."
+      "terminalHelp": "Sağlayıcı kartlarındaki “Açık terminal”in kullandığı terminal. Mevcut değilse sistemin varsayılan terminali kullanılır.",
+      "confirmDesktopRestartHelp": "Devre dışı bırakıldığında, bildirimlerde \"Uygulamayı yeniden başlat\"a tıklamak onay penceresini atlar ve çalışan masaüstü uygulamasını hemen yeniden başlatır."
     },
     "tabGeneral": "Genel",
     "tabAuth": "Kimlik doğrulama",
@@ -1108,6 +1110,7 @@
     "silentStartupDescription": "Ana pencereyi göstermeden arka plan modunda başlat",
     "autoLaunchFailed": "Otomatik başlatma ayarlanamadı",
     "minimizeToTray": "Kapatıldığında tepsiye küçült",
+    "confirmDesktopRestart": "Masaüstü uygulamalarını yeniden başlatmadan önce onayla",
     "minimizeToTrayDescription": "İşaretlendiğinde kapat düğmesine basıldığında sistem tepsisinde gizlenir, aksi halde uygulama doğrudan çıkar.",
     "useAppWindowControls": "Uygulama düzeyinde pencere kontrollerini etkinleştir",
     "useAppWindowControlsDescription": "Uygulama başlığındaki yerleşik küçültme, büyütme/geri yükleme ve kapatma düğmelerini kullanın.",
@@ -1701,6 +1704,7 @@
     "mcodeDeleteHint": "MiniMax Code'de silin",
     "codebuddyDeleteHint": "Bu oturumu CodeBuddy'da yönetin: arka plan işleri, ekip üyeleri ve dosya geçmişi bu kayda başvurur",
     "zcodeDeleteHint": "Geçmişin ve kullanım kayıtlarının tutarlı kalması için bu oturumu ZCode içinde silin",
+    "openclawDeleteHint": "Veritabanının ve arşivlerin tutarlı kalması için bu oturumu OpenClaw içinde silin",
     "groupMeta": "{{count}} oturumları · {{time}}",
     "bucketToday": "Bugün",
     "bucketYesterday": "Dün",
@@ -1845,6 +1849,7 @@
         "slashCommand": "{{command}} koştu",
         "subAgent": "Alt ajan {{name}}",
         "goal": "Hedef · {{status}}",
+        "coldStorage": "İçerik OpenClaw tarafından arşivlendi. OpenClaw içinde görüntüleyin",
         "goalPlain": "Hedef",
         "goalStatus": {
           "active": "Etkin",
@@ -4193,6 +4198,7 @@
         "daemon": "CLI: kodeksi yeniden açmak yeterli değil; arka plan arka plan programının yeniden başlatılması gerekiyor.",
         "others": "Masaüstü uygulaması: tamamen çıkın ve yeniden açın (macOS'de ⌘Q; pencereyi kapatmak yeterli değildir). Editör uzantıları: editör penceresini yeniden açın.",
         "restart": "Codex arka plan programını yeniden başlatın",
+        "restartDesktop": "Codex masaüstünü yeniden başlat",
         "confirmTitle": "Codex arka plan programı yeniden başlatılsın mı?",
         "confirmMessage": "Terminallerinizdeki her kodeks oturumu bu arka plan programını paylaşır, dolayısıyla yürütülen görevler kesintiye uğrayacaktır. Mevcut hesabı ve model listesini yüklemek için kodeksi daha sonra yeniden açın.",
         "confirm": "Yeniden başlat",
@@ -4719,7 +4725,16 @@
     "openclawConfig": "Yapılandırma",
     "memory": "Bellek",
     "webUi": "Web kullanıcı arayüzü",
-    "viewUsage": "Bu uygulamanın kullanımını görüntüle"
+    "viewUsage": "Bu uygulamanın kullanımını görüntüle",
+    "desktopApp": {
+      "restartApp": "Uygulamayı yeniden başlat",
+      "restarted": "{{name}} yeniden başlatıldı",
+      "restartFailed": "{{name}} yeniden başlatılamadı: {{error}}",
+      "confirmRestartTitle": "{{name}} yeniden başlatılsın mı?",
+      "confirmRestartMessage": "{{name}} kapatıldığında çalışan görevler kesintiye uğrar. Şimdi devam edip yeniden başlatılsın mı?",
+      "confirmRestart": "Yeniden başlat",
+      "dontAskAgain": "Tekrar sorma"
+    }
   },
   "mode": {
     "tabsLabel": "Bağlantı modu",
