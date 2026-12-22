@@ -323,7 +323,8 @@ async fn post(
     body: &Value,
     lang: &str,
 ) -> Result<(reqwest::StatusCode, bytes::Bytes), CodebuddyQuota> {
-    let mut request = crate::proxy::http_client::get()
+    let mut request = crate::proxy::proxy_scope::for_agent("codebuddy")
+        .client()
         .post(format!("{base}{path}"))
         .timeout(REQUEST_TIMEOUT)
         .bearer_auth(&creds.access_token)

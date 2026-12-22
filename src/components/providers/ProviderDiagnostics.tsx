@@ -96,7 +96,10 @@ function ModelTest({ appId, provider, canCheckEndpoint }: Props) {
     provider.meta,
     "codex_oauth",
   )?.trim();
-  const accountModels = useCodexDiagnosticModels(accountId);
+  const accountModels = useCodexDiagnosticModels(accountId, false, {
+    app: appId,
+    providerId: provider.id,
+  });
   return (
     <DiagnosticModelTest
       models={[...models, ...(accountModels.data?.map(({ id }) => id) ?? [])]}
@@ -127,6 +130,7 @@ function ModelTest({ appId, provider, canCheckEndpoint }: Props) {
 export function useCodexDiagnosticModels(
   accountId?: string,
   useDefault = false,
+  proxyTarget?: import("@/lib/api/model-fetch").ProxyTarget,
 ) {
   return useQuery({
     queryKey: [
@@ -134,8 +138,9 @@ export function useCodexDiagnosticModels(
       "codex-models",
       accountId,
       !accountId && useDefault,
+      proxyTarget,
     ],
-    queryFn: () => fetchCodexOauthModels(accountId),
+    queryFn: () => fetchCodexOauthModels(accountId, proxyTarget),
     enabled: Boolean(accountId) || useDefault,
     staleTime: 60_000,
     retry: false,

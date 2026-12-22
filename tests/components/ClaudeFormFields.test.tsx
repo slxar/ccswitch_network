@@ -33,6 +33,7 @@ vi.mock("@/lib/api/model-fetch", async (importOriginal) => ({
     await importOriginal<typeof import("@/lib/api/model-fetch")>()
   ).claudeModelFetchApiFormat,
   fetchCodexOauthModels: modelFetchApiMock.fetchCodexOauthModels,
+  fetchXaiOauthModels: vi.fn(),
   fetchModelsForConfig: modelFetchApiMock.fetchModelsForConfig,
   modelFetchRequestHeaders: modelFetchApiMock.modelFetchRequestHeaders,
   showFetchModelsError: modelFetchApiMock.showFetchModelsError,

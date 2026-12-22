@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -18,11 +19,7 @@ import {
 } from "@/components/ui/select";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useModelMetadataFill } from "@/hooks/useModelMetadataFill";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import { kimiOAuthApi } from "@/lib/api/kimiOAuth";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -133,6 +130,7 @@ export function KimiProviderForm({
   onAccountLoginChange,
   onManageAuthAccounts,
 }: ProviderFormProps) {
+  const { fetchModelsForConfig } = useProviderModels();
   const { t } = useTranslation();
   const [config, setConfig] = useState<KimiProviderConfig>(() =>
     kimiConfigSchema.parse(initialData?.settingsConfig ?? emptyKimiConfig()),

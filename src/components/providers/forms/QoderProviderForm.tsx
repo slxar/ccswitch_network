@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -19,11 +20,7 @@ import {
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useModelMetadataFill } from "@/hooks/useModelMetadataFill";
 import { useQoderEdition } from "@/hooks/useQoderEdition";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import type { QoderModel, QoderProvider } from "@/lib/api/qoder";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -171,6 +168,7 @@ export function QoderProviderForm({
   onAccountLoginChange,
   onManageAuthAccounts,
 }: ProviderFormProps) {
+  const { fetchModelsForConfig } = useProviderModels();
   const { t } = useTranslation();
   const edition = useQoderEdition() ?? "global";
   const isEdit = Boolean(initialData);

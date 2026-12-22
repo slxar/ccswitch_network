@@ -489,6 +489,7 @@ export function SessionManagerPage({
     }
     try {
       await sessionsApi.launchTerminal({
+        app: session.providerId,
         command,
         cwd: session.projectDir ?? undefined,
       });

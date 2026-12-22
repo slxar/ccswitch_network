@@ -219,6 +219,7 @@ pub async fn reveal_session_path(handle: tauri::AppHandle, path: String) -> Resu
 pub async fn launch_session_terminal(
     state: tauri::State<'_, crate::store::AppState>,
     command: String,
+    app: Option<String>,
     cwd: Option<String>,
     custom_config: Option<String>,
 ) -> Result<bool, String> {
@@ -232,7 +233,9 @@ pub async fn launch_session_terminal(
     }
     let command = with_resume_proxy(
         &command,
-        crate::proxy::http_client::get_current_proxy_url().as_deref(),
+        crate::proxy::proxy_scope::for_agent(app.as_deref().unwrap_or_default())
+            .url()
+            .as_deref(),
     );
     let cwd = cwd.clone();
     let custom_config = custom_config.clone();

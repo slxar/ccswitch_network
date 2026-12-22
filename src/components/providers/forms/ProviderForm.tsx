@@ -1,3 +1,4 @@
+import { ProviderTarget } from "./useProviderModels";
 import {
   useEffect,
   useMemo,
@@ -440,6 +441,18 @@ function CodexConfigEditorWithName({
 }
 
 export function ProviderForm(props: ProviderFormProps) {
+  const target = useMemo(
+    () => ({ app: props.appId, providerId: props.providerId }),
+    [props.appId, props.providerId],
+  );
+  return (
+    <ProviderTarget.Provider value={target}>
+      <ProviderFields {...props} />
+    </ProviderTarget.Provider>
+  );
+}
+
+function ProviderFields(props: ProviderFormProps) {
   if (props.appId === "kimi") return <KimiProviderForm {...props} />;
   if (props.appId === "qoder") return <QoderProviderForm {...props} />;
   if (props.appId === "copilot") return <CopilotProviderForm {...props} />;

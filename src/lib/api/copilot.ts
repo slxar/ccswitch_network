@@ -1,3 +1,4 @@
+import type { ProxyTarget } from "./model-fetch";
 /**
  * GitHub Copilot OAuth API
  *
@@ -59,8 +60,13 @@ export interface CopilotModelOptions {
  *
  * @returns 可用模型列表
  */
-export async function copilotGetModels(): Promise<CopilotModelOptions> {
-  return invoke<CopilotModelOptions>("copilot_get_models");
+export async function copilotGetModels(
+  proxyTarget?: ProxyTarget,
+): Promise<CopilotModelOptions> {
+  return invoke<CopilotModelOptions>(
+    "copilot_get_models",
+    proxyTarget ? { proxyTarget } : undefined,
+  );
 }
 
 /**
@@ -101,8 +107,13 @@ export interface CopilotUsageResponse {
  *
  * @returns 使用量信息，包含计划类型、重置日期和配额快照
  */
-export async function copilotGetUsage(): Promise<CopilotUsageResponse> {
-  return invoke<CopilotUsageResponse>("copilot_get_usage");
+export async function copilotGetUsage(
+  proxyTarget?: ProxyTarget,
+): Promise<CopilotUsageResponse> {
+  return invoke<CopilotUsageResponse>(
+    "copilot_get_usage",
+    proxyTarget ? { proxyTarget } : undefined,
+  );
 }
 
 /** Copilot CLI 当前登录的 GitHub 账号，以及授权中心里与它对应的账号。 */
@@ -132,8 +143,10 @@ export async function copilotCliSignedInAccount(): Promise<CopilotCliSignedInAcc
  */
 export async function copilotGetModelsForAccount(
   accountId: string,
+  proxyTarget?: ProxyTarget,
 ): Promise<CopilotModelOptions> {
   return invoke<CopilotModelOptions>("copilot_get_models_for_account", {
+    proxyTarget,
     accountId,
   });
 }
@@ -146,8 +159,10 @@ export async function copilotGetModelsForAccount(
  */
 export async function copilotGetUsageForAccount(
   accountId: string,
+  proxyTarget?: ProxyTarget,
 ): Promise<CopilotUsageResponse> {
   return invoke<CopilotUsageResponse>("copilot_get_usage_for_account", {
+    proxyTarget,
     accountId,
   });
 }

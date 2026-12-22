@@ -829,7 +829,9 @@ pub(crate) fn background_command(bin: &Path) -> tokio::process::Command {
         command.creation_flags(CREATE_NO_WINDOW);
     }
     command.env("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
-    if let Some(url) = crate::proxy::http_client::get_current_proxy_url() {
+    let route = crate::proxy::proxy_scope::for_agent("agy");
+    route.clear_inherited_proxy(command.as_std_mut());
+    if let Some(url) = route.url() {
         let vars = crate::services::claude_account::login::global_proxy_env(&url, true, |key| {
             std::env::var_os(key).is_some()
         });

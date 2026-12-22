@@ -56,6 +56,7 @@ export function ProviderTestingPage({
   const accountModels = useCodexDiagnosticModels(
     codexAccountId,
     provider?.meta?.providerType === "codex_oauth",
+    { app, providerId: provider?.id },
   );
   const models = [
     ...new Set([

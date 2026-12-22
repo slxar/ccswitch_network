@@ -546,7 +546,8 @@ const GROK_SETTINGS_ENDPOINT: &str = "https://cli-chat-proxy.grok.com/v1/setting
 
 /// 账号的 SuperGrok 套餐名；问不到（网络、令牌、形状不对）时为 None，不影响额度。
 pub(crate) async fn query_grok_plan(access_token: &str) -> Option<String> {
-    let resp = crate::proxy::http_client::get()
+    let resp = crate::proxy::proxy_scope::for_agent("grokbuild")
+        .client()
         .get(GROK_SETTINGS_ENDPOINT)
         .bearer_auth(access_token)
         .header("Accept", "application/json")
@@ -622,7 +623,7 @@ pub(crate) async fn query_grok_quota(
     tool_label: &str,
     relogin_hint: &str,
 ) -> Result<SubscriptionQuota, String> {
-    let client = crate::proxy::http_client::get();
+    let client = crate::proxy::proxy_scope::for_agent("grokbuild").client();
 
     // 空 gRPC-web 帧：1 字节 flags + 4 字节大端长度 0
     let resp = client

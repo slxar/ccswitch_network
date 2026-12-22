@@ -60,12 +60,13 @@ pub(crate) async fn forward_if_official_route(
     if crate::settings::codex_proxy_without_official_login() || !has_codex_login(headers) {
         return None;
     }
-    forward(
-        crate::services::codex_oauth_models::CODEX_OAUTH_MODELS_URL,
-        uri,
-        headers,
-    )
-    .await
+    crate::proxy::proxy_scope::for_provider("codex", &route.id)
+        .run(forward(
+            crate::services::codex_oauth_models::CODEX_OAUTH_MODELS_URL,
+            uri,
+            headers,
+        ))
+        .await
 }
 
 /// 带着 Bearer 登录，而且不是占位凭据。

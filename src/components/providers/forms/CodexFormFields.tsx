@@ -1,3 +1,4 @@
+import { useProviderModels, useCopilotModels } from "./useProviderModels";
 import {
   useCallback,
   useEffect,
@@ -72,19 +73,13 @@ import {
   ReasoningLevelsPicker,
 } from "./shared/ReasoningLevelsPicker";
 import { XaiOAuthSection } from "./XaiOAuthSection";
-import {
-  copilotGetModels,
-  copilotGetModelsForAccount,
-  type CopilotModel,
-} from "@/lib/api/copilot";
+import { type CopilotModel } from "@/lib/api/copilot";
 import {
   copilotAutoCatalogModel,
   copilotFetchedModels,
   COPILOT_AUTO_MODEL_ID,
 } from "@/lib/copilot-model-options";
 import {
-  fetchModelsForConfig,
-  fetchXaiOauthModels,
   modelFetchRequestHeaders,
   showFetchModelsError,
   type FetchedModel,
@@ -524,6 +519,8 @@ export function CodexFormFields({
   apiKeyRequired = true,
   actionsRef,
 }: CodexFormFieldsProps) {
+  const { fetchModelsForConfig, fetchXaiOauthModels } = useProviderModels();
+  const fetchCopilotModels = useCopilotModels();
   const { t } = useTranslation();
 
   const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);
@@ -758,10 +755,7 @@ export function CodexFormFields({
         return;
       }
       runModelFetch(
-        () =>
-          selectedGitHubAccountId
-            ? copilotGetModelsForAccount(selectedGitHubAccountId)
-            : copilotGetModels(),
+        () => fetchCopilotModels(selectedGitHubAccountId),
         (options) => {
           const usableModels = options.models.filter((model) =>
             isCopilotModelSupportedByCodex(model, copilotApiFormat),

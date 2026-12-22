@@ -96,7 +96,7 @@ fn run_usage(config_dir: Option<&Path>) -> Result<(), String> {
         Some(dir) => cmd.env("CLAUDE_CONFIG_DIR", dir),
         None => cmd.env_remove("CLAUDE_CONFIG_DIR"),
     };
-    apply_global_proxy_env(&mut cmd);
+    crate::proxy::proxy_scope::for_agent("claude").sync(|| apply_global_proxy_env(&mut cmd));
     // 设了它，/usage 不联网、只打印一小时内别处留下的读数
     cmd.env_remove("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
         // 不在共享的 projects/ 里给工作目录建记忆目录

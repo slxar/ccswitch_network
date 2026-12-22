@@ -476,7 +476,9 @@ fn create_device_id(path: &Path) -> Result<String, String> {
 
 fn request(endpoints: &Endpoints, path: &str, device_id: &str) -> reqwest::RequestBuilder {
     identify(
-        crate::proxy::http_client::get().post(format!("{}{path}", endpoints.oauth_host)),
+        crate::proxy::proxy_scope::for_agent("kimi")
+            .client()
+            .post(format!("{}{path}", endpoints.oauth_host)),
         device_id,
     )
 }
@@ -856,7 +858,9 @@ impl KimiOAuthManager {
             }
         }
         let response = identify(
-            crate::proxy::http_client::get().get(format!("{}/models", flow.endpoints.base_url)),
+            crate::proxy::proxy_scope::for_agent("kimi")
+                .client()
+                .get(format!("{}/models", flow.endpoints.base_url)),
             &flow.device_id,
         )
         .bearer_auth(required_string(credential, "access_token")?)
@@ -987,7 +991,9 @@ async fn models_at(
         }
     };
     let response = identify(
-        crate::proxy::http_client::get().get(format!("{base_url}/models")),
+        crate::proxy::proxy_scope::for_agent("kimi")
+            .client()
+            .get(format!("{base_url}/models")),
         &device,
     )
     .bearer_auth(token)

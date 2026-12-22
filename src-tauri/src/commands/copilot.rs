@@ -25,48 +25,68 @@ pub struct CopilotAuthState(pub Arc<RwLock<CopilotAuthManager>>);
 /// 获取当前默认账号可供用户选择的 Copilot 模型。
 #[tauri::command]
 pub async fn copilot_get_models(
+    proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     state: State<'_, CopilotAuthState>,
 ) -> Result<CopilotModelOptions, String> {
-    let auth_manager = state.0.read().await;
-    auth_manager
-        .fetch_model_options()
+    crate::proxy::proxy_scope::target(proxy_target, "copilot")
+        .run(async {
+            let auth_manager = state.0.read().await;
+            auth_manager
+                .fetch_model_options()
+                .await
+                .map_err(|e| e.to_string())
+        })
         .await
-        .map_err(|e| e.to_string())
 }
 
 /// 获取指定账号可供用户选择的 Copilot 模型。
 #[tauri::command(rename_all = "camelCase")]
 pub async fn copilot_get_models_for_account(
+    proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     account_id: String,
     state: State<'_, CopilotAuthState>,
 ) -> Result<CopilotModelOptions, String> {
-    let auth_manager = state.0.read().await;
-    auth_manager
-        .fetch_model_options_for_account(&account_id)
+    crate::proxy::proxy_scope::target(proxy_target, "copilot")
+        .run(async {
+            let auth_manager = state.0.read().await;
+            auth_manager
+                .fetch_model_options_for_account(&account_id)
+                .await
+                .map_err(|e| e.to_string())
+        })
         .await
-        .map_err(|e| e.to_string())
 }
 
 /// 获取 Copilot 使用量信息（向后兼容：使用第一个账号）
 #[tauri::command]
 pub async fn copilot_get_usage(
+    proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     state: State<'_, CopilotAuthState>,
 ) -> Result<CopilotUsageResponse, String> {
-    let auth_manager = state.0.read().await;
-    auth_manager.fetch_usage().await.map_err(|e| e.to_string())
+    crate::proxy::proxy_scope::target(proxy_target, "copilot")
+        .run(async {
+            let auth_manager = state.0.read().await;
+            auth_manager.fetch_usage().await.map_err(|e| e.to_string())
+        })
+        .await
 }
 
 /// 获取指定账号的 Copilot 使用量信息
 #[tauri::command(rename_all = "camelCase")]
 pub async fn copilot_get_usage_for_account(
+    proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     account_id: String,
     state: State<'_, CopilotAuthState>,
 ) -> Result<CopilotUsageResponse, String> {
-    let auth_manager = state.0.read().await;
-    auth_manager
-        .fetch_usage_for_account(&account_id)
+    crate::proxy::proxy_scope::target(proxy_target, "copilot")
+        .run(async {
+            let auth_manager = state.0.read().await;
+            auth_manager
+                .fetch_usage_for_account(&account_id)
+                .await
+                .map_err(|e| e.to_string())
+        })
         .await
-        .map_err(|e| e.to_string())
 }
 
 // ==================== Copilot CLI 当前登录 ====================

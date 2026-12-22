@@ -232,7 +232,8 @@ async fn fetch_marketplace(
     url: &str,
     default_marketplace: &str,
 ) -> Result<Vec<PluginEntry>, String> {
-    let client = crate::proxy::http_client::get_for_url(url);
+    let client = crate::proxy::proxy_scope::for_agent("agy")
+        .sync(|| crate::proxy::http_client::get_for_url(url));
     let response = client
         .get(url)
         .timeout(CATALOG_TIMEOUT)

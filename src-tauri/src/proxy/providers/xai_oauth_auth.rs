@@ -260,7 +260,8 @@ impl XaiOAuthManager {
 
     pub async fn start_device_flow(&self) -> Result<GitHubDeviceCodeResponse, XaiOAuthError> {
         let endpoints = self.discover_endpoints().await?;
-        let response = crate::proxy::http_client::get()
+        let response = crate::proxy::proxy_scope::for_agent("grokbuild")
+            .client()
             .post(&endpoints.device_authorization_endpoint)
             .header("User-Agent", XAI_USER_AGENT)
             .form(&[("client_id", XAI_CLIENT_ID), ("scope", XAI_SCOPE)])
@@ -334,7 +335,8 @@ impl XaiOAuthManager {
         self.schedule_next_poll(device_code, entry.interval_secs)
             .await;
 
-        let response = crate::proxy::http_client::get()
+        let response = crate::proxy::proxy_scope::for_agent("grokbuild")
+            .client()
             .post(&entry.token_endpoint)
             .header("User-Agent", XAI_USER_AGENT)
             .form(&[
@@ -728,7 +730,8 @@ impl XaiOAuthManager {
         if let Some(endpoints) = self.discovered_endpoints.read().await.clone() {
             return Ok(endpoints);
         }
-        let response = crate::proxy::http_client::get()
+        let response = crate::proxy::proxy_scope::for_agent("grokbuild")
+            .client()
             .get(XAI_DISCOVERY_URL)
             .header("User-Agent", XAI_USER_AGENT)
             .send()
@@ -761,7 +764,8 @@ impl XaiOAuthManager {
         refresh_token: &str,
     ) -> Result<OAuthTokenResponse, XaiOAuthError> {
         let endpoints = self.discover_endpoints().await?;
-        let response = crate::proxy::http_client::get_for_url(&endpoints.token_endpoint)
+        let response = crate::proxy::proxy_scope::for_agent("grokbuild")
+            .sync(|| crate::proxy::http_client::get_for_url(&endpoints.token_endpoint))
             .post(&endpoints.token_endpoint)
             .header("User-Agent", XAI_USER_AGENT)
             .form(&[

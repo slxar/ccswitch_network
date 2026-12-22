@@ -1,3 +1,4 @@
+import { useProviderModels, useCopilotModels } from "./useProviderModels";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -72,18 +73,11 @@ import {
   type ClaudeDesktopRoleId,
 } from "@/config/claudeDesktopProviderPresets";
 import {
-  fetchCodexOauthModels,
   claudeModelFetchApiFormat,
-  fetchModelsForConfig,
-  fetchXaiOauthModels,
   modelFetchRequestHeaders,
   showFetchModelsError,
   type FetchedModel,
 } from "@/lib/api/model-fetch";
-import {
-  copilotGetModels,
-  copilotGetModelsForAccount,
-} from "@/lib/api/copilot";
 import { copilotFetchedModels } from "@/lib/copilot-model-options";
 import {
   providersApi,
@@ -308,6 +302,9 @@ export function ClaudeDesktopProviderForm({
   showButtons = true,
   onManageAuthAccounts,
 }: ClaudeDesktopProviderFormProps) {
+  const { fetchModelsForConfig, fetchCodexOauthModels, fetchXaiOauthModels } =
+    useProviderModels();
+  const fetchCopilotModels = useCopilotModels();
   const { t } = useTranslation();
   const initialMode = isOAuthProviderType(initialData?.meta?.providerType)
     ? "proxy"
@@ -803,11 +800,7 @@ export function ClaudeDesktopProviderForm({
         );
         return;
       }
-      request = (
-        selectedGitHubAccountId
-          ? copilotGetModelsForAccount(selectedGitHubAccountId)
-          : copilotGetModels()
-      ).then((options) =>
+      request = fetchCopilotModels(selectedGitHubAccountId).then((options) =>
         copilotFetchedModels(
           options,
           t("copilot.autoModelName", { defaultValue: "GitHub Copilot Auto" }),

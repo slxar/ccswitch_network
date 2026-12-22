@@ -131,7 +131,11 @@ pub async fn open_hermes_web_ui(app: AppHandle, path: Option<String>) -> Result<
 pub async fn launch_hermes_dashboard() -> Result<(), String> {
     tokio::task::spawn_blocking(|| {
         let command_line = crate::commands::terminal_launch::hermes_dashboard_command_line()?;
-        crate::commands::terminal_launch::launch_terminal_running(&command_line, "hermes_dashboard")
+        crate::commands::terminal_launch::launch_terminal_running(
+            &command_line,
+            "hermes_dashboard",
+            "hermes",
+        )
     })
     .await
     .map_err(|e| format!("launch task join error: {e}"))?

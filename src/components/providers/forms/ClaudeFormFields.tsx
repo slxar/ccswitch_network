@@ -1,3 +1,4 @@
+import { useProviderModels, useCopilotModels } from "./useProviderModels";
 import {
   useCallback,
   useEffect,
@@ -47,20 +48,13 @@ import {
 import { CopilotAuthSection } from "./CopilotAuthSection";
 import { CodexOAuthSection } from "./CodexOAuthSection";
 import { XaiOAuthSection } from "./XaiOAuthSection";
-import {
-  copilotGetModels,
-  copilotGetModelsForAccount,
-} from "@/lib/api/copilot";
 import type { CopilotModel } from "@/lib/api/copilot";
 import {
   COPILOT_AUTO_MODEL_ID,
   copilotFetchedModels as buildCopilotFetchedModels,
 } from "@/lib/copilot-model-options";
 import {
-  fetchCodexOauthModels,
-  fetchXaiOauthModels,
   claudeModelFetchApiFormat,
-  fetchModelsForConfig,
   modelFetchRequestHeaders,
   showFetchModelsError,
   type FetchedModel,
@@ -307,6 +301,9 @@ export function ClaudeFormFields({
   onStackModelRowsChange,
   actionsRef,
 }: ClaudeFormFieldsProps) {
+  const { fetchModelsForConfig, fetchCodexOauthModels, fetchXaiOauthModels } =
+    useProviderModels();
+  const fetchCopilotModels = useCopilotModels();
   const { t } = useTranslation();
   const hasRequestOverrides = Boolean(
     localProxyHeadersOverride.trim() ||
@@ -458,9 +455,7 @@ export function ClaudeFormFields({
     const requestId = copilotModelsRequestRef.current + 1;
     copilotModelsRequestRef.current = requestId;
     setModelsLoading(true);
-    const fetchModels = selectedGitHubAccountId
-      ? copilotGetModelsForAccount(selectedGitHubAccountId)
-      : copilotGetModels();
+    const fetchModels = fetchCopilotModels(selectedGitHubAccountId);
 
     fetchModels
       .then((options) => {

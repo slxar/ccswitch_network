@@ -918,7 +918,8 @@ impl CopilotAuthManager {
         };
         log::info!("[CopilotAuth] 启动设备码流程 (domain: {domain})");
 
-        let response = crate::proxy::http_client::get()
+        let response = crate::proxy::proxy_scope::for_agent("copilot")
+            .client()
             .post(github_device_code_url(&domain))
             .header("Accept", "application/json")
             .header("User-Agent", COPILOT_USER_AGENT)
@@ -962,7 +963,8 @@ impl CopilotAuthManager {
         };
         log::debug!("[CopilotAuth] 轮询 OAuth Token (domain: {domain})");
 
-        let response = crate::proxy::http_client::get()
+        let response = crate::proxy::proxy_scope::for_agent("copilot")
+            .client()
             .post(github_oauth_token_url(&domain))
             .header("Accept", "application/json")
             .header("User-Agent", COPILOT_USER_AGENT)
@@ -1180,7 +1182,8 @@ impl CopilotAuthManager {
         };
         let api_base = self.get_api_endpoint(account_id).await;
         let result = super::copilot_auto::CopilotAutoClient::resolve(
-            &crate::proxy::http_client::get_for_url(&api_base),
+            &crate::proxy::proxy_scope::for_agent("copilot")
+                .sync(|| crate::proxy::http_client::get_for_url(&api_base)),
             &api_base,
             &token,
             "hi",
@@ -1265,7 +1268,8 @@ impl CopilotAuthManager {
 
         log::info!("[CopilotAuth] 获取账号 {account_id} 的 Copilot 可用模型");
 
-        let response = crate::proxy::http_client::get()
+        let response = crate::proxy::proxy_scope::for_agent("copilot")
+            .client()
             .get(&models_url)
             .header("Authorization", format!("Bearer {copilot_token}"))
             .header("Content-Type", "application/json")
@@ -1432,7 +1436,8 @@ impl CopilotAuthManager {
 
         log::info!("[CopilotAuth] 获取账号 {account_id} 的 Copilot 使用量");
 
-        let response = crate::proxy::http_client::get()
+        let response = crate::proxy::proxy_scope::for_agent("copilot")
+            .client()
             .get(copilot_usage_url(&domain))
             .header("Authorization", format!("token {github_token}"))
             .header("Content-Type", "application/json")
@@ -1549,7 +1554,8 @@ impl CopilotAuthManager {
 
         log::debug!("[CopilotAuth] 为账号 {account_id} 惰性拉取动态 API 端点");
 
-        let response = crate::proxy::http_client::get()
+        let response = crate::proxy::proxy_scope::for_agent("copilot")
+            .client()
             .get(copilot_usage_url(&domain))
             .header("Authorization", format!("token {github_token}"))
             .header("Content-Type", "application/json")
@@ -1848,7 +1854,8 @@ impl CopilotAuthManager {
         domain: &str,
     ) -> Result<GitHubUser, CopilotAuthError> {
         let user_url = self.github_user_url_for(domain);
-        let response = crate::proxy::http_client::get_for_url(&user_url)
+        let response = crate::proxy::proxy_scope::for_agent("copilot")
+            .sync(|| crate::proxy::http_client::get_for_url(&user_url))
             .get(&user_url)
             .timeout(self.request_timeout)
             .header("Authorization", format!("token {github_token}"))
@@ -1913,7 +1920,8 @@ impl CopilotAuthManager {
         log::debug!("[CopilotAuth] 获取账号 {account_id} 的 Copilot Token (domain: {domain})");
 
         let token_url = self.copilot_token_url_for(domain);
-        let response = crate::proxy::http_client::get_for_url(&token_url)
+        let response = crate::proxy::proxy_scope::for_agent("copilot")
+            .sync(|| crate::proxy::http_client::get_for_url(&token_url))
             .get(&token_url)
             .timeout(self.request_timeout)
             .header("Authorization", format!("token {github_token}"))

@@ -134,7 +134,7 @@ describe("Antigravity login and API authentication", () => {
       false,
       undefined,
       undefined,
-      undefined,
+      { proxyTarget: { app: "agy", providerId: "default" } },
     );
     fireEvent.click(save);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
@@ -159,7 +159,10 @@ describe("Antigravity login and API authentication", () => {
       false,
       undefined,
       undefined,
-      { apiFormat: "google-generative-ai" },
+      {
+        apiFormat: "google-generative-ai",
+        proxyTarget: { app: "agy", providerId: "default" },
+      },
     );
   });
 

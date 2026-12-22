@@ -152,8 +152,9 @@ impl StreamCheckService {
 
         // 探测不跟随重定向：3xx 本身就是 HTTP 响应，已证明可达。跟随反而会被
         // `/v1` ↔ `/v1/` 互跳之类的服务端配置拖进重定向循环，误判为不可达（#5747）。
-        let client =
-            crate::proxy::http_client::no_redirect_for_url(&base_url).map_err(AppError::Message)?;
+        let client = crate::proxy::proxy_scope::for_provider(app_type.as_str(), &provider.id)
+            .sync(|| crate::proxy::http_client::no_redirect_for_url(&base_url))
+            .map_err(AppError::Message)?;
         let timeout = std::time::Duration::from_secs(config.timeout_secs);
         let ua = Self::custom_user_agent(provider);
 
@@ -175,7 +176,10 @@ impl StreamCheckService {
     /// 官方供应商（`category == "official"`）base_url 故意留空（走客户端默认/OAuth 端点），
     /// 没有 cc-switch 能可靠探测的目标——这类供应商的连通检测按钮在前端已隐藏
     /// （见 `ProviderCard.tsx`），故此处对其提取失败直接报错即可，不做官方端点回退。
-    pub(super) fn resolve_base_url(app_type: &AppType, provider: &Provider) -> Result<String, AppError> {
+    pub(super) fn resolve_base_url(
+        app_type: &AppType,
+        provider: &Provider,
+    ) -> Result<String, AppError> {
         if provider.has_official_category() {
             return Err(AppError::Message(
                 "Official providers do not expose a reachability-check target".to_string(),

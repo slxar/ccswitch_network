@@ -227,7 +227,8 @@ pub async fn status(
     if !remote {
         return Ok(status);
     }
-    let client = crate::proxy::http_client::no_redirect()?;
+    let client =
+        crate::proxy::proxy_scope::for_agent("dsh").sync(crate::proxy::http_client::no_redirect)?;
     let (profile, balance) = tokio::join!(
         platform_request(
             client.get(format!("{origin}/auth-api/v0/users/current")),
@@ -271,7 +272,8 @@ pub async fn sign_out() -> Result<(), String> {
         // Local sign-out must still work for an unsupported issuer, without contacting it.
         return Ok(());
     };
-    let request = crate::proxy::http_client::no_redirect()?
+    let request = crate::proxy::proxy_scope::for_agent("dsh")
+        .sync(crate::proxy::http_client::no_redirect)?
         .post(format!("{origin}/auth-api/v0/users/logout"));
     if let Err(PlatformError::Failed(error)) = platform_request(request, &token).await {
         log::warn!("DeepSeek account remote sign-out failed: {error}");
@@ -326,7 +328,9 @@ impl Pkce {
 }
 
 async fn platform_call(method: &str, body: Value) -> Result<Value, PlatformError> {
-    let client = crate::proxy::http_client::no_redirect().map_err(PlatformError::Failed)?;
+    let client = crate::proxy::proxy_scope::for_agent("dsh")
+        .sync(crate::proxy::http_client::no_redirect)
+        .map_err(PlatformError::Failed)?;
     read_platform(identity_headers(
         client
             .post(format!("{PLATFORM_ORIGIN}/auth-api/v0/dsh/{method}"))

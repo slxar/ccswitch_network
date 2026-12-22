@@ -6539,6 +6539,28 @@ mod system_proxy_quit {
         assert_eq!(http_client::generation(), generation);
     }
 
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn direct_provider_bypasses_unreachable_proxy_without_changing_other_attempts() {
+        use crate::proxy::proxy_scope::Route;
+
+        let _env = SystemProxyEnv::enter();
+        let url = non_loopback_url(&test_support::spawn_ok_server());
+        http_client::apply_proxy(Some("http://127.0.0.1:1")).unwrap();
+        let generation = http_client::generation();
+        let forwarder = test_forwarder(Duration::from_secs(5), Duration::from_secs(5));
+
+        for streaming in [false, true] {
+            let (direct, proxied) = tokio::join!(
+                Route::Direct.run(send(&forwarder, &url, streaming)),
+                Route::Global.run(send(&forwarder, &url, streaming))
+            );
+            assert_eq!(direct.unwrap().status().as_u16(), 200);
+            assert!(matches!(proxied, Err(ProxyError::ForwardFailed(_))));
+        }
+        assert_eq!(http_client::generation(), generation);
+    }
+
     /// 用户显式配置的代理不通时不绕过它：上游直连本来能通，也不该偷偷换成直连
     #[tokio::test]
     #[serial_test::serial]

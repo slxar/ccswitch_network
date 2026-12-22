@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import {
   type ComponentProps,
   useState,
@@ -31,11 +32,7 @@ import {
   TokenLimitInput,
   fieldErrorProps,
 } from "./shared";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import { opencodeNpmPackages } from "@/config/opencodeProviderPresets";
 import { cn } from "@/lib/utils";
 import { isPlainObject } from "@/lib/requestOverrides";
@@ -337,6 +334,7 @@ export function OpenCodeFormFields({
   errorFor,
   onModelIdIssue,
 }: OpenCodeFormFieldsProps) {
+  const { fetchModelsForConfig } = useProviderModels();
   const { t } = useTranslation();
   const npmError = errorFor?.(OPENCODE_FIELD_IDS.npm);
   const baseUrlError = errorFor?.(OPENCODE_FIELD_IDS.baseUrl);

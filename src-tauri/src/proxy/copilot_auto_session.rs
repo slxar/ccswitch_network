@@ -202,7 +202,8 @@ impl AutoSessionManager {
         );
 
         let response = CopilotAutoClient::resolve(
-            &crate::proxy::http_client::get_for_url(&key.api_base),
+            &crate::proxy::proxy_scope::for_agent("copilot")
+                .sync(|| crate::proxy::http_client::get_for_url(&key.api_base)),
             &key.api_base,
             copilot_token,
             prompt,

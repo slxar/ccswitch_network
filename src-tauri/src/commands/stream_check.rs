@@ -31,7 +31,10 @@ pub async fn stream_check_provider(
 
     // Copilot 端点是动态的（随 OAuth token 解析），需预先取出 host 再探测；
     // 其余供应商传 None，由服务层从 settings_config 提取 base_url。无需鉴权。
-    let base_url_override = resolve_copilot_base_url_override(provider, &copilot_state).await?;
+    let base_url_override =
+        crate::proxy::proxy_scope::for_provider(app_type.as_str(), &provider_id)
+            .run(resolve_copilot_base_url_override(provider, &copilot_state))
+            .await?;
     StreamCheckService::check_with_retry(
         &app_type,
         provider,
@@ -90,8 +93,13 @@ pub async fn test_provider_model(
         Some(text) => ModelTestPrompt::Custom(text),
         None => ModelTestPrompt::Quick,
     };
-    let (provider, auth) = model_test_provider(&state, &codex_state, &app, &provider_id).await?;
-    test_model(&app, &provider, model, auth.as_ref(), prompt).await
+    crate::proxy::proxy_scope::for_provider(app.as_str(), &provider_id)
+        .run(async {
+            let (provider, auth) =
+                model_test_provider(&state, &codex_state, &app, &provider_id).await?;
+            test_model(&app, &provider, model, auth.as_ref(), prompt).await
+        })
+        .await
 }
 
 #[tauri::command]
@@ -104,8 +112,13 @@ pub async fn fingerprint_provider_model(
 ) -> Result<ModelFingerprintResult, String> {
     let app = app_type.parse::<AppType>().map_err(|e| e.to_string())?;
     let model = diagnostic_model(&model)?;
-    let (provider, auth) = model_test_provider(&state, &codex_state, &app, &provider_id).await?;
-    fingerprint_model(&app, &provider, model, auth.as_ref()).await
+    crate::proxy::proxy_scope::for_provider(app.as_str(), &provider_id)
+        .run(async {
+            let (provider, auth) =
+                model_test_provider(&state, &codex_state, &app, &provider_id).await?;
+            fingerprint_model(&app, &provider, model, auth.as_ref()).await
+        })
+        .await
 }
 
 async fn model_test_provider(
@@ -166,8 +179,12 @@ pub async fn test_chatgpt_account_model(
     model: String,
 ) -> Result<ProviderModelTestResult, String> {
     let model = diagnostic_model(&model)?;
-    let (token, account) = chatgpt_test_credentials(&state, account_id.trim()).await?;
-    test_chatgpt_model(model, &token, Some(&account), None, ModelTestPrompt::Quick).await
+    crate::proxy::proxy_scope::for_agent("codex")
+        .run(async {
+            let (token, account) = chatgpt_test_credentials(&state, account_id.trim()).await?;
+            test_chatgpt_model(model, &token, Some(&account), None, ModelTestPrompt::Quick).await
+        })
+        .await
 }
 
 async fn chatgpt_test_credentials(

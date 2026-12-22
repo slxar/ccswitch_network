@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import { useTranslation } from "react-i18next";
 import { useState, useRef, useCallback, useMemo } from "react";
 import { FormLabel } from "@/components/ui/form";
@@ -26,11 +27,7 @@ import {
 } from "./shared";
 import { REQUIRED_LABEL } from "./BasicFormFields";
 import { positiveInteger } from "@/lib/modelMetadata";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import {
   hermesApiModes,
   type HermesApiMode,
@@ -113,6 +110,7 @@ export function HermesFormFields({
   onRateLimitDelayChange,
   errorFor,
 }: HermesFormFieldsProps) {
+  const { fetchModelsForConfig } = useProviderModels();
   const { t } = useTranslation();
   const [expandedModelKeys, setExpandedModelKeys] = useState<Set<string>>(
     new Set(),

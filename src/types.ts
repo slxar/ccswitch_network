@@ -438,7 +438,18 @@ export interface FetchedExchangeRates {
 
 // 应用设置类型（用于设置对话框与 Tauri API）
 // 存储在本地 ~/.cc-switch/settings.json，不随数据库同步
+export type ProxyRoute = "global" | "direct";
+
 export interface Settings {
+  proxyRoutes?: Partial<
+    Record<
+      AppId,
+      {
+        default: ProxyRoute;
+        providers: Record<string, ProxyRoute>;
+      }
+    >
+  >;
   // ===== 设备级 UI 设置 =====
   // 是否在系统托盘（macOS 菜单栏）显示图标
   showInTray: boolean;

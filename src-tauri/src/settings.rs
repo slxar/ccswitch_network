@@ -683,6 +683,8 @@ pub struct AppSettings {
     /// 分别控制主界面（卡片、明细弹窗、授权中心）与托盘面板是否展示时间进度提示（#10674）
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quota_pace_display: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub proxy_routes: BTreeMap<String, crate::proxy::proxy_scope::AgentRoutes>,
     /// Additional IANA time zone for quota reset times. Unset shows local time only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quota_reset_time_zone: Option<String>,
@@ -905,6 +907,7 @@ impl Default for AppSettings {
             workbuddy_edition: None,
             quota_display: None,
             quota_pace_display: None,
+            proxy_routes: BTreeMap::new(),
             quota_reset_time_zone: None,
             official_quota_manual_only: false,
             visible_apps: None,
@@ -1283,6 +1286,33 @@ pub(crate) fn resolve_override_path(raw: &str) -> PathBuf {
     }
 
     PathBuf::from(raw)
+}
+
+pub(crate) fn forget_provider_route(app: &str, id: &str) -> Result<(), AppError> {
+    if !read_settings()
+        .proxy_routes
+        .get(app)
+        .is_some_and(|routes| routes.contains(id))
+    {
+        return Ok(());
+    }
+    mutate_settings(|settings| {
+        if settings
+            .proxy_routes
+            .get_mut(app)
+            .is_some_and(|routes| routes.remove(id))
+        {
+            settings.proxy_routes.remove(app);
+        }
+    })
+}
+
+pub(crate) fn proxy_route(app: &str, provider: Option<&str>) -> crate::proxy::proxy_scope::Route {
+    read_settings()
+        .proxy_routes
+        .get(app)
+        .map(|r| r.resolve(provider))
+        .unwrap_or_default()
 }
 
 pub fn get_settings() -> AppSettings {

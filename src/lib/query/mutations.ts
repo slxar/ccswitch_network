@@ -391,6 +391,7 @@ export const useDeleteProviderMutation = (appId: AppId) => {
       return extractClientConfigChanged(mutation);
     },
     onSuccess: async (clientConfigChanged) => {
+      await queryClient.invalidateQueries({ queryKey: ["settings"] });
       await queryClient.invalidateQueries({ queryKey: ["providers", appId] });
 
       if (appId === "opencode") {

@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -17,11 +18,7 @@ import JsonEditor from "@/components/JsonEditor";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useCommittableRef } from "@/hooks/useLatestRef";
 import { useModelMetadataFill } from "@/hooks/useModelMetadataFill";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import { cn } from "@/lib/utils";
 import { useProvidersQuery } from "@/lib/query/queries";
 import type { ProviderFormData } from "@/lib/schemas/provider";
@@ -166,6 +163,7 @@ export function WorkBuddyProviderForm({
   onAccountLoginChange,
   onManageAuthAccounts,
 }: ProviderFormProps) {
+  const { fetchModelsForConfig } = useProviderModels();
   const { t } = useTranslation();
   const isDarkMode = useDarkMode();
   // 官方登录卡存的是空对象，表单里的模型字段按默认值补齐（保存时不用它）

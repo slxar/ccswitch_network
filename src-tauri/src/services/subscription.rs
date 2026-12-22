@@ -492,7 +492,7 @@ const KNOWN_TIERS: &[&str] = &[
 /// 成功值）；确定性失败（鉴权/非 2xx/响应体非法 JSON）返回 `Ok(success:false)`。
 /// codex/gemini 两个查询函数遵守同一约定。
 async fn query_claude_quota(access_token: &str) -> Result<SubscriptionQuota, String> {
-    let client = crate::proxy::http_client::get();
+    let client = crate::proxy::proxy_scope::for_agent("claude").client();
 
     let resp = client
         .get("https://api.anthropic.com/api/oauth/usage")
@@ -1084,7 +1084,8 @@ async fn query_codex_reset_credits(
     access_token: &str,
     account_id: Option<&str>,
 ) -> Option<ResetCredits> {
-    let mut req = crate::proxy::http_client::get()
+    let mut req = crate::proxy::proxy_scope::for_agent("codex")
+        .client()
         .get("https://chatgpt.com/backend-api/wham/rate-limit-reset-credits")
         .header("Authorization", format!("Bearer {access_token}"))
         .header("User-Agent", "codex-cli")
@@ -1122,7 +1123,8 @@ pub(crate) async fn redeem_codex_reset(
     request_id: uuid::Uuid,
 ) -> Result<(), String> {
     redeem_codex_reset_request(
-        crate::proxy::http_client::no_redirect()?
+        crate::proxy::proxy_scope::for_agent("codex")
+            .sync(crate::proxy::http_client::no_redirect)?
             .post("https://chatgpt.com/backend-api/wham/rate-limit-reset-credits/consume"),
         access_token,
         account_id,
@@ -1228,7 +1230,7 @@ pub(crate) async fn query_codex_usage(
     tool_label: &str,
     expired_message: &str,
 ) -> Result<SubscriptionQuota, String> {
-    let client = crate::proxy::http_client::get();
+    let client = crate::proxy::proxy_scope::for_agent("codex").client();
 
     let mut req = client
         .get("https://chatgpt.com/backend-api/wham/usage")
@@ -1535,7 +1537,7 @@ async fn refresh_gemini_token(refresh_token: &str) -> Option<String> {
     if client_id.trim().is_empty() || client_secret.trim().is_empty() {
         return None;
     }
-    let client = crate::proxy::http_client::get();
+    let client = crate::proxy::proxy_scope::for_agent("gemini").client();
 
     let resp = client
         .post("https://oauth2.googleapis.com/token")
@@ -1652,7 +1654,7 @@ fn gemini_subscription_required(body: &str) -> bool {
 /// 1. loadCodeAssist → 获取 cloudaicompanionProject
 /// 2. retrieveUserQuota → 获取按模型分桶的配额数据
 async fn query_gemini_quota(access_token: &str) -> Result<SubscriptionQuota, String> {
-    let client = crate::proxy::http_client::get();
+    let client = crate::proxy::proxy_scope::for_agent("gemini").client();
 
     // ── Step 1: loadCodeAssist 获取项目 ID ──
     let load_resp = client
@@ -1927,8 +1929,9 @@ pub async fn get_claude_account_quota(
         snapshot::store::Slot::Default { .. } => None,
         snapshot::store::Slot::Account(dir) => Some(dir.clone()),
     };
+    let route = crate::proxy::proxy_scope::for_agent("claude");
     let cached = tokio::task::spawn_blocking(move || {
-        let ran = usage::refresh_via_cli(&account, config_dir.as_deref());
+        let ran = route.sync(|| usage::refresh_via_cli(&account, config_dir.as_deref()));
         // Claude Code 刷新时会续上登录：记下新的过期时间，免得界面按旧的报「要重新登录」
         if let Some(dir) = config_dir.filter(|_| ran && !snapshot::is_live(&account)) {
             snapshot::note_login_expiry(&data_dir_for_expiry, &account, &dir);
@@ -1956,10 +1959,11 @@ async fn get_local_claude_quota() -> Result<SubscriptionQuota, String> {
     {
         return Ok(direct);
     }
-    let cached = tokio::task::spawn_blocking(|| {
+    let route = crate::proxy::proxy_scope::for_agent("claude");
+    let cached = tokio::task::spawn_blocking(move || {
         let slot = snapshot::store::Slot::default_slot();
         let account = snapshot::default_owner(&slot)?;
-        usage::refresh_via_cli(&account, None);
+        route.sync(|| usage::refresh_via_cli(&account, None));
         usage::read_cached(&slot.global_config(), account_uuid_of(&account))
     })
     .await

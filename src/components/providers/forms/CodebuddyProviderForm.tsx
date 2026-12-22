@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -14,11 +15,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import { useModelMetadataFill } from "@/hooks/useModelMetadataFill";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import { useProvidersQuery } from "@/lib/query/queries";
 import type { ProviderFormData } from "@/lib/schemas/provider";
 import {
@@ -114,6 +111,7 @@ export function CodebuddyProviderForm({
   onAccountLoginChange,
   onManageAuthAccounts,
 }: ProviderFormProps) {
+  const { fetchModelsForConfig } = useProviderModels();
   const { t } = useTranslation();
   const isDarkMode = useDarkMode();
   const [config, setConfig] = useState<CodebuddyModelConfig>(

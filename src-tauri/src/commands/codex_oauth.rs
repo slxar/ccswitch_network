@@ -118,13 +118,15 @@ pub async fn get_codex_oauth_subscription_expiry(
         .map_err(|_| "ChatGPT account workspace is unavailable".to_string())?;
 
     const URL: &str = "https://chatgpt.com/backend-api/subscriptions";
-    let client = crate::proxy::http_client::build_for_url(
-        reqwest::Client::builder()
-            .http1_only()
-            .redirect(reqwest::redirect::Policy::none())
-            .timeout(std::time::Duration::from_secs(10)),
-        URL,
-    )?;
+    let client = crate::proxy::proxy_scope::for_agent("codex").sync(|| {
+        crate::proxy::http_client::build_for_url(
+            reqwest::Client::builder()
+                .http1_only()
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(std::time::Duration::from_secs(10)),
+            URL,
+        )
+    })?;
     let response = client
         .get(URL)
         .query(&[("account_id", &workspace)])
@@ -162,32 +164,41 @@ pub async fn get_codex_oauth_subscription_expiry(
 /// 暴露的模型列表端点。
 #[tauri::command(rename_all = "camelCase")]
 pub async fn get_codex_oauth_models(
+    proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     account_id: Option<String>,
     state: State<'_, CodexOAuthState>,
 ) -> Result<Vec<FetchedModel>, String> {
-    let manager = &state.0;
-    let resolved = match account_id
-        .as_deref()
-        .map(str::trim)
-        .filter(|id| !id.is_empty())
-    {
-        Some(id) => Some(id.to_string()),
-        None => manager.default_account_id().await,
-    };
-    let Some(id) = resolved else {
-        return Err("No ChatGPT account available".to_string());
-    };
+    crate::proxy::proxy_scope::target(proxy_target, "codex")
+        .run(async {
+            let manager = &state.0;
+            let resolved = match account_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|id| !id.is_empty())
+            {
+                Some(id) => Some(id.to_string()),
+                None => manager.default_account_id().await,
+            };
+            let Some(id) = resolved else {
+                return Err("No ChatGPT account available".to_string());
+            };
 
-    let token = manager
-        .get_valid_token_for_account(&id)
-        .await
-        .map_err(|e| format!("Codex OAuth token unavailable: {e}"))?;
-    let chatgpt_account_id = manager
-        .chatgpt_account_id_for_account(&id)
-        .await
-        .map_err(|e| e.to_string())?;
+            let token = manager
+                .get_valid_token_for_account(&id)
+                .await
+                .map_err(|e| format!("Codex OAuth token unavailable: {e}"))?;
+            let chatgpt_account_id = manager
+                .chatgpt_account_id_for_account(&id)
+                .await
+                .map_err(|e| e.to_string())?;
 
-    crate::services::codex_oauth_models::fetch_models_with_token(&token, &chatgpt_account_id).await
+            crate::services::codex_oauth_models::fetch_models_with_token(
+                &token,
+                &chatgpt_account_id,
+            )
+            .await
+        })
+        .await
 }
 
 #[tauri::command(rename_all = "camelCase")]

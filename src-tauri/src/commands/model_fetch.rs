@@ -21,6 +21,7 @@ pub struct OpenCodeModelRef {
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn get_agy_models(
+    proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     apiKey: Option<String>,
     baseUrl: Option<String>,
 ) -> Result<Vec<FetchedModel>, String> {
@@ -37,7 +38,8 @@ pub async fn get_agy_models(
         .ok_or_else(|| {
             "Antigravity CLI is unavailable or disabled; check Apps settings".to_string()
         })?;
-    let mut command = crate::agy_config::background_command(&path);
+    let mut command = crate::proxy::proxy_scope::target(proxy_target, "agy")
+        .sync(|| crate::agy_config::background_command(&path));
     crate::agy_config::isolate_windows_background_exe(&mut command, &path);
     command
         .kill_on_drop(true)
@@ -190,6 +192,7 @@ fn parse_opencode_models(output: &str) -> Vec<OpenCodeModelRef> {
 #[allow(clippy::too_many_arguments)]
 #[tauri::command(rename_all = "camelCase")]
 pub async fn fetch_models_for_config(
+    proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     base_url: String,
     api_key: String,
     is_full_url: Option<bool>,
@@ -199,21 +202,25 @@ pub async fn fetch_models_for_config(
     request_headers: Option<BTreeMap<String, String>>,
     include_non_chat_models: Option<bool>,
 ) -> Result<Vec<FetchedModel>, String> {
-    // 与转发 / 检测路径共用 parse_custom_user_agent：非法 UA 静默忽略（不阻断取模型）。
-    let user_agent = crate::provider::parse_custom_user_agent(custom_user_agent.as_deref())
-        .ok()
-        .flatten();
-    model_fetch::fetch_models(
-        &base_url,
-        &api_key,
-        is_full_url.unwrap_or(false),
-        models_url.as_deref(),
-        user_agent,
-        api_format.as_deref(),
-        request_headers.as_ref(),
-        include_non_chat_models.unwrap_or(false),
-    )
-    .await
+    crate::proxy::proxy_scope::target(proxy_target, "")
+        .run(async {
+            // 与转发 / 检测路径共用 parse_custom_user_agent：非法 UA 静默忽略（不阻断取模型）。
+            let user_agent = crate::provider::parse_custom_user_agent(custom_user_agent.as_deref())
+                .ok()
+                .flatten();
+            model_fetch::fetch_models(
+                &base_url,
+                &api_key,
+                is_full_url.unwrap_or(false),
+                models_url.as_deref(),
+                user_agent,
+                api_format.as_deref(),
+                request_headers.as_ref(),
+                include_non_chat_models.unwrap_or(false),
+            )
+            .await
+        })
+        .await
 }
 
 #[cfg(test)]

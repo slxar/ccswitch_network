@@ -752,6 +752,7 @@ describe("UsageScriptModal Oh My Pi credentials", () => {
     expect(getBalance).toHaveBeenCalledWith(
       "https://api.deepseek.com/v1",
       "sk-omp",
+      { app: "omp", providerId: "cc-switch-demo" },
     );
   });
 });
@@ -820,6 +821,7 @@ describe("UsageScriptModal DeepSeek Harness credentials", () => {
       expect(getBalance).toHaveBeenCalledWith(
         "https://api.deepseek.com/v1",
         "sk-test-dsh",
+        { app: "dsh", providerId: dshProvider.id },
       );
     } finally {
       getBalance.mockRestore();
@@ -895,6 +897,7 @@ describe("UsageScriptModal WorkBuddy credentials", () => {
       expect(getBalance).toHaveBeenCalledWith(
         "https://api.deepseek.com/v1",
         "sk-test-workbuddy",
+        { app: "workbuddy", providerId: workbuddyProvider.id },
       );
     } finally {
       getBalance.mockRestore();
@@ -955,6 +958,7 @@ describe("UsageScriptModal CodeBuddy credentials", () => {
       expect(getBalance).toHaveBeenCalledWith(
         "https://api.deepseek.com/v1",
         "sk-test-codebuddy",
+        { app: "codebuddy", providerId: codebuddyProvider.id },
       );
     } finally {
       getBalance.mockRestore();
@@ -1036,6 +1040,7 @@ describe.each([
         expect(getBalance).toHaveBeenCalledWith(
           "https://api.deepseek.com/v1",
           apiKey,
+          { app: appId, providerId: `deepseek-${appId}` },
         );
       } finally {
         getBalance.mockRestore();

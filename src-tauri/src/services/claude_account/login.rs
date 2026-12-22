@@ -474,7 +474,7 @@ fn spawn_login(
 pub fn apply_account_env(cmd: &mut std::process::Command, config_dir: &Path) {
     clear_account_env(cmd);
     cmd.env("CLAUDE_CONFIG_DIR", config_dir);
-    apply_global_proxy_env(cmd);
+    crate::proxy::proxy_scope::for_agent("claude").sync(|| apply_global_proxy_env(cmd));
 }
 
 /// 把设置里的全局代理交给 Claude Code 子进程。
@@ -484,6 +484,7 @@ pub fn apply_account_env(cmd: &mut std::process::Command, config_dir: &Path) {
 /// 只传 http(s)：Claude Code 不支持 SOCKS 代理。大小写两套都设，Node 优先读小写。
 /// 没配全局代理时不动，子进程照旧继承 CC Switch 的环境变量。
 pub fn apply_global_proxy_env(cmd: &mut std::process::Command) {
+    crate::proxy::proxy_scope::current().clear_inherited_proxy(cmd);
     let Some(url) = crate::proxy::http_client::get_current_proxy_url() else {
         return;
     };

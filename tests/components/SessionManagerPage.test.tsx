@@ -835,6 +835,7 @@ describe("SessionManagerPage", () => {
 
     await waitFor(() =>
       expect(launch).toHaveBeenCalledWith({
+        app: "codex",
         command: "codex resume codex-session-1",
         cwd: "/mock/codex",
       }),

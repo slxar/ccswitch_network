@@ -62,6 +62,7 @@ pub(crate) async fn open_codebuddy_login_terminal() -> Result<(), String> {
         crate::commands::terminal_launch::launch_terminal_running(
             &login_command(),
             "codebuddy_login",
+            "codebuddy",
         )
     })
     .await

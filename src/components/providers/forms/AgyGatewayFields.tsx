@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import {
   useCallback,
   useEffect,
@@ -31,11 +32,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useCommittableRef } from "@/hooks/useLatestRef";
 import { useModelMetadataFill } from "@/hooks/useModelMetadataFill";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import {
   FetchedModelPicker,
   type FetchedModelSelection,
@@ -340,6 +337,7 @@ export function AgyGatewayFields({
   actionsRef,
   errorFor,
 }: AgyGatewayFieldsProps) {
+  const { fetchModelsForConfig } = useProviderModels();
   const { t } = useTranslation();
   const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);
   const [isFetching, setIsFetching] = useState(false);

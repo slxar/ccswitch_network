@@ -125,6 +125,7 @@ vi.mock("@/hooks/useImportExport", () => ({
 
 vi.mock("@/lib/query", () => ({
   useSettingsQuery: () => ({ data: savedSettings }),
+  useProvidersQuery: () => ({ data: { providers: {} } }),
 }));
 
 const restartMock = vi.fn().mockResolvedValue(true);

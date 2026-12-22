@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import { useTranslation } from "react-i18next";
 import { useState, useRef, useCallback } from "react";
 import { FormLabel } from "@/components/ui/form";
@@ -26,11 +27,7 @@ import {
 } from "./shared";
 import { REQUIRED_LABEL } from "./BasicFormFields";
 import { positiveInteger } from "@/lib/modelMetadata";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import { openclawApiProtocols } from "@/config/openclawProviderPresets";
 import type { ProviderCategory, OpenClawModel } from "@/types";
 import { useCommittableRef } from "@/hooks/useLatestRef";
@@ -90,6 +87,7 @@ export function OpenClawFormFields({
   onUserAgentChange,
   errorFor,
 }: OpenClawFormFieldsProps) {
+  const { fetchModelsForConfig } = useProviderModels();
   const { t } = useTranslation();
   const [expandedModels, setExpandedModels] = useState<Set<string>>(new Set());
   const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);

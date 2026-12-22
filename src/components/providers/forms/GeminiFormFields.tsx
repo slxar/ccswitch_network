@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormLabel } from "@/components/ui/form";
@@ -7,12 +8,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { toast } from "@/lib/toast";
 import EndpointSpeedTest from "./EndpointSpeedTest";
 import { ApiKeySection, EndpointField, ModelInputWithFetch } from "./shared";
-import {
-  fetchModelsForConfig,
-  getAgyModels,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import type { ProviderCategory } from "@/types";
 
 interface EndpointCandidate {
@@ -79,6 +75,7 @@ export function GeminiFormFields({
   onModelChange,
   speedTestEndpoints,
 }: GeminiFormFieldsProps) {
+  const { fetchModelsForConfig, getAgyModels } = useProviderModels();
   const { t } = useTranslation();
 
   const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);

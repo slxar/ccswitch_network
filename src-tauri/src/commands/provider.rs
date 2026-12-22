@@ -229,7 +229,11 @@ pub async fn delete_provider(
     let app_type = AppType::from_str(&app)?;
     run_db_task(&state, move |state| {
         let _edit = lock_provider_edit(&app_type).map_err(AppError::Message)?;
-        ProviderService::delete_with_outcome(state, app_type, &id)
+        let outcome = ProviderService::delete_with_outcome(state, app_type.clone(), &id)?;
+        if let Err(error) = crate::settings::forget_provider_route(app_type.as_str(), &id) {
+            log::warn!("Could not remove deleted provider's proxy override: {error}");
+        }
+        Ok::<_, AppError>(outcome)
     })
     .await
 }
@@ -666,14 +670,15 @@ pub async fn queryProviderUsage(
     //      不写失败快照、不 emit：保留上一份托盘快照，与前端 react-query reject
     //      保留上次 data 的语义一致；否则失败快照会经 useUsageCacheBridge 盲写
     //      回 query 缓存，抹掉 reject 本该保留的旧值。
-    let inner = query_provider_usage_inner(
-        &state,
-        &copilot_state,
-        &xai_state,
-        app_type.clone(),
-        &providerId,
-    )
-    .await;
+    let inner = crate::proxy::proxy_scope::for_provider(app_type.as_str(), &providerId)
+        .run(query_provider_usage_inner(
+            &state,
+            &copilot_state,
+            &xai_state,
+            app_type.clone(),
+            &providerId,
+        ))
+        .await;
     if let Ok(snapshot) = &inner {
         let payload = serde_json::json!({
             "kind": "script",
@@ -1008,19 +1013,20 @@ pub async fn testUsageScript(
     #[allow(non_snake_case)] templateType: Option<String>,
 ) -> Result<crate::provider::UsageResult, AppError> {
     let app_type = AppType::from_str(&app)?;
-    ProviderService::test_usage_script(
-        state.inner(),
-        app_type,
-        &providerId,
-        &scriptCode,
-        timeout.unwrap_or(10),
-        apiKey.as_deref(),
-        baseUrl.as_deref(),
-        accessToken.as_deref(),
-        userId.as_deref(),
-        templateType.as_deref(),
-    )
-    .await
+    crate::proxy::proxy_scope::for_provider(app_type.as_str(), &providerId)
+        .run(ProviderService::test_usage_script(
+            state.inner(),
+            app_type,
+            &providerId,
+            &scriptCode,
+            timeout.unwrap_or(10),
+            apiKey.as_deref(),
+            baseUrl.as_deref(),
+            accessToken.as_deref(),
+            userId.as_deref(),
+            templateType.as_deref(),
+        ))
+        .await
 }
 
 #[tauri::command]
@@ -1031,10 +1037,13 @@ pub fn read_live_provider_settings(app: String) -> Result<serde_json::Value, App
 
 #[tauri::command]
 pub async fn test_api_endpoints(
+    proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     urls: Vec<String>,
     #[allow(non_snake_case)] timeoutSecs: Option<u64>,
 ) -> Result<Vec<EndpointLatency>, AppError> {
-    SpeedtestService::test_endpoints(urls, timeoutSecs).await
+    crate::proxy::proxy_scope::target(proxy_target, "")
+        .run(async { SpeedtestService::test_endpoints(urls, timeoutSecs).await })
+        .await
 }
 
 #[tauri::command]

@@ -745,7 +745,8 @@ mod tests {
         });
 
         let result = CopilotAutoClient::resolve(
-            &crate::proxy::http_client::get_for_url(&base),
+            &crate::proxy::proxy_scope::for_agent("copilot")
+                .sync(|| crate::proxy::http_client::get_for_url(&base)),
             &base,
             "token",
             "hello",

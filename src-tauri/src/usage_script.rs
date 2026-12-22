@@ -34,6 +34,7 @@ pub async fn execute_usage_script(
     // reserved for this query (HTTP is bounded to 30s); async workers remain available.
     let base_url = base_url.to_owned();
     let executor = tokio::runtime::Handle::current();
+    let route = crate::proxy::proxy_scope::current();
     tokio::task::spawn_blocking(move || {
         let runtime = create_script_runtime()?;
         let context = Context::full(&runtime).map_err(|e| {
@@ -100,7 +101,8 @@ pub async fn execute_usage_script(
             )
         })?;
         validate_request_url(&request.url, &base_url, is_custom_template)?;
-        let response_data = executor.block_on(send_http_request(&request, timeout_secs))?;
+        let response_data =
+            executor.block_on(route.run(send_http_request(&request, timeout_secs)))?;
 
         // Network latency does not consume the extractor's CPU time budget.
         reset_script_deadline(&runtime)?;

@@ -16,11 +16,15 @@ export const vscodeApi = {
 
   async testApiEndpoints(
     urls: string[],
-    options?: { timeoutSecs?: number },
+    options?: {
+      timeoutSecs?: number;
+      proxyTarget?: { app: AppId; providerId?: string };
+    },
   ): Promise<EndpointLatencyResult[]> {
     return await invoke("test_api_endpoints", {
       urls,
       timeoutSecs: options?.timeoutSecs,
+      proxyTarget: options?.proxyTarget,
     });
   },
 

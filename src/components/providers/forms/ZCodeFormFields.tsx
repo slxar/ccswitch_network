@@ -1,3 +1,4 @@
+import { useProviderModels } from "./useProviderModels";
 import {
   type ComponentProps,
   useState,
@@ -18,11 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Plus, Trash2, ChevronRight } from "lucide-react";
 import { toast } from "@/lib/toast";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import {
   FetchedModelPicker,
   type FetchedModelSelection,
@@ -109,6 +106,7 @@ export function ZCodeFormFields({
   errorFor,
   onModelIdIssue,
 }: ZCodeFormFieldsProps) {
+  const { fetchModelsForConfig } = useProviderModels();
   const { t } = useTranslation();
 
   // Track which models have expanded details panel

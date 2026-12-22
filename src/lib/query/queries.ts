@@ -35,6 +35,7 @@ const sortProviders = (
 export const CLAUDE_DESKTOP_STATUS_QUERY_KEY = ["claudeDesktopStatus"] as const;
 
 export interface ProvidersQueryData {
+  providersUnavailable?: boolean;
   providers: Record<string, Provider>;
   currentProviderId: string;
 }
@@ -55,11 +56,13 @@ export const providersQueryOptions = (appId: AppId) => ({
   // 切回窗口要立刻重读。只想复用缓存的地方（如授权中心）在自己的订阅上加 staleTime。
   queryFn: async (): Promise<ProvidersQueryData> => {
     let providers: Record<string, Provider> = {};
+    let providersUnavailable = false;
     let currentProviderId = "";
 
     try {
       providers = await providersApi.getAll(appId);
     } catch (error) {
+      providersUnavailable = true;
       console.error("获取供应商列表失败:", error);
     }
 
@@ -70,6 +73,7 @@ export const providersQueryOptions = (appId: AppId) => ({
     }
 
     return {
+      ...(providersUnavailable && { providersUnavailable }),
       providers: sortProviders(providers),
       currentProviderId,
     };

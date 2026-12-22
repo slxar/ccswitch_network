@@ -134,7 +134,9 @@ impl Server {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .kill_on_drop(true);
-        crate::services::claude_account::login::apply_global_proxy_env(cmd.as_std_mut());
+        crate::proxy::proxy_scope::for_agent("codex").sync(|| {
+            crate::services::claude_account::login::apply_global_proxy_env(cmd.as_std_mut())
+        });
         let child = cmd.spawn().map_err(|_| "cli")?;
         Ok(Self {
             child,

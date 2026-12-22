@@ -16,7 +16,13 @@ export interface FetchedModel {
   isCopilotAuto?: boolean;
 }
 
+export interface ProxyTarget {
+  app: string;
+  providerId?: string;
+}
+
 export interface ModelFetchOptions {
+  proxyTarget?: ProxyTarget;
   apiFormat?: string;
   requestHeaders?: Record<string, string>;
   /** 保留中转标成图片 / 视频 / 向量的模型（默认滤掉，见 #10026）。 */
@@ -106,6 +112,7 @@ export async function fetchModelsForConfig(
     isFullUrl,
     modelsUrl,
     customUserAgent,
+    proxyTarget: options?.proxyTarget,
     apiFormat: options?.apiFormat,
     requestHeaders: options?.requestHeaders,
     includeNonChatModels: options?.includeNonChatModels,
@@ -116,11 +123,15 @@ export async function fetchModelsForConfig(
  * Models reported by the locally installed Antigravity runtime. With an API key it asks agy's
  * API-key mode, which only accepts its built-in Gemini models (by display name).
  */
-export async function getAgyModels(options?: {
-  apiKey?: string;
-  baseUrl?: string;
-}): Promise<FetchedModel[]> {
+export async function getAgyModels(
+  options?: {
+    apiKey?: string;
+    baseUrl?: string;
+  },
+  proxyTarget?: ProxyTarget,
+): Promise<FetchedModel[]> {
   return invoke("get_agy_models", {
+    proxyTarget,
     apiKey: options?.apiKey || null,
     baseUrl: options?.baseUrl || null,
   });
@@ -143,8 +154,10 @@ export async function getOpenCodeModels(): Promise<OpenCodeModelRef[]> {
  */
 export async function fetchCodexOauthModels(
   accountId?: string | null,
+  proxyTarget?: ProxyTarget,
 ): Promise<FetchedModel[]> {
   return invoke("get_codex_oauth_models", {
+    proxyTarget,
     accountId: accountId || null,
   });
 }
@@ -152,8 +165,10 @@ export async function fetchCodexOauthModels(
 /** 获取当前 xAI OAuth 账号可访问的模型列表。 */
 export async function fetchXaiOauthModels(
   accountId?: string | null,
+  proxyTarget?: ProxyTarget,
 ): Promise<FetchedModel[]> {
   return invoke("get_xai_oauth_models", {
+    proxyTarget,
     accountId: accountId || null,
   });
 }

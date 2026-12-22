@@ -718,7 +718,10 @@ const UsageScriptModal: React.FC<UsageScriptModalProps> = ({
         const baseUrl = providerCredentials.baseUrl ?? "";
         const apiKey = providerCredentials.apiKey ?? "";
         const { subscriptionApi } = await import("@/lib/api/subscription");
-        const result = await subscriptionApi.getBalance(baseUrl, apiKey);
+        const result = await subscriptionApi.getBalance(baseUrl, apiKey, {
+          app: appId,
+          providerId: provider.id,
+        });
         if (result.success && result.data && result.data.length > 0) {
           const summary = result.data
             .map((d) =>
@@ -765,6 +768,7 @@ const UsageScriptModal: React.FC<UsageScriptModalProps> = ({
           isZhipuTeam ? script.codingPlanProvider : undefined,
           isZhipuTeam ? script.teamOrganizationId : undefined,
           isZhipuTeam ? script.teamProjectId : undefined,
+          { app: appId, providerId: provider.id },
         );
         if (quota.success && quota.tiers.length > 0) {
           const summary = quota.tiers
@@ -817,8 +821,11 @@ const UsageScriptModal: React.FC<UsageScriptModalProps> = ({
           accountId = signedIn.accountId;
         }
         const usage = accountId
-          ? await copilotGetUsageForAccount(accountId)
-          : await copilotGetUsage();
+          ? await copilotGetUsageForAccount(accountId, {
+              app: appId,
+              providerId: provider.id,
+            })
+          : await copilotGetUsage({ app: appId, providerId: provider.id });
         const premium = usage.quota_snapshots.premium_interactions;
         const used = premium.entitlement - premium.remaining;
         const summary = `[${usage.copilot_plan}] ${t("usage.remaining")} ${premium.remaining}/${premium.entitlement} (${t("usageScript.resetDate")}: ${usage.quota_reset_date})`;

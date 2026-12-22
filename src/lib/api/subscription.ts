@@ -1,3 +1,4 @@
+import type { ProxyTarget } from "./model-fetch";
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AgyAccountQuota,
@@ -18,7 +19,9 @@ export const subscriptionApi = {
     invoke("get_subscription_quota", { tool, ...options }),
   getCodexOauthQuota: (accountId: string | null): Promise<SubscriptionQuota> =>
     invoke("get_codex_oauth_quota", { accountId }),
-  getCodexOauthSubscriptionExpiry: (accountId: string): Promise<number | null> =>
+  getCodexOauthSubscriptionExpiry: (
+    accountId: string,
+  ): Promise<number | null> =>
     invoke("get_codex_oauth_subscription_expiry", { accountId }),
   redeemCodexReset: (
     account: CodexResetAccount,
@@ -59,6 +62,7 @@ export const subscriptionApi = {
     codingPlanProvider?: string,
     teamOrganizationId?: string,
     teamProjectId?: string,
+    proxyTarget?: ProxyTarget,
   ): Promise<SubscriptionQuota> =>
     invoke("get_coding_plan_quota", {
       baseUrl,
@@ -68,10 +72,12 @@ export const subscriptionApi = {
       codingPlanProvider,
       teamOrganizationId,
       teamProjectId,
+      proxyTarget,
     }),
   getBalance: (
     baseUrl: string,
     apiKey: string,
+    proxyTarget?: ProxyTarget,
   ): Promise<import("@/types").UsageResult> =>
-    invoke("get_balance", { baseUrl, apiKey }),
+    invoke("get_balance", { baseUrl, apiKey, proxyTarget }),
 };

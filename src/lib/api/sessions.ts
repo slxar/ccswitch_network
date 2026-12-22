@@ -197,12 +197,14 @@ export const sessionsApi = {
   },
 
   async launchTerminal(options: {
+    app: string;
     command: string;
     cwd?: string | null;
     customConfig?: string | null;
   }): Promise<boolean> {
     const { command, cwd, customConfig } = options;
     return await invoke("launch_session_terminal", {
+      app: options.app,
       command,
       cwd,
       customConfig,

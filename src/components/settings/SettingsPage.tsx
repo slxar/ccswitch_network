@@ -38,6 +38,7 @@ import { WebdavSyncSection } from "@/components/settings/WebdavSyncSection";
 import { AboutSection } from "@/components/settings/AboutSection";
 import { RoutingSection } from "@/components/settings/sections/RoutingSection";
 import { PrivacyFilterConfigPanel } from "@/components/settings/PrivacyFilterConfigPanel";
+import { ProxyRoutes } from "./ProxyRoutes";
 import { GlobalProxySettings } from "@/components/settings/GlobalProxySettings";
 import { RemoteAccessSettings } from "@/components/settings/RemoteAccessSettings";
 import { IpDiagnostics } from "@/components/settings/IpDiagnostics";
@@ -557,6 +558,12 @@ export function SettingsPage({
             >
               <div className="rounded-panel border border-border bg-surface p-5">
                 <GlobalProxySettings />
+                {settings && (
+                  <ProxyRoutes
+                    routes={settings.proxyRoutes}
+                    onSave={handleAutoSave}
+                  />
+                )}
               </div>
             </SettingsBlock>
             <RemoteAccessSettings />

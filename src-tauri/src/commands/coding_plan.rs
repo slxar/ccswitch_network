@@ -2,6 +2,7 @@ use crate::services::subscription::SubscriptionQuota;
 
 #[tauri::command]
 pub async fn get_coding_plan_quota(
+    proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     base_url: String,
     api_key: String,
     // 火山方舟用控制面 AK/SK 签名查询用量；其他供应商不传，沿用 api_key。
@@ -12,14 +13,18 @@ pub async fn get_coding_plan_quota(
     team_organization_id: Option<String>,
     team_project_id: Option<String>,
 ) -> Result<SubscriptionQuota, String> {
-    crate::services::coding_plan::get_coding_plan_quota(
-        &base_url,
-        &api_key,
-        access_key_id.as_deref(),
-        secret_access_key.as_deref(),
-        coding_plan_provider.as_deref(),
-        team_organization_id.as_deref(),
-        team_project_id.as_deref(),
-    )
-    .await
+    crate::proxy::proxy_scope::target(proxy_target, "")
+        .run(async {
+            crate::services::coding_plan::get_coding_plan_quota(
+                &base_url,
+                &api_key,
+                access_key_id.as_deref(),
+                secret_access_key.as_deref(),
+                coding_plan_provider.as_deref(),
+                team_organization_id.as_deref(),
+                team_project_id.as_deref(),
+            )
+            .await
+        })
+        .await
 }

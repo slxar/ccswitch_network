@@ -755,9 +755,11 @@ mod tests {
             )
             .unwrap();
         }
-        assert!(crate::commands::model_fetch::get_agy_models(None, None)
-            .await
-            .is_err());
+        assert!(
+            crate::commands::model_fetch::get_agy_models(None, None, None)
+                .await
+                .is_err()
+        );
         assert!(!marker.exists());
     }
 

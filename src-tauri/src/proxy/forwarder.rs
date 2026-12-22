@@ -1462,6 +1462,18 @@ impl RequestForwarder {
         original_body: Option<&ForwardBody>,
         codex_upstream_format_out: &mut Option<CodexUpstreamFormat>,
     ) -> Result<(ProxyResponse, Option<String>, Option<String>), ProxyError> {
+        crate::proxy::proxy_scope::for_provider(attempt.app_type.as_str(), &attempt.provider.id)
+            .run(self.forward_scoped(attempt, body, original_body, codex_upstream_format_out))
+            .await
+    }
+
+    async fn forward_scoped(
+        &self,
+        attempt: &Attempt<'_>,
+        body: Value,
+        original_body: Option<&ForwardBody>,
+        codex_upstream_format_out: &mut Option<CodexUpstreamFormat>,
+    ) -> Result<(ProxyResponse, Option<String>, Option<String>), ProxyError> {
         let started = tokio::time::Instant::now();
         // A rectified body cannot be recovered from the original wire bytes.
         // Keep it only on Copilot paths, which can retry after a 401.

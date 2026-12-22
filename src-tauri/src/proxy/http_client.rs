@@ -178,6 +178,9 @@ pub fn apply_proxy(proxy_url: Option<&str>) -> Result<(), String> {
 /// 配置了显式代理时返回 `None`：显式代理由用户管理，新建只会得到同样的配置。
 /// 返回值带新建时看到的全局代际。
 pub(crate) fn system_proxy_candidate() -> Option<(Client, u64)> {
+    if super::proxy_scope::direct() {
+        return None;
+    }
     let generation = {
         let state = PROXY_STATE.read().ok()?;
         if state.proxy_url.is_some() {
@@ -225,6 +228,9 @@ fn fallback_client() -> Client {
 
 /// 获取配置了代理的客户端。未设置代理时，客户端跟随系统代理。
 pub fn get() -> Client {
+    if super::proxy_scope::direct() {
+        return direct_client();
+    }
     PROXY_STATE
         .read()
         .ok()
@@ -247,7 +253,7 @@ pub fn get_for_url(url: &str) -> Client {
 
 /// 从同一份配置读取转发所需的代理 URL 和客户端。本机地址使用直连客户端。
 pub(crate) fn upstream_for_url(url: &str) -> (Option<String>, Client) {
-    if is_loopback_url(url) {
+    if super::proxy_scope::direct() || is_loopback_url(url) {
         return (None, direct_client());
     }
     PROXY_STATE
@@ -260,10 +266,10 @@ pub(crate) fn upstream_for_url(url: &str) -> (Option<String>, Client) {
 fn direct_client() -> Client {
     DIRECT_CLIENT
         .get_or_init(|| {
-            base_builder().no_proxy().build().unwrap_or_else(|e| {
-                log::warn!("[GlobalProxy] Failed to build direct client: {e}");
-                Client::new()
-            })
+            base_builder()
+                .no_proxy()
+                .build()
+                .expect("Failed to initialize the direct HTTP client")
         })
         .clone()
 }
@@ -299,6 +305,9 @@ fn host_is_loopback(host: &str) -> bool {
 ///
 /// 返回当前配置的代理 URL，None 表示未显式配置代理（默认跟随系统代理）。
 pub fn get_current_proxy_url() -> Option<String> {
+    if super::proxy_scope::direct() {
+        return None;
+    }
     PROXY_STATE
         .read()
         .ok()
@@ -389,6 +398,9 @@ fn direct_no_redirect_client() -> Result<Client, String> {
 /// 不跟随重定向的客户端，代理设置与全局客户端一致。带自定义凭据请求头（如 `x-dsh-auth-token`）
 /// 的请求用它：reqwest 跨主机重定向时只剥掉标准认证头，自定义头会被带到新主机。
 pub fn no_redirect() -> Result<Client, String> {
+    if super::proxy_scope::direct() {
+        return direct_no_redirect_client();
+    }
     get_or_init_secondary(SecondarySlot::NoRedirect)
 }
 
@@ -396,6 +408,13 @@ pub fn no_redirect() -> Result<Client, String> {
 /// 带 `Authorization` 的请求用它：reqwest 只在换主机或换端口时去掉认证头，同主机
 /// 同端口从 https 跳到 http（非默认端口时会发生）会把凭据明文发出去。
 pub fn https_only() -> Result<Client, String> {
+    if super::proxy_scope::direct() {
+        return base_builder()
+            .https_only(true)
+            .no_proxy()
+            .build()
+            .map_err(|e| e.to_string());
+    }
     get_or_init_secondary(SecondarySlot::HttpsOnly)
 }
 
@@ -417,7 +436,7 @@ pub(crate) fn no_redirect_with_proxy(
 /// 用调用方自己的参数建客户端，代理规则同 [`get_for_url`]：本机地址直连，其余走设置里的
 /// 全局代理，没配时跟随系统代理。
 pub(crate) fn build_for_url(builder: reqwest::ClientBuilder, url: &str) -> Result<Client, String> {
-    if is_loopback_url(url) {
+    if super::proxy_scope::direct() || is_loopback_url(url) {
         return builder
             .no_proxy()
             .build()
