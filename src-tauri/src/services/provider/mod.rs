@@ -7307,6 +7307,7 @@ impl ProviderService {
                 == Some(original_id.as_str());
             state.db.save_provider(&app_type, &provider)?;
             state.db.delete_provider(&app_type, &original_id)?;
+            crate::settings::rename_provider_route(app_type.as_str(), &original_id, &provider.id)?;
 
             if was_current {
                 crate::settings::set_current_provider(&app_type, Some(provider.id.as_str()))?;
@@ -7661,7 +7662,9 @@ impl ProviderService {
         if let Some(Ok(provider)) = state.db.read_provider(&app_type, id)? {
             official_account_cards::ensure_card_deletable(&app_type, &provider)?;
         }
-        Self::delete_inner(state, app_type, id)
+        let outcome = Self::delete_inner(state, app_type.clone(), id)?;
+        crate::settings::forget_provider_routes(app_type.as_str(), &[id]);
+        Ok(outcome)
     }
 
     fn delete_inner(
@@ -9573,6 +9576,12 @@ impl ProviderService {
         Ok(true)
     }
 
+    fn delete_universal_child(state: &AppState, app: AppType, id: &str) -> Result<(), AppError> {
+        state.db.delete_provider(&app, id)?;
+        crate::settings::forget_provider_routes(app.as_str(), &[id]);
+        Ok(())
+    }
+
     /// 删除统一供应商
     pub fn delete_universal(state: &AppState, id: &str) -> Result<bool, AppError> {
         // 获取统一供应商（用于删除生成的子供应商）
@@ -9585,15 +9594,15 @@ impl ProviderService {
         if let Some(p) = provider {
             if p.apps.claude {
                 let claude_id = format!("universal-claude-{id}");
-                let _ = state.db.delete_provider(&AppType::Claude, &claude_id);
+                Self::delete_universal_child(state, AppType::Claude, &claude_id)?;
             }
             if p.apps.codex {
                 let codex_id = format!("universal-codex-{id}");
-                let _ = state.db.delete_provider(&AppType::Codex, &codex_id);
+                Self::delete_universal_child(state, AppType::Codex, &codex_id)?;
             }
             if p.apps.gemini {
                 let gemini_id = format!("universal-gemini-{id}");
-                let _ = state.db.delete_provider(&AppType::Gemini, &gemini_id);
+                Self::delete_universal_child(state, AppType::Gemini, &gemini_id)?;
             }
         }
 
@@ -9639,7 +9648,7 @@ impl ProviderService {
         } else {
             // 如果禁用了 Claude，删除对应的子供应商
             let claude_id = format!("universal-claude-{id}");
-            let _ = state.db.delete_provider(&AppType::Claude, &claude_id);
+            Self::delete_universal_child(state, AppType::Claude, &claude_id)?;
         }
 
         // 同步到 Codex
@@ -9666,7 +9675,7 @@ impl ProviderService {
             );
         } else {
             let codex_id = format!("universal-codex-{id}");
-            let _ = state.db.delete_provider(&AppType::Codex, &codex_id);
+            Self::delete_universal_child(state, AppType::Codex, &codex_id)?;
         }
 
         // 同步到 Gemini
@@ -9693,7 +9702,7 @@ impl ProviderService {
             );
         } else {
             let gemini_id = format!("universal-gemini-{id}");
-            let _ = state.db.delete_provider(&AppType::Gemini, &gemini_id);
+            Self::delete_universal_child(state, AppType::Gemini, &gemini_id)?;
         }
 
         if live_failures.is_empty() {

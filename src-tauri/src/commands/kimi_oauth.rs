@@ -58,6 +58,7 @@ pub async fn kimi_oauth_remove(
     let result = state
         .remove(&account_id, || {
             app_state.db.delete_provider(&AppType::Kimi, &account_id)?;
+            crate::settings::forget_provider_routes(AppType::Kimi.as_str(), &[&account_id]);
             Ok(())
         })
         .await;

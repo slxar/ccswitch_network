@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { renderWithQueryClient } from "../utils/testQueryClient";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UniversalProviderPanel } from "@/components/universal/UniversalProviderPanel";
@@ -67,7 +68,7 @@ describe("UniversalProviderPanel duplicate", () => {
     const user = userEvent.setup();
     api.upsert.mockResolvedValue(undefined);
     api.sync.mockRejectedValue(new Error("config.toml is not writable"));
-    render(<UniversalProviderPanel />);
+    renderWithQueryClient(<UniversalProviderPanel />);
 
     const duplicate = await screen.findByRole("button", {
       name: "universalProvider.duplicate",
@@ -90,7 +91,7 @@ describe("UniversalProviderPanel duplicate", () => {
   it("reports a failed save as an error", async () => {
     const user = userEvent.setup();
     api.upsert.mockRejectedValue(new Error("db locked"));
-    render(<UniversalProviderPanel />);
+    renderWithQueryClient(<UniversalProviderPanel />);
 
     await user.click(
       await screen.findByRole("button", {
@@ -121,7 +122,7 @@ describe("UniversalProviderPanel save and sync", () => {
   });
 
   const editAndSave = async (user: ReturnType<typeof userEvent.setup>) => {
-    render(<UniversalProviderPanel />);
+    renderWithQueryClient(<UniversalProviderPanel />);
     await user.click(
       await screen.findByRole("button", { name: "common.edit" }),
     );

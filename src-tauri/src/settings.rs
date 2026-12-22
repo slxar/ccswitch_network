@@ -1288,11 +1288,11 @@ pub(crate) fn resolve_override_path(raw: &str) -> PathBuf {
     PathBuf::from(raw)
 }
 
-pub(crate) fn forget_provider_route(app: &str, id: &str) -> Result<(), AppError> {
+pub(crate) fn rename_provider_route(app: &str, old: &str, new: &str) -> Result<(), AppError> {
     if !read_settings()
         .proxy_routes
         .get(app)
-        .is_some_and(|routes| routes.contains(id))
+        .is_some_and(|routes| routes.contains(old) || routes.contains(new))
     {
         return Ok(());
     }
@@ -1300,11 +1300,33 @@ pub(crate) fn forget_provider_route(app: &str, id: &str) -> Result<(), AppError>
         if settings
             .proxy_routes
             .get_mut(app)
-            .is_some_and(|routes| routes.remove(id))
+            .is_some_and(|routes| routes.rename(old, new))
         {
             settings.proxy_routes.remove(app);
         }
     })
+}
+
+pub(crate) fn forget_provider_routes(app: &str, ids: &[impl AsRef<str>]) {
+    if !read_settings()
+        .proxy_routes
+        .get(app)
+        .is_some_and(|routes| ids.iter().any(|id| routes.contains(id.as_ref())))
+    {
+        return;
+    }
+    if let Err(error) = mutate_settings(|settings| {
+        if let Some(routes) = settings.proxy_routes.get_mut(app) {
+            for id in ids {
+                if routes.remove(id.as_ref()) {
+                    settings.proxy_routes.remove(app);
+                    break;
+                }
+            }
+        }
+    }) {
+        log::warn!("Could not remove deleted provider proxy overrides: {error}");
+    }
 }
 
 pub(crate) fn proxy_route(app: &str, provider: Option<&str>) -> crate::proxy::proxy_scope::Route {

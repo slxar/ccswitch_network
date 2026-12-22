@@ -243,6 +243,7 @@ fn run_restart(timeout: Duration) -> Result<Output, String> {
     let extra_env = [("CODEX_HOME", codex_dir.to_string_lossy().into_owned())];
     crate::commands::run_detected_tool_command_with_timeout(
         "codex",
+        "codex",
         &["app-server", "daemon", "restart"],
         Some(timeout),
         &extra_env,

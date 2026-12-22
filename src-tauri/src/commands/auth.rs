@@ -887,6 +887,7 @@ pub(crate) async fn remove_account_and_cards<R: tauri::Runtime>(
         .db
         .delete_provider_rows(app, &cards)
         .map_err(|e| format!("账号已删除，但清理官方账号卡片失败: {e}"))?;
+    crate::settings::forget_provider_routes(app.as_str(), &cards);
     if *app == AppType::Codex {
         state.db.unbind_codex_managed_accounts(&[account_id.to_owned()]).map_err(|error| {
             format!("账号已删除，但 Codex 供应商解绑失败；请切换其他账号卡片或前往授权中心重新登录: {error}")

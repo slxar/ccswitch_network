@@ -130,6 +130,7 @@ pub async fn get_opencode_models() -> Result<Vec<OpenCodeModelRef>, String> {
         ];
         let output = super::misc::tool_process::run_detected_tool_command_with_timeout(
             "opencode",
+            "opencode",
             &["models"],
             Some(OPENCODE_MODELS_TIMEOUT),
             &extra_env,

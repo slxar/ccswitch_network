@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Layers } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -11,6 +12,18 @@ import { deepClone } from "@/utils/deepClone";
 
 export function UniversalProviderPanel() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
+
+  const syncProvider = useCallback(
+    async (id: string) => {
+      try {
+        await universalProvidersApi.sync(id);
+      } finally {
+        await queryClient.invalidateQueries({ queryKey: ["settings"] });
+      }
+    },
+    [queryClient],
+  );
 
   // 状态
   const [providers, setProviders] = useState<UniversalProvidersMap>({});
@@ -59,7 +72,7 @@ export function UniversalProviderPanel() {
 
         // 新建模式下自动同步到各应用
         if (!editingProvider) {
-          await universalProvidersApi.sync(provider.id);
+          await syncProvider(provider.id);
         }
 
         toast.success(
@@ -82,7 +95,7 @@ export function UniversalProviderPanel() {
         );
       }
     },
-    [editingProvider, loadProviders, t],
+    [editingProvider, loadProviders, syncProvider, t],
   );
 
   // 保存并同步供应商（编辑弹窗提交后自己会关，编辑状态由 onClose 清）
@@ -102,7 +115,7 @@ export function UniversalProviderPanel() {
 
       // 改动已经存进去了：同步失败也要刷新列表，否则再编辑时表单还是旧值，一保存就盖回去
       try {
-        await universalProvidersApi.sync(provider.id);
+        await syncProvider(provider.id);
         toast.success(
           t("universalProvider.savedAndSynced", {
             defaultValue: "已保存并同步到所有应用",
@@ -118,7 +131,7 @@ export function UniversalProviderPanel() {
       }
       loadProviders();
     },
-    [loadProviders, t],
+    [loadProviders, syncProvider, t],
   );
 
   // 删除供应商
@@ -127,6 +140,7 @@ export function UniversalProviderPanel() {
 
     try {
       await universalProvidersApi.delete(deleteConfirm.id);
+      await queryClient.invalidateQueries({ queryKey: ["settings"] });
       toast.success(
         t("universalProvider.deleted", { defaultValue: "统一供应商已删除" }),
       );
@@ -141,14 +155,14 @@ export function UniversalProviderPanel() {
     } finally {
       setDeleteConfirm({ open: false, id: "", name: "" });
     }
-  }, [deleteConfirm.id, loadProviders, t]);
+  }, [deleteConfirm.id, loadProviders, queryClient, t]);
 
   // 同步供应商
   const handleSync = useCallback(async () => {
     if (!syncConfirm.id) return;
 
     try {
-      await universalProvidersApi.sync(syncConfirm.id);
+      await syncProvider(syncConfirm.id);
       toast.success(
         t("universalProvider.synced", { defaultValue: "已同步到所有应用" }),
       );
@@ -162,7 +176,7 @@ export function UniversalProviderPanel() {
     } finally {
       setSyncConfirm({ open: false, id: "", name: "" });
     }
-  }, [syncConfirm.id, t]);
+  }, [syncConfirm.id, syncProvider, t]);
 
   // 打开同步确认
   const handleSyncClick = useCallback(
@@ -200,7 +214,7 @@ export function UniversalProviderPanel() {
 
       // 副本已经存进去了：同步失败只提示，并刷新列表，免得用户以为没复制成功再点一次
       try {
-        await universalProvidersApi.sync(duplicated.id);
+        await syncProvider(duplicated.id);
         toast.success(
           t("universalProvider.duplicatedAndSynced", {
             defaultValue: "统一供应商已复制并同步",
@@ -216,7 +230,7 @@ export function UniversalProviderPanel() {
       }
       loadProviders();
     },
-    [loadProviders, t],
+    [loadProviders, syncProvider, t],
   );
 
   // 打开编辑

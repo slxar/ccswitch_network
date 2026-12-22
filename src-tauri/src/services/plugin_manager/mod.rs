@@ -94,7 +94,6 @@ impl PluginApp {
         }
     }
 
-    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     fn app_type(self) -> AppType {
         match self {
             PluginApp::Claude => AppType::Claude,
@@ -386,6 +385,7 @@ fn run_cli(app: PluginApp, args: &[&str], timeout: Duration) -> Result<CliOutput
         crate::commands::locate_detected_tool(tool, timeout).map_err(not_installed)
     })?;
     let output = crate::commands::run_detected_tool_command_with_timeout(
+        app.app_type().as_str(),
         tool,
         args,
         Some(timeout.saturating_sub(started.elapsed())),

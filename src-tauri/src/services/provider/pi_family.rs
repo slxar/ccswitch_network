@@ -43,6 +43,7 @@ pub(super) fn rename(
     state
         .db
         .replace_provider_id(app_type, original_id, provider)?;
+    crate::settings::rename_provider_route(app_type.as_str(), original_id, &provider.id)?;
     Ok(true)
 }
 
@@ -301,6 +302,48 @@ mod tests {
                 .contains_key("https://backup.example/v1"));
             assert_health(state, &app, &original.id);
             assert!(!native_path(&app).exists());
+        });
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn proxy_route_follows_only_committed_renames_and_is_forgotten_on_deletion() {
+        use crate::proxy::proxy_scope::Route;
+        use crate::settings::{get_settings, proxy_route, reload_settings, update_settings};
+        let _home = crate::test_support::TestHome::new();
+        for_each_app(|app, state| {
+            let mut settings = get_settings();
+            let key = app.as_str();
+            settings.proxy_routes.insert(
+                key.to_owned(),
+                serde_json::from_value(json!({
+                    "providers": {"source-provider": "direct", "occupied": "global"}
+                }))
+                .unwrap(),
+            );
+            update_settings(settings).unwrap();
+            for id in ["source-provider", "occupied"] {
+                ProviderService::add(state, app.clone(), provider(id), false).unwrap();
+            }
+            let rename = |target| {
+                ProviderService::update(
+                    state,
+                    app.clone(),
+                    Some("source-provider"),
+                    provider(target),
+                )
+            };
+            assert!(rename("occupied").is_err());
+            assert_eq!(proxy_route(key, Some("source-provider")), Route::Direct);
+            assert_eq!(proxy_route(key, Some("occupied")), Route::Global);
+            rename("new-provider").unwrap();
+            reload_settings().unwrap();
+            assert_eq!(proxy_route(key, Some("source-provider")), Route::Global);
+            assert_eq!(proxy_route(key, Some("new-provider")), Route::Direct);
+            ProviderService::delete(state, app.clone(), "new-provider").unwrap();
+            reload_settings().unwrap();
+            assert_eq!(proxy_route(key, Some("new-provider")), Route::Global);
+            assert!(get_settings().proxy_routes[key].contains("occupied"));
         });
     }
 

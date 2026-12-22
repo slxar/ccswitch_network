@@ -200,6 +200,52 @@ pub(super) fn wait_child_output(
     })
 }
 
+struct ToolProxy {
+    route: crate::proxy::proxy_scope::Route,
+    vars: Vec<(&'static str, String)>,
+}
+
+impl ToolProxy {
+    fn for_agent(app: &str) -> Self {
+        let route = crate::proxy::proxy_scope::for_agent(app);
+        let vars = route
+            .url()
+            .map(|url| {
+                crate::services::claude_account::login::global_proxy_env(
+                    &url,
+                    app == "agy",
+                    |key| std::env::var_os(key).is_some(),
+                )
+            })
+            .unwrap_or_default();
+        Self { route, vars }
+    }
+
+    fn apply(&self, cmd: &mut std::process::Command) {
+        self.route.clear_inherited_proxy(cmd);
+        for (key, value) in &self.vars {
+            cmd.env(key, value);
+        }
+    }
+
+    #[cfg(any(target_os = "windows", test))]
+    fn apply_wsl(&self, cmd: &mut std::process::Command) {
+        self.apply(cmd);
+        if !self.vars.is_empty() {
+            // WSLENV forwards names, keeping authenticated URLs out of process arguments.
+            let mut names = std::env::var("WSLENV").unwrap_or_default();
+            for (key, _) in &self.vars {
+                if !names.is_empty() {
+                    names.push(':');
+                }
+                names.push_str(key);
+                names.push_str("/u");
+            }
+            cmd.env("WSLENV", names);
+        }
+    }
+}
+
 fn apply_extra_env(cmd: &mut std::process::Command, extra_env: &[(&str, String)]) {
     for (key, value) in extra_env {
         cmd.env(key, value);
@@ -326,6 +372,7 @@ fn resolve_standalone_cli(
 }
 
 pub(crate) fn run_detected_tool_command_with_timeout(
+    app: &str,
     tool: &str,
     args: &[&str],
     timeout: Option<std::time::Duration>,
@@ -346,11 +393,20 @@ pub(crate) fn run_detected_tool_command_with_timeout(
         return Err("Invalid Antigravity configuration directory".to_string());
     }
 
+    let proxy = ToolProxy::for_agent(app);
     let deadline = CommandDeadline::from_timeout(timeout);
 
     #[cfg(target_os = "windows")]
     if let Some(distro) = wsl_distro_for_tool(tool) {
-        return run_wsl_tool_command(tool, args, &distro, deadline, extra_env, working_dir);
+        return run_wsl_tool_command(
+            tool,
+            args,
+            &distro,
+            deadline,
+            extra_env,
+            working_dir,
+            &proxy,
+        );
     }
 
     #[cfg(target_os = "windows")]
@@ -370,6 +426,7 @@ pub(crate) fn run_detected_tool_command_with_timeout(
             extra_env,
             working_dir,
             agy_config_dir,
+            &proxy,
         )
     }
 
@@ -386,6 +443,7 @@ pub(crate) fn run_detected_tool_command_with_timeout(
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         apply_extra_env(&mut cmd, extra_env);
+        proxy.apply(&mut cmd);
         let child = cmd
             .spawn()
             .map_err(|e| format!("Failed to run {tool}: {e}"))?;
@@ -508,6 +566,7 @@ fn run_windows_tool_command_capture(
     extra_env: &[(&str, String)],
     working_dir: &Path,
     agy_config_dir: Option<&str>,
+    proxy: &ToolProxy,
 ) -> Result<std::process::Output, String> {
     use std::process::Stdio;
 
@@ -525,6 +584,7 @@ fn run_windows_tool_command_capture(
         build_windows_tool_command(tool_path, &args, new_path)
     };
     apply_extra_env(&mut cmd, extra_env);
+    proxy.apply(&mut cmd);
     cmd.current_dir(working_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -632,8 +692,13 @@ fn build_wsl_tool_command(
     args: &[&str],
     deadline: Option<CommandDeadline>,
     agy_config_dir: bool,
+    route: crate::proxy::proxy_scope::Route,
 ) -> Result<String, String> {
-    let invocation = shell_single_quote(&wsl_tool_invocation(tool, args, agy_config_dir));
+    let mut invocation = wsl_tool_invocation(tool, args, agy_config_dir);
+    if route == crate::proxy::proxy_scope::Route::Direct {
+        invocation.insert_str(0, "env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy ");
+    }
+    let invocation = shell_single_quote(&invocation);
     let command = format!(
         "for flag in -lic -lc -c; do if \"${{SHELL:-sh}}\" \"$flag\" 'command -v {tool}' >/dev/null 2>&1; then exec \"${{SHELL:-sh}}\" \"$flag\" {invocation}; fi; done; exit 127"
     );
@@ -679,6 +744,7 @@ fn run_wsl_tool_command(
     deadline: Option<CommandDeadline>,
     extra_env: &[(&str, String)],
     working_dir: &Path,
+    proxy: &ToolProxy,
 ) -> Result<std::process::Output, String> {
     use std::process::{Command, Stdio};
 
@@ -688,12 +754,13 @@ fn run_wsl_tool_command(
 
     let has_config_dir =
         tool == "agy" && extra_env.iter().any(|(key, _)| *key == AGY_CONFIG_DIR_ENV);
-    let command = build_wsl_tool_command(tool, args, deadline, has_config_dir)?;
+    let command = build_wsl_tool_command(tool, args, deadline, has_config_dir, proxy.route)?;
     let linux_working_dir = wsl_unc_path_to_linux(working_dir)
         .ok_or_else(|| format!("[WSL:{distro}] invalid working directory"))?;
     let env_argv = build_wsl_env_argv(extra_env).map_err(|e| format!("[WSL:{distro}] {e}"))?;
 
     let mut cmd = Command::new("wsl.exe");
+    proxy.apply_wsl(&mut cmd);
     cmd.args(wsl_tool_args(
         distro,
         &linux_working_dir,
@@ -727,6 +794,47 @@ fn run_wsl_tool_command(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    #[serial_test::serial]
+    fn proxy_route_applies_to_tool_processes_without_exposing_urls_in_arguments() {
+        use crate::proxy::http_client::{self, test_support::SystemProxyEnv};
+        let _home = crate::test_support::TestHome::new();
+        let _env = SystemProxyEnv::enter();
+        let mut settings = crate::settings::get_settings();
+        settings.proxy_routes =
+            serde_json::from_str(r#"{"grokbuild":{"default":"direct"}}"#).unwrap();
+        crate::settings::update_settings(settings).unwrap();
+        let url = "http://127.0.0.1:7890";
+        http_client::apply_proxy(Some(url)).unwrap();
+        let mut cmd = std::process::Command::new("grok");
+        cmd.env("HTTPS_PROXY", url)
+            .env("ALL_PROXY", url)
+            .env("GROK_HOME", "fixture");
+        ToolProxy::for_agent("grokbuild").apply(&mut cmd);
+        assert!(cmd
+            .get_envs()
+            .any(|(key, val)| key == "GROK_HOME" && val.is_some()));
+        assert!(cmd
+            .get_envs()
+            .filter(|(key, _)| key.to_string_lossy().ends_with("_PROXY"))
+            .all(|(_, val)| val.is_none()));
+        let mut cmd = std::process::Command::new("wsl.exe");
+        ToolProxy::for_agent("codex").apply_wsl(&mut cmd);
+        assert!(cmd.get_envs().any(|(key, val)| key
+            .eq_ignore_ascii_case(std::ffi::OsStr::new("HTTPS_PROXY"))
+            && val == Some(std::ffi::OsStr::new(url))));
+        let names = cmd
+            .get_envs()
+            .find(|(k, _)| *k == "WSLENV")
+            .unwrap()
+            .1
+            .unwrap()
+            .to_string_lossy();
+        assert!(names.contains("HTTPS_PROXY/u"));
+        assert!(!names.contains(url));
+        assert_eq!(cmd.get_args().count(), 0);
+    }
+
     #[cfg(unix)]
     #[tokio::test]
     #[serial_test::serial]
@@ -813,7 +921,7 @@ mod tests {
             ("timeout", "#!/bin/sh\nshift 3\nexec \"$@\"\n"),
             (
                 "codex",
-                "#!/bin/sh\nprintf '%s\\n' \"$CODEX_HOME\" \"$@\"\n",
+                "#!/bin/sh\n[ -z \"$HTTPS_PROXY\" ] || exit 9\nprintf '%s\\n' \"$CODEX_HOME\" \"$@\"\n",
             ),
         ] {
             let path = root.path().join(name);
@@ -822,9 +930,14 @@ mod tests {
         }
 
         let deadline = CommandDeadline::from_timeout(Some(std::time::Duration::from_secs(30)));
-        let command =
-            build_wsl_tool_command("codex", &["plugin", "list", "--json"], deadline, false)
-                .unwrap();
+        let command = build_wsl_tool_command(
+            "codex",
+            &["plugin", "list", "--json"],
+            deadline,
+            false,
+            crate::proxy::proxy_scope::Route::Direct,
+        )
+        .unwrap();
         let env = ["CODEX_HOME=/home/Jane Doe/$x/.codex".to_string()];
         let args = wsl_tool_args("Ubuntu", "/home/jane", &env, &command);
         assert_eq!(
@@ -834,6 +947,7 @@ mod tests {
 
         let output = std::process::Command::new(&args[5])
             .args(&args[6..])
+            .env("HTTPS_PROXY", "http://proxy.invalid")
             .env("SHELL", root.path().join("login-shell"))
             .env("PATH", format!("{}:/usr/bin:/bin", root.path().display()))
             .output()

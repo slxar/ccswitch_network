@@ -31,6 +31,15 @@ pub(crate) fn target(target: Option<ProxyTarget>, fallback: &str) -> Route {
 }
 
 impl AgentRoutes {
+    pub(crate) fn rename(&mut self, old: &str, new: &str) -> bool {
+        let route = self.providers.remove(old);
+        self.providers.remove(new);
+        if let Some(route) = route {
+            self.providers.insert(new.to_owned(), route);
+        }
+        self.providers.is_empty() && self.default == Route::Global
+    }
+
     pub(crate) fn remove(&mut self, id: &str) -> bool {
         self.providers.remove(id);
         self.providers.is_empty() && self.default == Route::Global

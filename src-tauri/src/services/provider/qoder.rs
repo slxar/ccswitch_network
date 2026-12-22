@@ -510,10 +510,9 @@ pub(crate) fn without_hidden_accounts(
 /// 授权中心删号时连同它的官方卡一起删。
 pub(crate) fn forget_official_card(state: &AppState, account_id: &str) {
     let _guard = lock(state);
-    if let Err(error) = state
-        .db
-        .delete_provider(&APP, &official_card_id(account_id))
-    {
-        log::warn!("删除 Qoder 账号卡片失败: {error}");
+    let id = official_card_id(account_id);
+    match state.db.delete_provider(&APP, &id) {
+        Ok(()) => crate::settings::forget_provider_routes(APP.as_str(), &[id]),
+        Err(error) => log::warn!("删除 Qoder 账号卡片失败: {error}"),
     }
 }

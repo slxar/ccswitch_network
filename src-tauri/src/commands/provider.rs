@@ -229,11 +229,7 @@ pub async fn delete_provider(
     let app_type = AppType::from_str(&app)?;
     run_db_task(&state, move |state| {
         let _edit = lock_provider_edit(&app_type).map_err(AppError::Message)?;
-        let outcome = ProviderService::delete_with_outcome(state, app_type.clone(), &id)?;
-        if let Err(error) = crate::settings::forget_provider_route(app_type.as_str(), &id) {
-            log::warn!("Could not remove deleted provider's proxy override: {error}");
-        }
-        Ok::<_, AppError>(outcome)
+        ProviderService::delete_with_outcome(state, app_type, &id)
     })
     .await
 }

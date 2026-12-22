@@ -293,6 +293,7 @@ export const useUpdateProviderMutation = (appId: AppId) => {
         queryKey: usageKeys.script(provider.id, appId),
       });
       if (variables.originalId && variables.originalId !== provider.id) {
+        await queryClient.invalidateQueries({ queryKey: ["settings"] });
         await queryClient.invalidateQueries({
           queryKey: usageKeys.script(variables.originalId, appId),
         });

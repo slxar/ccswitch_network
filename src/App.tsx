@@ -613,6 +613,7 @@ function App() {
 
         const offCards = await providersApi.onOfficialCardsUpdated?.(
           async ({ appType }) => {
+            await queryClient.invalidateQueries({ queryKey: ["settings"] });
             await queryClient.invalidateQueries({
               queryKey: ["providers", appType],
               refetchType: "all",
