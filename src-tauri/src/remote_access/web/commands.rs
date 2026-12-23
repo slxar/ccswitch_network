@@ -16,6 +16,7 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "get_claude_desktop_status"
         | "get_agy_desktop_status"
         | "get_dsh_desktop_status"
+        | "get_opencode_desktop_status"
         | "get_claude_desktop_default_routes"
         | "import_claude_desktop_providers_from_claude"
         | "ensure_claude_desktop_official_provider"
@@ -65,6 +66,7 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "exit_proxy_apps_in_mode"
         | "get_proxy_stack"
         | "set_proxy_stack_member"
+        | "set_proxy_stack_role_bindings"
         | "adopt_codex_stack_catalog"
         | "acknowledge_codex_stale_clients"
         | "get_provider_health"
@@ -181,6 +183,8 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "delete_skill_backup"
         | "install_skill_unified"
         | "uninstall_skill_unified"
+        | "get_missing_skills"
+        | "remove_missing_skills"
         | "restore_skill_backup"
         | "toggle_skill_app"
         | "scan_unmanaged_skills"
@@ -322,4 +326,18 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "get_copilot_vscode_sync_status" => true,
         _ => false,
     }
+}
+
+#[test]
+fn web_apps_skills_and_stack_actions_use_explicit_commands() {
+    for command in [
+        "get_opencode_desktop_status",
+        "get_missing_skills",
+        "remove_missing_skills",
+        "set_proxy_stack_role_bindings",
+    ] {
+        assert!(is_allowed(command), "{command}");
+    }
+    assert!(!is_allowed("restart_app"));
+    assert!(!is_allowed("remove_all_skills"));
 }
