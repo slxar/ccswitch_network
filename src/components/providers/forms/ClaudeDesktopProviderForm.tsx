@@ -1499,15 +1499,6 @@ export function ClaudeDesktopProviderForm({
                               : t("claudeDesktop.routeRoleSonnet", {
                                   defaultValue: "Sonnet",
                                 });
-                      // Haiku 档示范映射到轻量模型（flash），其余档映射到 pro；
-                      // 两列占位联动，保持每行「菜单显示名 ↔ 实际请求模型」品牌一致。
-                      const isHaikuRole = role === "haiku";
-                      const labelPlaceholder = isHaikuRole
-                        ? "DeepSeek V4 Flash"
-                        : "DeepSeek V4 Pro";
-                      const modelPlaceholder = isHaikuRole
-                        ? "deepseek-v4-flash"
-                        : "deepseek-v4-pro";
                       return (
                         <div
                           key={route.rowId}
@@ -1523,7 +1514,7 @@ export function ClaudeDesktopProviderForm({
                                 labelOverride: next,
                               })
                             }
-                            placeholder={labelPlaceholder}
+                            placeholder="DeepSeek V4.1 Flash"
                           />
                           <div className="space-y-1">
                             <div className="flex gap-1">
@@ -1537,7 +1528,7 @@ export function ClaudeDesktopProviderForm({
                                 onValueChange={(next) =>
                                   updateRouteModel(index, next)
                                 }
-                                placeholder={modelPlaceholder}
+                                placeholder="deepseek-flash"
                                 className="flex-1"
                               />
                               {dropdownModels.length > 0 && (
@@ -1627,7 +1618,7 @@ export function ClaudeDesktopProviderForm({
                                     route: next,
                                   })
                                 }
-                                placeholder="claude-sonnet-4-6"
+                                placeholder="claude-sonnet-5-5"
                                 className="flex-1"
                               />
                               {dropdownModels.length > 0 && (

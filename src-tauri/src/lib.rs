@@ -46,6 +46,8 @@ mod linux_rpm_update;
 mod linux_window_geometry;
 pub mod live;
 #[cfg(target_os = "macos")]
+mod macos_tray_menu;
+#[cfg(target_os = "macos")]
 mod macos_tray_window;
 mod mcode_config;
 mod mcp;
@@ -1322,6 +1324,8 @@ pub fn run() {
             }
 
             let _tray = tray_builder.build(app)?;
+            #[cfg(target_os = "macos")]
+            macos_tray_menu::install(&_tray);
             #[cfg(target_os = "windows")]
             tray_compat::install(app.handle());
             crate::services::auto_sync::start_worker::<
@@ -1646,7 +1650,6 @@ pub fn run() {
                     }
                 }
             }
-
 
             Ok(())
         })

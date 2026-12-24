@@ -281,7 +281,12 @@ static TOOLS: [ToolSpec; 17] = [
         " --ignore-scripts=false --include=optional \"--allow-scripts=@minimax-ai/code,better-sqlite3\"",
     ),
     ToolSpec::npm("kimi", "Kimi Code", "@moonshot-ai/kimi-code").official_update("upgrade --yes"),
-    ToolSpec::npm("dsh", "DeepSeek Harness", "@deepseek-ai/dsh").npm_install_args(" --engine-strict"),
+    // dsh 0.3.x 的运行时依赖（subprocess-local / koffi / node-pty / protobufjs）在
+    // install/postinstall 里准备原生模块；npm 新版默认拦截安装脚本，不放行会导致升级后
+    // dsh 无法正常运行。npm 10/11 上该参数无副作用。
+    ToolSpec::npm("dsh", "DeepSeek Harness", "@deepseek-ai/dsh").npm_install_args(
+        " --engine-strict --allow-scripts=@deepseek-ai/dsh-subprocess-local,koffi,node-pty,protobufjs",
+    ),
     ToolSpec::not_on_npm("agy", "Antigravity CLI").official_update("update"),
     ToolSpec::npm("omp", "Oh My Pi", "@oh-my-pi/pi-coding-agent")
         .not_npm_installable()
@@ -734,6 +739,14 @@ fn checked_tool_update_command(tool: &str, confirmed: &ToolUpdatePlan) -> Result
         "Installation changed since the update preview. Check installations and confirm again.",
     )?;
     tool_node_requirement::check_codex_platform_package(&plan)?;
+    // 已确认计划的执行路径也要过全局 scoop 权限闸门（#10452 复核意见）：缺管理员权限时
+    // scoop 只打印 `You need admin rights...` 再 `exit 1`，而正式版 `scoop.cmd` 不传退出码
+    // （返回 0），靠退出码判不了——所以拼 batch 行、执行之前先拦。文案与另一条执行路径共用
+    // `scoop_global_update_denied`。
+    #[cfg(target_os = "windows")]
+    if let Some(error) = scoop_global_update_denied_for_path(&plan.path, process_elevated) {
+        return Err(error);
+    }
     #[cfg(target_os = "windows")]
     return Ok(format!(
         "@chcp 65001>nul\r\n@echo off\r\n{}\r\nexit /b %errorlevel%",
@@ -3217,6 +3230,20 @@ pub async fn set_window_theme(window: tauri::Window, theme: String) -> Result<()
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn dsh_install_command_allows_runtime_dependency_scripts() {
+        let command = super::tool_spec("dsh")
+            .npm_install_command()
+            .expect("dsh should have an npm install command");
+        assert!(command.contains("--engine-strict"), "{command}");
+        assert!(
+            command.contains(
+                "--allow-scripts=@deepseek-ai/dsh-subprocess-local,koffi,node-pty,protobufjs"
+            ),
+            "{command}"
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     #[serial_test::serial]

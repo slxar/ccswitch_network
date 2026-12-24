@@ -1382,7 +1382,7 @@ export function ClaudeFormFields({
                         placeholder={
                           modelBase ||
                           t("providerForm.modelDisplayNamePlaceholder", {
-                            defaultValue: "例如 DeepSeek V4 Pro",
+                            defaultValue: "例如 DeepSeek V4.1 Flash",
                           })
                         }
                         autoComplete="off"
