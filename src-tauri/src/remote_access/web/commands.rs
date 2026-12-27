@@ -35,6 +35,8 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "remove_custom_endpoint"
         | "update_providers_sort_order"
         | "get_pi_current_state"
+        | "get_stepcode_current_state"
+        | "set_stepcode_default_model"
         | "update_pi_provider_usage_script"
         | "get_pi_session_discovery"
         | "get_omp_current_state"
@@ -98,6 +100,9 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "apply_profile" => true,
         // Settings and maintenance
         "get_settings"
+        | "set_app_managed"
+        | "set_feature_enabled"
+        | "complete_initial_setup"
         | "save_settings"
         | "get_config_status"
         | "is_desktop_app_installed"
@@ -300,6 +305,10 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "workbuddy_account_import_current"
         | "workbuddy_account_quota"
         | "codebuddy_account_live"
+        | "stepcode_account_live"
+        | "stepcode_account_import_current"
+        | "stepcode_account_quota"
+        | "stepcode_account_switch_provider"
         | "codebuddy_account_import_current"
         | "codebuddy_account_quota"
         | "codebuddy_account_switch_provider"
@@ -331,6 +340,15 @@ pub(super) fn is_allowed(command: &str) -> bool {
 #[test]
 fn web_apps_skills_and_stack_actions_use_explicit_commands() {
     for command in [
+        "set_app_managed",
+        "set_feature_enabled",
+        "complete_initial_setup",
+        "stepcode_account_live",
+        "stepcode_account_import_current",
+        "stepcode_account_quota",
+        "stepcode_account_switch_provider",
+        "get_stepcode_current_state",
+        "set_stepcode_default_model",
         "get_opencode_desktop_status",
         "get_missing_skills",
         "remove_missing_skills",

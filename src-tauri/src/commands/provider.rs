@@ -146,6 +146,7 @@ fn lock_provider_edit(app: &AppType) -> Result<std::sync::MutexGuard<'static, ()
     };
 
     static EDITS: LazyLock<HashMap<AppType, Mutex<()>>> =
+        // 不看启用：只为每个应用预建编辑锁，不读写客户端，稍后启用的应用也需要同一把锁。
         LazyLock::new(|| AppType::all().map(|app| (app, Mutex::new(()))).collect());
     EDITS[app]
         .lock()
@@ -301,7 +302,7 @@ fn switch_provider_internal(
     Ok(result)
 }
 
-#[cfg_attr(not(feature = "test-hooks"), doc(hidden))]
+#[doc(hidden)]
 pub fn switch_provider_test_hook(
     state: &AppState,
     app_type: AppType,
@@ -399,7 +400,7 @@ fn import_default_config_internal(state: &AppState, app_type: AppType) -> Result
     Ok(imported)
 }
 
-#[cfg_attr(not(feature = "test-hooks"), doc(hidden))]
+#[doc(hidden)]
 pub fn import_default_config_test_hook(
     state: &AppState,
     app_type: AppType,

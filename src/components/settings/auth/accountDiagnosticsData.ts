@@ -7,6 +7,7 @@ import {
 import { dshApi } from "@/lib/api/dsh";
 import { kimiOAuthApi } from "@/lib/api/kimiOAuth";
 import { qoderApi } from "@/lib/api/qoder";
+import { stepcodeAccountApi } from "@/lib/api/stepcodeAccount";
 import { subscriptionApi } from "@/lib/api/subscription";
 import { fetchCopilotQuota } from "@/lib/query/copilot";
 import type { SubscriptionQuota } from "@/types/subscription";
@@ -196,6 +197,8 @@ export async function readAccountDiagnostics(
         queriedAt: Date.now(),
       };
     }
+    case "stepcode_oauth":
+      return subscription(format, await stepcodeAccountApi.quota(account.id, true));
     case "qoder_oauth": {
       const status = await qoderApi.getAuthStatus();
       const saved = status.accounts?.find(({ id }) => id === account.id);

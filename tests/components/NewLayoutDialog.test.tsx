@@ -8,7 +8,11 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   openExternal: vi.fn(),
   settings: undefined as
-    | { onboardingTourSeen?: boolean; newLayoutNoticeConfirmed?: boolean }
+    | {
+        onboardingTourSeen?: boolean;
+        setupTourSeen?: boolean;
+        newLayoutNoticeConfirmed?: boolean;
+      }
     | undefined,
 }));
 
@@ -37,7 +41,7 @@ function renderDialog() {
 
 describe("NewLayoutDialog", () => {
   beforeEach(() => {
-    mocks.settings = { onboardingTourSeen: true };
+    mocks.settings = { onboardingTourSeen: true, setupTourSeen: true };
     mocks.save.mockReset().mockResolvedValue(true);
     mocks.openExternal.mockReset().mockResolvedValue(undefined);
     mocks.getAll
@@ -70,7 +74,7 @@ describe("NewLayoutDialog", () => {
     );
   });
 
-  it("opens this version's release notes and closes", async () => {
+  it("opens Network releases and closes", async () => {
     renderDialog();
     fireEvent.click(
       await screen.findByRole("button", {
@@ -79,7 +83,7 @@ describe("NewLayoutDialog", () => {
     );
     await waitFor(() =>
       expect(mocks.openExternal).toHaveBeenCalledWith(
-        "https://github.com/farion1231/cc-switch/releases/tag/v4.0.0",
+        "https://github.com/slxar/ccswitch_network/releases",
       ),
     );
     await waitFor(() =>
@@ -93,6 +97,7 @@ describe("NewLayoutDialog", () => {
   it("stays closed once confirmed", async () => {
     mocks.settings = {
       onboardingTourSeen: true,
+      setupTourSeen: true,
       newLayoutNoticeConfirmed: true,
     };
     renderDialog();

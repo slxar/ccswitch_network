@@ -85,6 +85,8 @@ fn executable_matches(exe: &Path, app: &AppType) -> bool {
         AppType::Copilot => name == "copilot",
         AppType::WorkBuddy => matches!(name, "workbuddy" | "workbuddy-code"),
         AppType::Codebuddy => matches!(name, "codebuddy" | "codebuddy-code"),
+        // Step Code and Smallstep both use "step". Only close a verified path below.
+        AppType::StepCode => false,
         AppType::ZCode => name == "zcode",
         AppType::Qoder => matches!(name, "qodercli" | "qoderclicn"),
     }
@@ -174,6 +176,14 @@ pub(crate) struct ShutdownResult {
 }
 
 pub(crate) fn close_instances(app: &AppType) -> Result<ShutdownResult, String> {
+    if app == &AppType::StepCode {
+        let verified = crate::commands::resolve_verified_step_binary()
+            .and_then(|path| path.canonicalize().ok())
+            .ok_or("Could not verify the Step Code executable.")?;
+        return close_owned_matching(|process| {
+            process.exe().is_some_and(|exe| exe == verified)
+        });
+    }
     close_owned_matching(|process| process_matches(process, app))
 }
 
@@ -269,6 +279,10 @@ mod tests {
             &AppType::Hermes
         ));
         assert!(!executable_matches(Path::new("/usr/bin/pi"), &AppType::Pi));
+        assert!(!executable_matches(
+            Path::new("/usr/local/bin/step"),
+            &AppType::StepCode
+        ));
     }
 
     #[test]

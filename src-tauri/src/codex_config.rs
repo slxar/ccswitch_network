@@ -219,6 +219,7 @@ struct CodexManagedOAuthLiveAuthMarker {
 pub(crate) struct CodexManagedLiveRefresh {
     pub(crate) refresh_token: String,
     pub(crate) id_token: Option<String>,
+    pub(crate) access_token: Option<String>,
     pub(crate) last_refresh_ms: Option<i64>,
     pub(crate) chatgpt_account_id: String,
 }
@@ -817,11 +818,18 @@ pub(crate) fn read_codex_live_auth_refresh_for_managed_account(
     else {
         return Ok(None);
     };
+    let access_token = auth
+        .pointer("/tokens/access_token")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|token| !token.is_empty())
+        .map(str::to_string);
     let chatgpt_account_id = extract_codex_managed_oauth_account_id(&auth)
         .ok_or_else(|| AppError::Message("Codex live auth 缺少 workspace ID".to_string()))?;
     Ok(Some(CodexManagedLiveRefresh {
         refresh_token,
         id_token,
+        access_token,
         last_refresh_ms,
         chatgpt_account_id,
     }))
@@ -1633,6 +1641,14 @@ fn codex_catalog_model_entry(
         if let Some(parallel) = spec.supports_parallel_tool_calls {
             entry_obj.insert("supports_parallel_tool_calls".to_string(), json!(parallel));
         }
+    }
+    if profile == CodexCatalogToolProfile::GeminiNative {
+        // Gemini Native runs through cc-switch's proxy, which translates Codex's
+        // `tool_search` / `tool_search_call` / `tool_search_output` items into
+        // standard function declarations. Keep Anthropic at `false` because
+        // mutating top-level `tools` mid-conversation violates Anthropic's
+        // preserved-thinking prefix checks (#10951).
+        entry_obj.insert("supports_search_tool".to_string(), json!(true));
     }
     if profile == CodexCatalogToolProfile::Copilot {
         entry_obj.insert(

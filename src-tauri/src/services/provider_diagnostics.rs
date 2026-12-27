@@ -98,7 +98,7 @@ impl Protocol {
                 "openai_responses"
             }
             AppType::Gemini | AppType::Agy => "gemini_native",
-            AppType::OpenClaw | AppType::Pi | AppType::Omp => {
+            AppType::OpenClaw | AppType::Pi | AppType::Omp | AppType::StepCode => {
                 string("/api").unwrap_or("openai_chat")
             }
             AppType::Hermes => string("/api_mode").unwrap_or("openai_chat"),

@@ -105,6 +105,7 @@ pub use codex::{
     strip_codex_hosted_web_search, strip_codex_openai_only_request_fields,
 };
 pub(crate) use codex::{
+    codex_configuration_update_effort,
     codex_provider_uses_anthropic, codex_provider_uses_chat_completions,
     codex_provider_uses_gemini_native, has_explicit_codex_third_party_upstream,
 };
@@ -151,7 +152,7 @@ pub fn get_adapter(app_type: &AppType) -> Option<Box<dyn ProviderAdapter>> {
         | AppType::Copilot
         | AppType::WorkBuddy
         | AppType::Codebuddy => return None,
-        AppType::ZCode | AppType::Qoder => return None,
+        AppType::ZCode | AppType::Qoder | AppType::StepCode => return None,
     })
 }
 
