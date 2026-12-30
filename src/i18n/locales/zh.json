@@ -1,4 +1,24 @@
 {
+  "operations": {
+    "weeklyTotal": "预计 7 天总额度",
+    "weeklyRemaining": "预计剩余额度",
+    "weeklyHint": "按记录的美元用量除以已用比例 {{percent}}% 估算，假设模型组合相近且路由日志完整。其他渠道的使用会导致低估。",
+    "insufficient": "需有已定价的请求且已用比例大于零，才能估算每周额度。",
+    "title": "路由运行统计",
+    "period": "额度周期 · 预估美元用量",
+    "usd": "API 等值",
+    "adjusted": "应用倍率后",
+    "errors": "错误",
+    "serverErrors": "5xx（不含 529）",
+    "latency": "请求耗时",
+    "average": "平均",
+    "max": "最大",
+    "peak": "峰值",
+    "hour": "最近一小时",
+    "empty": "此周期没有已记录的路由请求。",
+    "zero": "有 {{total}} 个请求产生了 Token 但费用为零。请检查模型定价，合计可能不完整。",
+    "source": "仅统计保留的路由日志。API 等值按记录的输入、输出和缓存价格计算，不含倍率，不代表订阅账单。QPS 和 TPS 分别为每秒请求数和 Token 数。"
+  },
   "nativeCodex": {
     "unverified": "无法确认本机的 Codex 登录。请在授权中心重新登录并重新选择账号后再发送请求。",
     "title": "独立 Codex CLI",

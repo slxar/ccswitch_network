@@ -1,3 +1,4 @@
+import { DashboardOperations } from "./OperationStats";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -939,6 +940,10 @@ export function UsageDashboard({
           refreshIntervalMs={0}
         />
       )}
+      <DashboardOperations
+        scope={{ kind: "dashboard", appType: scopedAppType, providerName, model }}
+        range={range}
+      />
     </section>
   );
 

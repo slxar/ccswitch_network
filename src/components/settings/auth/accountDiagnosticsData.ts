@@ -37,6 +37,7 @@ interface QuotaFormat {
 export interface AccountDiagnosticsData {
   outcome: "verified" | "failed" | "unavailable" | "local";
   state: AccountQuotaState;
+  tiers?: SubscriptionQuota["tiers"];
   note?: string;
   saved?: boolean;
   queriedAt?: number | null;
@@ -49,6 +50,7 @@ function subscription(
   return {
     outcome: quota.success ? "verified" : "failed",
     state: subscriptionQuotaState(t, quota, false, locale, display),
+    tiers: quota.tiers,
     note: quota.success ? undefined : quotaFailureReason(t, quota),
     queriedAt: quota.queriedAt,
   };

@@ -52,6 +52,23 @@ pub struct ProviderUsageWindows {
 }
 
 #[tauri::command]
+pub async fn get_operation_stats(
+    state: State<'_, AppState>,
+    scope: OperationScope,
+    start_date: i64,
+    end_date: i64,
+) -> Result<OperationStats, AppError> {
+    run_db_query(&state, move |db| {
+        db.operation_stats(
+            scope,
+            start_date,
+            end_date.min(chrono::Utc::now().timestamp()),
+        )
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn get_provider_usage_windows(
     state: State<'_, AppState>,
     app_type: String,

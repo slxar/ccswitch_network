@@ -1,4 +1,24 @@
 {
+  "operations": {
+    "weeklyTotal": "Tahmini 7 günlük kota",
+    "weeklyRemaining": "Tahmini kalan",
+    "weeklyHint": "Kaydedilen USD tutarı %{{percent}} kullanım oranına bölünür. Benzer model dağılımı ve tam kayıt varsayılır. Harici kullanım tahmini düşürebilir.",
+    "insufficient": "Haftalık tahmin için pozitif kullanım oranı ve fiyatı bilinen istekler gerekir.",
+    "title": "Yönlendirme istatistikleri",
+    "period": "Kota dönemi · tahmini USD",
+    "usd": "API eşdeğeri",
+    "adjusted": "Çarpan sonrası",
+    "errors": "Hatalar",
+    "serverErrors": "529 hariç 5xx",
+    "latency": "Gecikme",
+    "average": "Ortalama",
+    "max": "Maks.",
+    "peak": "Zirve",
+    "hour": "Son saat",
+    "empty": "Bu dönemde kaydedilmiş yönlendirme isteği yok.",
+    "zero": "Token kullanan {{total}} istek için maliyet sıfır. Model fiyatlarını kontrol edin. Toplam eksik olabilir.",
+    "source": "Yalnızca saklanan yönlendirme kayıtları kullanılır. API eşdeğeri çarpan öncesi girdi, çıktı ve önbellek fiyatlarına göre tahmindir ve abonelik ücretini göstermez. QPS ve TPS saniyedeki istek ve token sayılarıdır."
+  },
   "nativeCodex": {
     "unverified": "Codex oturumu doğrulanamadı. Göndermeden önce yetkilendirme merkezinde yeniden giriş yapıp hesabı tekrar seçin.",
     "title": "Yalıtılmış Codex CLI",

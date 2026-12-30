@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { QuotaOperations } from "@/components/usage/OperationStats";
 import { tierLabel } from "@/components/SubscriptionQuotaFooter";
 import { Input } from "@/components/ui/input";
 import { useNow } from "@/components/quota/QuotaLines";
@@ -450,6 +451,20 @@ function UsageDetails({ appId, provider, isCurrent }: Props) {
                   <QuotaResetTimes
                     reset={reset}
                     className="col-span-2 text-caption text-fg-2"
+                  />
+                  <QuotaOperations
+                    scope={{
+                      kind: "provider",
+                      appType: appId,
+                      providerId: provider.id,
+                    }}
+                    name={tier.name}
+                    reset={tier.resetsAt}
+                    pace={tier.paceWindow}
+                    utilization={tier.utilization}
+                    queriedAt={quota.data?.queriedAt}
+                    now={now}
+                    refresh={usage.dataUpdatedAt}
                   />
                 </div>
               );

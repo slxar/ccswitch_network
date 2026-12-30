@@ -1,4 +1,24 @@
 {
+  "operations": {
+    "weeklyTotal": "Geschätztes 7-Tage-Limit",
+    "weeklyRemaining": "Geschätzter Rest",
+    "weeklyHint": "Erfasste USD geteilt durch {{percent}} % Verbrauch. Bei ähnlichem Modellmix und vollständigen Protokollen. Externe Nutzung kann den Wert senken.",
+    "insufficient": "Für die Wochenschätzung sind ein positiver Verbrauchsanteil und Anfragen mit Preis erforderlich.",
+    "title": "Routing-Statistik",
+    "period": "Kontingentzeitraum · geschätzte USD",
+    "usd": "API-Gegenwert",
+    "adjusted": "Mit Multiplikator",
+    "errors": "Fehler",
+    "serverErrors": "5xx außer 529",
+    "latency": "Latenz",
+    "average": "Mittel",
+    "max": "Max.",
+    "peak": "Spitze",
+    "hour": "Letzte Stunde",
+    "empty": "Keine protokollierten Routing-Anfragen in diesem Zeitraum.",
+    "zero": "{{total}} Anfragen mit Tokens haben Kosten von null. Modellpreise prüfen. Die Summe kann zu niedrig sein.",
+    "source": "Nur gespeicherte Routing-Protokolle. Der API-Gegenwert basiert auf den erfassten Eingabe-, Ausgabe- und Cachepreisen vor Multiplikatoren und ist unabhängig von der Abogebühr. QPS und TPS zeigen Anfragen und Tokens pro Sekunde."
+  },
   "nativeCodex": {
     "unverified": "Codex-Anmeldung nicht bestätigt. Vor dem Senden im Autorisierungszentrum erneut anmelden und Konto auswählen.",
     "title": "Isolierte Codex CLI",

@@ -239,6 +239,7 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "get_coding_plan_quota"
         | "get_balance"
         | "get_usage_summary"
+        | "get_operation_stats"
         | "get_provider_usage_windows"
         | "get_session_usage_summary"
         | "get_usage_summary_by_app"

@@ -3676,3 +3676,6 @@ fn should_try_pricing_prefix_match(model_id: &str) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+mod operations;
+pub use operations::{OperationScope, OperationStats};

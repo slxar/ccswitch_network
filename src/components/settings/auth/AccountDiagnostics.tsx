@@ -1,3 +1,4 @@
+import { QuotaOperations } from "@/components/usage/OperationStats";
 import { invoke } from "@tauri-apps/api/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2, Play, RefreshCw } from "lucide-react";
@@ -156,9 +157,13 @@ function ConnectionTest({ account }: { account: DiagnosticAccount }) {
 }
 
 function AccountQuotaDetails({
+  account,
+  refresh,
   data,
   timeZone,
 }: {
+  account: DiagnosticAccount;
+  refresh: number;
   data: AccountDiagnosticsData;
   timeZone?: string | null;
 }) {
@@ -204,6 +209,27 @@ function AccountQuotaDetails({
                 {reset && (
                   <dd className="text-caption text-fg-2">
                     <QuotaResetTimes reset={reset} />
+                  </dd>
+                )}
+                {"id" in account && line.tierName && reset?.instant && (
+                  <dd>
+                    <QuotaOperations
+                      scope={{
+                        kind: "account",
+                        target: account.target,
+                        id: account.id,
+                      }}
+                      name={line.tierName}
+                      reset={reset.instant}
+                      pace={line.paceWindow}
+                      utilization={
+                        data.tiers?.find((tier) => tier.name === line.tierName)
+                          ?.utilization
+                      }
+                      queriedAt={data.queriedAt}
+                      now={now}
+                      refresh={refresh}
+                    />
                   </dd>
                 )}
                 {line.breakdown && (
@@ -271,7 +297,12 @@ function AccountUsage({ account }: { account: DiagnosticAccount }) {
           </p>
         )}
         {usage.data && (
-          <AccountQuotaDetails data={usage.data} timeZone={timeZone} />
+          <AccountQuotaDetails
+            account={account}
+            refresh={usage.dataUpdatedAt}
+            data={usage.data}
+            timeZone={timeZone}
+          />
         )}
       </div>
       <DialogFooter>

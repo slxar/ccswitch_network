@@ -1,4 +1,24 @@
 {
+  "operations": {
+    "weeklyTotal": "Est. 7-day allowance",
+    "weeklyRemaining": "Est. remaining",
+    "weeklyHint": "Recorded USD divided by {{percent}}% used. Assumes similar model mix and complete routing logs. Activity elsewhere can lower the estimate.",
+    "insufficient": "The weekly estimate needs a positive usage percentage and priced requests.",
+    "title": "Routing operations",
+    "period": "Quota period · estimated USD",
+    "usd": "API equivalent",
+    "adjusted": "After multiplier",
+    "errors": "Errors",
+    "serverErrors": "5xx except 529",
+    "latency": "Latency",
+    "average": "Mean",
+    "max": "Max",
+    "peak": "Peak",
+    "hour": "Last hour",
+    "empty": "No routed requests recorded for this period.",
+    "zero": "{{total}} requests with tokens recorded zero cost. Check model pricing. Totals may be incomplete.",
+    "source": "Retained routing logs only. API equivalent uses recorded input, output and cache prices before multipliers. It estimates usage value, not your subscription bill. QPS and TPS are requests and tokens per second."
+  },
   "nativeCodex": {
     "unverified": "Could not confirm the selected Codex login on disk. Sign in again in Authorization Center and reselect the account before sending a request.",
     "title": "Isolated Codex CLI",

@@ -1346,7 +1346,10 @@ fn codex_quota_from_usage_response(
                     utilization: used,
                     resets_at: window.reset_at.as_i64().and_then(unix_ts_to_iso),
                     used_value_usd: None,
-                    pace_window: Default::default(),
+                    pace_window: match window.limit_window_seconds {
+                        Some(seconds) if seconds > 0 => PaceWindow::Seconds(seconds as u64),
+                        _ => PaceWindow::Unknown,
+                    },
                     max_value_usd: None,
                 });
             }
@@ -2641,6 +2644,13 @@ mod tests {
         );
         assert_eq!(label(r#"{"plan_type":"unknown"}"#), None);
         assert_eq!(label(r#"{"rate_limit":null}"#), None);
+    }
+
+    #[test]
+    fn codex_quota_preserves_exact_window_seconds_for_costs() {
+        let body = serde_json::from_str(r#"{"rate_limit":{"primary_window":{"used_percent":0,"limit_window_seconds":5400,"reset_at":1893456000}}}"#).unwrap();
+        let tiers = codex_quota_from_usage_response(body, "codex").tiers;
+        assert!(matches!(tiers[0].pace_window, PaceWindow::Seconds(5400)));
     }
 
     #[test]
