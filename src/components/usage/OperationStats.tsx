@@ -81,10 +81,10 @@ function usd(value: number) {
   return value > 0 && value < 0.0001 ? "< US$0.0001" : "US$" + value.toFixed(4);
 }
 
-function estimate(data: Stats) {
+function estimate(data: Stats, value = data.usd) {
   if (!data.requests || (data.zeroCostRequests > 0 && !data.usd))
     return "\u2014";
-  return (data.zeroCostRequests ? "\u2248 " : "") + usd(data.usd);
+  return (data.zeroCostRequests ? "\u2248 " : "") + usd(value);
 }
 
 function Throughput({ data }: { data: Stats }) {
@@ -168,10 +168,7 @@ function OperationDetails({ data }: { data: Stats }) {
   const tokens = data.input + data.output + data.cacheRead + data.cacheWrite;
   const metrics = [
     [t("operations.usd"), estimate(data)],
-    [
-      t("operations.adjusted"),
-      data.zeroCostRequests && !data.usd ? "\u2014" : usd(data.adjustedUsd),
-    ],
+    [t("operations.adjusted"), estimate(data, data.adjustedUsd)],
     [t("usage.requests"), number(data.requests)],
     [t("usage.successRate"), rate(data.requests - data.errors, data.requests)],
     [
@@ -270,7 +267,7 @@ function OperationDetails({ data }: { data: Stats }) {
   );
 }
 
-export function weeklyEstimate(
+export function quotaEstimate(
   usedUsd: number,
   usedPercent: number,
   zeroCostRequests: number,
@@ -284,14 +281,78 @@ export function weeklyEstimate(
   return Number.isFinite(total) ? { total, remaining: total - usedUsd } : null;
 }
 
+function WindowSummary({
+  data,
+  total,
+  hint,
+}: {
+  data: Stats;
+  total?: number;
+  hint: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const number = new Intl.NumberFormat(i18n.resolvedLanguage, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+  const tokens = data.input + data.output + data.cacheRead + data.cacheWrite;
+  const cost = estimate(data);
+  const adjusted = estimate(data, data.adjustedUsd);
+  const details = [
+    t("operations.usd") + " " + cost,
+    t("operations.adjusted") + " " + adjusted,
+    total != null &&
+      t("operations.estimatedRemaining") + " " + usd(total - data.usd),
+    data.zeroCostRequests > 0 &&
+      t("operations.zero", { total: data.zeroCostRequests }),
+    hint,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return (
+    <div
+      title={details}
+      className="col-span-full flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 pt-0.5 text-caption leading-tight tabular-nums text-fg-3 [contain:inline-size]"
+    >
+      <span>
+        {number.format(data.requests)} {t("usage.requests")}
+      </span>
+      <span>
+        {number.format(tokens)} {t("usage.tokens")}
+      </span>
+      <span className="text-fg-2">
+        {t("operations.usd")} {cost}
+      </span>
+      {adjusted !== cost && (
+        <span>
+          {t("operations.adjusted")} {adjusted}
+        </span>
+      )}
+      <span>
+        {t("operations.estimatedTotal")} {total == null ? "\u2014" : usd(total)}
+      </span>
+    </div>
+  );
+}
+
 type PanelProps = {
-  weeklyPercent?: number;
+  compact?: boolean;
+  weekly?: boolean;
+  usedPercent?: number;
   scope: Scope;
   period?: { startDate: number; endDate: number };
   range?: UsageRangeSelection;
   refresh?: number;
 };
-function Panel({ scope, period, range, refresh, weeklyPercent }: PanelProps) {
+function Panel({
+  scope,
+  period,
+  range,
+  refresh,
+  usedPercent,
+  compact,
+  weekly,
+}: PanelProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [hour, setHour] = useState(false);
@@ -307,15 +368,31 @@ function Panel({ scope, period, range, refresh, weeklyPercent }: PanelProps) {
           : { startDate: endDate - 3599, endDate });
       return invoke<Stats>("get_operation_stats", { scope, ...dates });
     },
-    refetchInterval: open ? 30000 : false,
+    refetchInterval: open && !period ? 30000 : false,
     refetchOnWindowFocus: false,
     retry: false,
   });
   const data = query.data;
-  const weekly =
-    data && weeklyPercent != null
-      ? weeklyEstimate(data.usd, weeklyPercent, data.zeroCostRequests)
+  const allowance =
+    data && usedPercent != null
+      ? quotaEstimate(data.usd, usedPercent, data.zeroCostRequests)
       : null;
+  const hint = allowance
+    ? t("operations.estimateHint", { percent: usedPercent })
+    : t("operations.insufficient");
+  if (compact) {
+    if (query.isError)
+      return (
+        <span
+          className="col-span-full text-caption text-danger-text"
+          title={extractErrorMessage(query.error)}
+        >
+          {t("providerDiagnostics.failed")}
+        </span>
+      );
+    if (!data?.requests) return null;
+    return <WindowSummary data={data} total={allowance?.total} hint={hint} />;
+  }
   return (
     <section
       className={
@@ -344,15 +421,19 @@ function Panel({ scope, period, range, refresh, weeklyPercent }: PanelProps) {
           </span>
         )}
       </button>
-      {weekly && (
+      {allowance && (
         <dl className="grid grid-cols-2 gap-3 tabular-nums">
           <div>
-            <dt className="text-fg-2">{t("operations.weeklyTotal")}</dt>
-            <dd className="font-medium">{usd(weekly.total)}</dd>
+            <dt className="text-fg-2">
+              {t(
+                weekly ? "operations.weeklyTotal" : "operations.estimatedTotal",
+              )}
+            </dt>
+            <dd className="font-medium">{usd(allowance.total)}</dd>
           </div>
           <div className="text-end">
-            <dt className="text-fg-2">{t("operations.weeklyRemaining")}</dt>
-            <dd className="font-medium">{usd(weekly.remaining)}</dd>
+            <dt className="text-fg-2">{t("operations.estimatedRemaining")}</dt>
+            <dd className="font-medium">{usd(allowance.remaining)}</dd>
           </div>
         </dl>
       )}
@@ -379,13 +460,7 @@ function Panel({ scope, period, range, refresh, weeklyPercent }: PanelProps) {
               {extractErrorMessage(query.error)}
             </p>
           )}
-          {weeklyPercent != null && data && (
-            <p className="text-fg-2">
-              {weekly
-                ? t("operations.weeklyHint", { percent: weeklyPercent })
-                : t("operations.insufficient")}
-            </p>
-          )}
+          {usedPercent != null && data && <p className="text-fg-2">{hint}</p>}
           {data && <OperationDetails data={data} />}
         </>
       )}
@@ -402,6 +477,7 @@ export function QuotaOperations({
   refresh,
   utilization,
   queriedAt,
+  compact,
 }: {
   scope: Scope;
   name: string;
@@ -410,7 +486,8 @@ export function QuotaOperations({
   utilization?: number;
   queriedAt?: number | null;
   now: number;
-  refresh: number;
+  refresh?: number;
+  compact?: boolean;
 }) {
   const period = quotaPeriod(name, reset, pace, now);
   if (!period) return null;
@@ -426,7 +503,9 @@ export function QuotaOperations({
       scope={scope}
       period={{ ...period, endDate: asOf }}
       refresh={refresh}
-      weeklyPercent={weekly ? utilization : undefined}
+      weekly={weekly}
+      compact={compact}
+      usedPercent={utilization}
     />
   );
 }

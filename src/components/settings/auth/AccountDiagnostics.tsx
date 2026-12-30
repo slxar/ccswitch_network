@@ -188,7 +188,7 @@ function AccountQuotaDetails({
       )}
       {state?.kind === "rows" && state.rows.length > 0 ? (
         <dl className="divide-y divide-border">
-          {state.rows.map(({ label, line }) => {
+          {state.rows.map(({ label, line, utilization }) => {
             const reset = accountQuotaReset(
               line.resetsAt,
               i18n.resolvedLanguage,
@@ -222,10 +222,7 @@ function AccountQuotaDetails({
                       name={line.tierName}
                       reset={reset.instant}
                       pace={line.paceWindow}
-                      utilization={
-                        data.tiers?.find((tier) => tier.name === line.tierName)
-                          ?.utilization
-                      }
+                      utilization={utilization}
                       queriedAt={data.queriedAt}
                       now={now}
                       refresh={refresh}

@@ -68,9 +68,12 @@ import {
   workbuddyExpiryLine,
 } from "@/components/providers/workbuddyQuota";
 import { accountQuotaReset, AuthQuotaResetTimeZoneContext } from "./quotaReset";
+import { QuotaOperations } from "@/components/usage/OperationStats";
+import type { AuthCenterTarget } from "@/lib/api/auth";
 import { CompactQuotaResetTimes } from "./QuotaResetTimes";
 
 export interface AccountQuotaRow {
+  utilization?: number;
   label: string;
   line: QuotaLine;
 }
@@ -84,6 +87,7 @@ export type AccountQuotaState =
   | null;
 
 interface AccountQuotaColumnProps {
+  account?: { target: AuthCenterTarget; id: string };
   /** 账号名，拼进刷新按钮的无障碍名字 */
   login: string;
   state: AccountQuotaState;
@@ -107,6 +111,7 @@ interface AccountQuotaColumnProps {
  * 打开页面时查一次，不轮询；↻ 手动重查。
  */
 export function AccountQuotaColumn({
+  account,
   login,
   state,
   queriedAt,
@@ -164,7 +169,7 @@ export function AccountQuotaColumn({
         )}
       >
         {resolvedRows &&
-          resolvedRows.map(({ label, line, reset }) => {
+          resolvedRows.map(({ label, line, reset, utilization }) => {
             const pace = showQuotaPace
               ? quotaLinePace(line, { now, queriedAt })
               : null;
@@ -197,6 +202,21 @@ export function AccountQuotaColumn({
                   </div>
                 )}
                 {reset && <CompactQuotaResetTimes reset={reset} />}
+                {account &&
+                  reset?.instant &&
+                  line.tierName &&
+                  !line.paceDisabled && (
+                    <QuotaOperations
+                      compact
+                      scope={{ kind: "account", ...account }}
+                      name={line.tierName}
+                      reset={reset.instant}
+                      pace={line.paceWindow}
+                      utilization={utilization}
+                      queriedAt={queriedAt}
+                      now={now}
+                    />
+                  )}
               </div>
             );
           })}
@@ -391,7 +411,13 @@ export function subscriptionQuotaState(
       reason: quotaFailureReason(t, quota),
     };
   }
-  const rows = quotaRows(t, quota, locale, { display, resetAction });
+  const rows = quotaRows(t, quota, locale, { display, resetAction }).map(
+    (row) => ({
+      ...row,
+      utilization: quota.tiers?.find((tier) => tier.name === row.line.tierName)
+        ?.utilization,
+    }),
+  );
   return rows.length > 0 ? { kind: "rows", rows } : null;
 }
 
@@ -448,6 +474,7 @@ export function CopilotAccountQuota({
 
 /** 按账号查的订阅额度列：xAI、Claude 只是查询 hook 不同 */
 function subscriptionAccountQuota(
+  target: "xai_oauth" | "claude_official",
   useQuota: (
     accountId: string,
     options: { enabled: boolean; autoQuery: boolean },
@@ -475,6 +502,7 @@ function subscriptionAccountQuota(
     } = useQuota(accountId, { enabled: true, autoQuery: false });
     return (
       <AccountQuotaColumn
+        account={{ target, id: accountId }}
         login={login}
         state={subscriptionQuotaState(
           t,
@@ -494,6 +522,7 @@ function subscriptionAccountQuota(
 
 /** xAI 账号的订阅额度（get_xai_oauth_quota(accountId)） */
 export const XaiAccountQuota = subscriptionAccountQuota(
+  "xai_oauth",
   useXaiOauthQuotaByAccountId,
 );
 
@@ -522,6 +551,7 @@ export function KimiAccountQuota({
   );
   return (
     <AccountQuotaColumn
+      account={{ target: "kimi_oauth", id: accountId }}
       login={login}
       // 没订阅 Kimi Code 的号，额度接口返回空对象：查成功但一档都没有
       state={
@@ -968,6 +998,7 @@ export function CodebuddyAccountQuota({
 
 /** Claude 官方账号的订阅额度（get_claude_account_quota(accountId)，不用先切号） */
 export const ClaudeAccountQuota = subscriptionAccountQuota(
+  "claude_official",
   useClaudeAccountQuota,
 );
 
@@ -996,6 +1027,7 @@ export function StepcodeAccountQuota({
   );
   return (
     <AccountQuotaColumn
+      account={{ target: "stepcode_oauth", id: accountId }}
       login={login}
       state={
         !state && quota?.success

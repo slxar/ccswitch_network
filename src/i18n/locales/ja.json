@@ -1,9 +1,10 @@
 {
   "operations": {
     "weeklyTotal": "7 日間の推定上限",
-    "weeklyRemaining": "推定残額",
-    "weeklyHint": "記録額を使用率 {{percent}}% で割った推定です。モデル構成が同様で全記録がある場合の値です。他の経路での使用分は反映されません。",
-    "insufficient": "週間の推定には正の使用率と価格付きのリクエストが必要です。",
+    "estimatedTotal": "推定上限",
+    "estimatedRemaining": "推定残額",
+    "estimateHint": "記録額を使用率 {{percent}}% で割った推定です。モデル構成が同様で全記録がある場合の値です。他の経路での使用分は反映されません。",
+    "insufficient": "推定には正の使用率と価格付きのリクエストが必要です。",
     "title": "ルーティング統計",
     "period": "割り当て期間の推定額（米ドル）",
     "usd": "API 換算額",

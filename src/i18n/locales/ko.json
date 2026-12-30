@@ -1,9 +1,10 @@
 {
   "operations": {
     "weeklyTotal": "7일 예상 한도",
-    "weeklyRemaining": "예상 잔액",
-    "weeklyHint": "기록된 달러 금액을 사용률 {{percent}}%로 나눈 값입니다. 모델 구성이 비슷하고 로그가 완전하다고 가정하며 외부 사용 시 과소 추정될 수 있습니다.",
-    "insufficient": "주간 한도 추정에는 0보다 큰 사용률과 요금이 기록된 요청이 필요합니다.",
+    "estimatedTotal": "예상 한도",
+    "estimatedRemaining": "예상 잔액",
+    "estimateHint": "기록된 달러 금액을 사용률 {{percent}}%로 나눈 값입니다. 모델 구성이 비슷하고 로그가 완전하다고 가정하며 외부 사용 시 과소 추정될 수 있습니다.",
+    "insufficient": "한도 추정에는 0보다 큰 사용률과 요금이 기록된 요청이 필요합니다.",
     "title": "라우팅 통계",
     "period": "할당 기간 예상 금액(USD)",
     "usd": "API 환산액",

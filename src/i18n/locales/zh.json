@@ -1,9 +1,10 @@
 {
   "operations": {
     "weeklyTotal": "预计 7 天总额度",
-    "weeklyRemaining": "预计剩余额度",
-    "weeklyHint": "按记录的美元用量除以已用比例 {{percent}}% 估算，假设模型组合相近且路由日志完整。其他渠道的使用会导致低估。",
-    "insufficient": "需有已定价的请求且已用比例大于零，才能估算每周额度。",
+    "estimatedTotal": "预计总额度",
+    "estimatedRemaining": "预计剩余额度",
+    "estimateHint": "按记录的美元用量除以已用比例 {{percent}}% 估算，假设模型组合相近且路由日志完整。其他渠道的使用会导致低估。",
+    "insufficient": "需有已定价的请求且已用比例大于零，才能估算总额度。",
     "title": "路由运行统计",
     "period": "额度周期 · 预估美元用量",
     "usd": "API 等值",

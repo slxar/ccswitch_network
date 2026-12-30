@@ -1,9 +1,10 @@
 {
   "operations": {
     "weeklyTotal": "Tahmini 7 günlük kota",
-    "weeklyRemaining": "Tahmini kalan",
-    "weeklyHint": "Kaydedilen USD tutarı %{{percent}} kullanım oranına bölünür. Benzer model dağılımı ve tam kayıt varsayılır. Harici kullanım tahmini düşürebilir.",
-    "insufficient": "Haftalık tahmin için pozitif kullanım oranı ve fiyatı bilinen istekler gerekir.",
+    "estimatedTotal": "Tahmini kota",
+    "estimatedRemaining": "Tahmini kalan",
+    "estimateHint": "Kaydedilen USD tutarı %{{percent}} kullanım oranına bölünür. Benzer model dağılımı ve tam kayıt varsayılır. Harici kullanım tahmini düşürebilir.",
+    "insufficient": "Tahmin için pozitif kullanım oranı ve fiyatı bilinen istekler gerekir.",
     "title": "Yönlendirme istatistikleri",
     "period": "Kota dönemi · tahmini USD",
     "usd": "API eşdeğeri",

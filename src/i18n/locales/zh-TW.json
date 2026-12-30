@@ -1,9 +1,10 @@
 {
   "operations": {
     "weeklyTotal": "預估 7 天總額度",
-    "weeklyRemaining": "預估剩餘額度",
-    "weeklyHint": "以記錄的美元用量除以已用比例 {{percent}}% 估算，假設模型組合相近且路由紀錄完整。其他管道的使用會導致低估。",
-    "insufficient": "需要已定價的請求且已用比例大於零，才能估算每週額度。",
+    "estimatedTotal": "預估總額度",
+    "estimatedRemaining": "預估剩餘額度",
+    "estimateHint": "以記錄的美元用量除以已用比例 {{percent}}% 估算，假設模型組合相近且路由紀錄完整。其他管道的使用會導致低估。",
+    "insufficient": "需要已定價的請求且已用比例大於零，才能估算總額度。",
     "title": "路由運作統計",
     "period": "額度週期 · 預估美元用量",
     "usd": "API 等值",

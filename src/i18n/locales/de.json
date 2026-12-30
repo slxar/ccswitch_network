@@ -1,9 +1,10 @@
 {
   "operations": {
     "weeklyTotal": "Geschätztes 7-Tage-Limit",
-    "weeklyRemaining": "Geschätzter Rest",
-    "weeklyHint": "Erfasste USD geteilt durch {{percent}} % Verbrauch. Bei ähnlichem Modellmix und vollständigen Protokollen. Externe Nutzung kann den Wert senken.",
-    "insufficient": "Für die Wochenschätzung sind ein positiver Verbrauchsanteil und Anfragen mit Preis erforderlich.",
+    "estimatedTotal": "Geschätztes Limit",
+    "estimatedRemaining": "Geschätzter Rest",
+    "estimateHint": "Erfasste USD geteilt durch {{percent}} % Verbrauch. Bei ähnlichem Modellmix und vollständigen Protokollen. Externe Nutzung kann den Wert senken.",
+    "insufficient": "Für die Schätzung sind ein positiver Verbrauchsanteil und Anfragen mit Preis erforderlich.",
     "title": "Routing-Statistik",
     "period": "Kontingentzeitraum · geschätzte USD",
     "usd": "API-Gegenwert",

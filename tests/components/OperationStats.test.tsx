@@ -1,13 +1,17 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import i18n from "i18next";
 import zh from "@/i18n/locales/zh.json";
+import {
+  AccountQuotaColumn,
+  subscriptionQuotaState,
+} from "@/components/settings/auth/AccountQuota";
 import { renderWithQueryClient } from "../utils/testQueryClient";
 import {
   DashboardOperations,
   quotaPeriod,
-  weeklyEstimate,
+  quotaEstimate,
   QuotaOperations,
 } from "@/components/usage/OperationStats";
 
@@ -173,11 +177,11 @@ it("estimates a full week and remaining USD from unrounded utilization", async (
     startDate: end - 604800,
     endDate: queriedAt / 1000,
   });
-  expect(weeklyEstimate(3, 100, 0)).toEqual({ total: 3, remaining: 0 });
-  expect(weeklyEstimate(3, 0, 0)).toBeNull();
-  expect(weeklyEstimate(3, 101, 0)).toBeNull();
-  expect(weeklyEstimate(3, 50, 1)).toBeNull();
-  expect(weeklyEstimate(0, 50, 0)).toBeNull();
+  expect(quotaEstimate(3, 100, 0)).toEqual({ total: 3, remaining: 0 });
+  expect(quotaEstimate(3, 0, 0)).toBeNull();
+  expect(quotaEstimate(3, 101, 0)).toBeNull();
+  expect(quotaEstimate(3, 50, 1)).toBeNull();
+  expect(quotaEstimate(0, 50, 0)).toBeNull();
 });
 
 it("keeps the weekly projection out of shorter provider periods", async () => {
@@ -193,4 +197,70 @@ it("keeps the weekly projection out of shorter provider periods", async () => {
   );
   expect(await screen.findByText("US$0.1250")).toBeInTheDocument();
   expect(screen.queryByText(zh.operations.weeklyTotal)).not.toBeInTheDocument();
+  expect(screen.getByText(zh.operations.estimatedTotal)).toBeVisible();
+  expect(screen.getByText("US$0.5000")).toBeVisible();
+  expect(screen.getByText("US$0.3750")).toBeVisible();
+});
+
+it("shows each account window with its own costs and quota, including spend at zero percent", async () => {
+  const queriedAt = Date.now();
+  const at = Math.floor(queriedAt / 1000);
+  const instant = new Date((at + 3600) * 1000).toISOString();
+  const account = { target: "codex_oauth" as const, id: "account-2" };
+  invoke.mockImplementation(async (cmd, args) => {
+    if (cmd !== "get_operation_stats") return {};
+    if (args.startDate === at - 14400)
+      return { ...data, requests: 480, usd: 1.08, adjustedUsd: 1.03 };
+    return { ...data, requests: 720, usd: 2.5, adjustedUsd: 2.5 };
+  });
+  const state = subscriptionQuotaState(
+    i18n.t,
+    {
+      tool: "codex_oauth",
+      credentialStatus: "valid",
+      credentialMessage: null,
+      success: true,
+      queriedAt,
+      extraUsage: null,
+      error: null,
+      tiers: [
+        { name: "five_hour", utilization: 0, resetsAt: instant },
+        { name: "seven_day", utilization: 12.5, resetsAt: instant },
+      ],
+    },
+    false,
+    "zh",
+    "left",
+  );
+  const { container } = renderWithQueryClient(
+    <AccountQuotaColumn
+      account={account}
+      login="fixture"
+      state={state}
+      loading={false}
+      queriedAt={queriedAt}
+      onRefresh={() => {}}
+    />,
+  );
+  const tiers = Array.from(
+    container.querySelectorAll<HTMLElement>(".auth-quota-tier"),
+  );
+  const five = within(tiers[0]);
+  const week = within(tiers[1]);
+  expect(await five.findByText(/US\$1\.0800/)).toBeVisible();
+  expect(five.getByText(/US\$1\.0300/)).toBeVisible();
+  expect(five.getByText(/480 /)).toBeVisible();
+  expect(
+    five.getByText(zh.operations.estimatedTotal + " \u2014"),
+  ).toBeVisible();
+  expect(await week.findByText(/US\$2\.5000/)).toBeVisible();
+  expect(week.getByText(/US\$20\.0000/)).toBeVisible();
+  expect(week.queryByText(/US\$1\.0800/)).not.toBeInTheDocument();
+  for (const duration of [18000, 604800]) {
+    expect(invoke).toHaveBeenCalledWith("get_operation_stats", {
+      scope: { kind: "account", ...account },
+      startDate: at + 3600 - duration,
+      endDate: at,
+    });
+  }
 });

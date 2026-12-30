@@ -40,6 +40,7 @@ const CodexOauthAccountQuota: React.FC<CodexOauthAccountQuotaProps> = ({
   const creditId = quota?.resetCredits?.nextCreditId;
   return (
     <AccountQuotaColumn
+      account={{ target: "codex_oauth", id: accountId }}
       login={login}
       state={subscriptionQuotaState(
         t,
