@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -57,11 +60,13 @@ import {
   GROK_BUILD_DEFAULT_CONTEXT_WINDOW,
   hasDefaultGrokModelTable,
   parseGrokBuildConfig,
+  supportsGrokDesktopSync,
   updateGrokBuildConfig,
   validateGrokBuildConfigSyntax,
 } from "@/utils/grokBuildConfig";
 import { resolveProviderIcon } from "@/utils/providerIcon";
 import { positiveInteger } from "@/lib/modelMetadata";
+import { settingsApi } from "@/lib/api";
 import { useDraftEditorProjection } from "./hooks/useDraftEditorProjection";
 import { useFormIssues } from "./hooks/useFormIssues";
 import {
@@ -134,6 +139,18 @@ export function GrokBuildProviderForm({
   const [selectedXaiAccountId, setSelectedXaiAccountId] = useState<
     string | null
   >(() => resolveManagedAccountId(initialData?.meta, "xai_oauth"));
+  const [desktopSync, setDesktopSync] = useState(
+    initialData?.meta?.grokDesktopSync === true,
+  );
+  const { data: desktopStatus } = useQuery({
+    queryKey: ["grokbuild-desktop-status"],
+    queryFn: () => settingsApi.getGrokBuildDesktopStatus(),
+    staleTime: 30_000,
+  });
+  // 没装桌面端就不出这个开关；已经打开的留着，好让人关掉
+  const showDesktopSync =
+    desktopStatus?.installed === true ||
+    initialData?.meta?.grokDesktopSync === true;
   const isOfficialAccountAdd = !initialData && category === "official";
   const { showOfficialAccountAdd } = useOfficialAccountAddStep(
     isOfficialAccountAdd,
@@ -250,6 +267,12 @@ export function GrokBuildProviderForm({
   const websiteUrl = form.watch("websiteUrl") ?? "";
 
   const isOfficial = category === "official";
+  const desktopSyncSupported = supportsGrokDesktopSync({
+    baseUrl,
+    model: upstreamModel,
+    apiFormat,
+    isFullUrl,
+  });
   // 语法坏了就没法只改表单管的那几项，重写会丢掉里面的全局设置：先锁住上面的字段，等改好
   const configSyntaxError = validateGrokBuildConfigSyntax(rawConfig);
   const codexFieldsRef = useRef<CodexFormFieldsActions>(null);
@@ -402,7 +425,7 @@ export function GrokBuildProviderForm({
     // 全局设置（config.toml 编辑器，保存时后端三方比较写 live、行保持快照）。
     if (isOfficial) {
       // 绑了账号的卡：切过来时 Grok CLI 的登录换成这个号；不绑就跟随 Grok CLI 自己的登录
-      const officialMeta: ProviderMeta | undefined = selectedXaiAccountId
+      const boundMeta: ProviderMeta | undefined = selectedXaiAccountId
         ? {
             ...(initialData?.meta ?? {}),
             authBinding: {
@@ -423,7 +446,7 @@ export function GrokBuildProviderForm({
         presetId: selectedPresetId ?? undefined,
         presetCategory: "official",
         isPartner: false,
-        meta: officialMeta,
+        meta: boundMeta,
       });
       return;
     }
@@ -474,6 +497,7 @@ export function GrokBuildProviderForm({
         Number.isInteger(parsedMaxOutputTokens) && parsedMaxOutputTokens > 0
           ? parsedMaxOutputTokens
           : undefined,
+      grokDesktopSync: desktopSync || undefined,
     };
     if (!providerId && Object.keys(customEndpoints).length > 0) {
       meta.custom_endpoints = customEndpoints;
@@ -627,6 +651,47 @@ export function GrokBuildProviderForm({
                   }}
                 />
               </FormItem>
+
+              {showDesktopSync && (
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 space-y-1">
+                    <Label htmlFor="grokbuild-desktop-sync">
+                      {t("grokBuild.desktopSync.label", {
+                        defaultValue: "同步到 Grok Build Desktop",
+                      })}
+                    </Label>
+                    <p
+                      id="grokbuild-desktop-sync-description"
+                      className="m-0 text-caption text-fg-2"
+                    >
+                      {t("grokBuild.desktopSync.description", {
+                        defaultValue:
+                          "切换到这张卡时，把地址和 API Key 也写进桌面端，重启桌面端后生效。请求连同 Key 会经过 Grok Build 的服务器；你在桌面端里自己加的 Key 可能被替换。Plus 套餐不能用。",
+                      })}
+                    </p>
+                    {!desktopSyncSupported && (
+                      <p
+                        id="grokbuild-desktop-sync-unsupported"
+                        className="m-0 text-caption text-warning-text"
+                      >
+                        {t("notifications.grokBuildDesktop.unsupportedCard")}
+                      </p>
+                    )}
+                  </div>
+                  <Switch
+                    id="grokbuild-desktop-sync"
+                    aria-describedby={
+                      desktopSyncSupported
+                        ? "grokbuild-desktop-sync-description"
+                        : "grokbuild-desktop-sync-description grokbuild-desktop-sync-unsupported"
+                    }
+                    checked={desktopSync}
+                    // 已经打开的还能关掉
+                    disabled={!desktopSyncSupported && !desktopSync}
+                    onCheckedChange={setDesktopSync}
+                  />
+                </div>
+              )}
             </>
           )}
         </fieldset>
@@ -642,7 +707,7 @@ export function GrokBuildProviderForm({
             <p className="text-xs text-fg-2">
               {t("grokBuild.keyFieldsHint", {
                 defaultValue:
-                  "默认模型（models.default）和它指向的模型表随供应商切换；其余是 Grok Build 全局设置，保存后对所有供应商生效。",
+                  "默认模型和它的模型表随供应商切换；其余是全局设置，保存后对所有供应商生效。",
               })}
             </p>
             <JsonEditor

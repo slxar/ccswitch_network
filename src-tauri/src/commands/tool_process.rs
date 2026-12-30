@@ -736,6 +736,62 @@ fn wsl_tool_args(
     args
 }
 
+/// 工具的配置目录在 WSL 里时，在那个发行版里直接执行 `argv`：不经过登录 shell、不读 rc 文件，
+/// 给只用系统命令、要尽快返回的查询用。
+#[cfg(target_os = "windows")]
+pub(crate) fn run_in_tool_wsl_distro(
+    tool: &str,
+    argv: &[&str],
+    timeout: std::time::Duration,
+) -> Result<std::process::Output, String> {
+    let distro = wsl_distro_for_tool(tool).ok_or_else(|| format!("{tool} does not run in WSL"))?;
+    if !is_valid_wsl_distro_name(&distro) {
+        return Err(format!("[WSL:{distro}] invalid distro name"));
+    }
+    let args = wsl_exec_args(&distro, argv);
+    run_wsl_exe(
+        tool,
+        &distro,
+        &args,
+        CommandDeadline::from_timeout(Some(timeout)),
+    )
+}
+
+#[cfg(target_os = "windows")]
+fn wsl_exec_args(distro: &str, argv: &[&str]) -> Vec<String> {
+    ["-d", distro, "--cd", "/", "--exec"]
+        .iter()
+        .chain(argv)
+        .map(|arg| arg.to_string())
+        .collect()
+}
+
+#[cfg(target_os = "windows")]
+fn run_wsl_exe(
+    tool: &str,
+    distro: &str,
+    args: &[String],
+    deadline: Option<CommandDeadline>,
+) -> Result<std::process::Output, String> {
+    use std::process::{Command, Stdio};
+
+    let child = Command::new("wsl.exe")
+        .args(args)
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("[WSL:{distro}] failed to run {tool}: {e}"))?;
+    wait_child_output(child, deadline).map_err(|e| {
+        if e.starts_with("Command timed out") {
+            format!("[WSL:{distro}] {e}")
+        } else {
+            e
+        }
+    })
+}
+
 #[cfg(target_os = "windows")]
 fn run_wsl_tool_command(
     tool: &str,
@@ -746,8 +802,6 @@ fn run_wsl_tool_command(
     working_dir: &Path,
     proxy: &ToolProxy,
 ) -> Result<std::process::Output, String> {
-    use std::process::{Command, Stdio};
-
     if !is_valid_wsl_distro_name(distro) {
         return Err(format!("[WSL:{distro}] invalid distro name"));
     }
@@ -978,6 +1032,31 @@ mod tests {
         assert_eq!(
             String::from_utf8_lossy(&output.stdout).lines().last(),
             Some("/home/Jane Doe/$x/.codex"),
+            "{output:?}"
+        );
+
+        // 不经过登录 shell 的那条路（`run_in_tool_wsl_distro`）：查 Codex 守护进程用的 `ps`。
+        let args = wsl_exec_args(
+            &distro,
+            &[
+                "env",
+                "LC_ALL=C",
+                "ps",
+                "-ww",
+                "-Ao",
+                "pid=,etime=,command=",
+            ],
+        );
+        let output = run_wsl_exe(
+            "ps",
+            &distro,
+            &args,
+            CommandDeadline::from_timeout(Some(std::time::Duration::from_secs(60))),
+        )
+        .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stdout).contains("ps -ww -Ao pid=,etime=,command="),
             "{output:?}"
         );
     }

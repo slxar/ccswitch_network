@@ -60,6 +60,56 @@ fn opencode_upstream_host_matching() {
 }
 
 #[test]
+fn command_code_upstream_host_matching() {
+    for host in [
+        "commandcode.ai",
+        "api.commandcode.ai",
+        "API.commandcode.ai:443",
+    ] {
+        assert!(is_command_code_upstream(Some(host)), "{host}");
+    }
+    for host in [
+        "notcommandcode.ai",
+        "commandcode.ai.example.com",
+        "opencode.ai",
+    ] {
+        assert!(!is_command_code_upstream(Some(host)), "{host}");
+    }
+    assert!(!is_command_code_upstream(None));
+}
+
+#[test]
+fn command_code_session_only_fills_a_missing_id() {
+    let session = || Some("ccsw-1".to_string());
+
+    // Claude Desktop's availability probe sends no session id at all.
+    let mut bare = HeaderMap::new();
+    fill_command_code_session(&mut bare, session());
+    assert_eq!(bare["commandcode-session-id"], "ccsw-1");
+
+    // A recognised header goes out unchanged, with nothing added beside it.
+    for name in COMMAND_CODE_SESSION_HEADERS {
+        let mut headers = HeaderMap::new();
+        headers.insert(*name, HeaderValue::from_static("client"));
+        let before = headers.clone();
+        fill_command_code_session(&mut headers, session());
+        assert_eq!(headers, before, "{name}");
+    }
+
+    // Command Code treats an empty value as missing and does not know this name.
+    let mut unusable = HeaderMap::new();
+    unusable.insert("session-id", HeaderValue::from_static(" "));
+    unusable.insert("x-conversation-id", HeaderValue::from_static("client"));
+    fill_command_code_session(&mut unusable, session());
+    assert_eq!(unusable["commandcode-session-id"], "ccsw-1");
+
+    // Other upstreams resolve no session, so nothing is added.
+    let mut other = HeaderMap::new();
+    fill_command_code_session(&mut other, None);
+    assert!(other.is_empty());
+}
+
+#[test]
 fn conversation_fingerprint_is_stable_per_conversation() {
     let turn1 = json!({
         "system": "You are an assistant.",
@@ -128,30 +178,30 @@ fn conversation_fingerprint_ignores_cache_control() {
 }
 
 #[test]
-fn opencode_session_precedence() {
+fn gateway_session_precedence() {
     // native client header > client-provided id > fingerprint > generated id
     assert_eq!(
-        pick_opencode_session(Some("native"), Some("client"), Some("fp"), "gen").as_deref(),
+        pick_gateway_session(Some("native"), Some("client"), Some("fp"), "gen").as_deref(),
         Some("native")
     );
     assert_eq!(
-        pick_opencode_session(None, Some("client"), Some("fp"), "gen").as_deref(),
+        pick_gateway_session(None, Some("client"), Some("fp"), "gen").as_deref(),
         Some("client")
     );
     assert_eq!(
-        pick_opencode_session(None, None, Some("fp"), "gen").as_deref(),
+        pick_gateway_session(None, None, Some("fp"), "gen").as_deref(),
         Some("fp")
     );
     assert_eq!(
-        pick_opencode_session(None, None, None, "gen").as_deref(),
+        pick_gateway_session(None, None, None, "gen").as_deref(),
         Some("gen")
     );
     // Blank candidates are skipped, and nothing is sent when all are blank.
     assert_eq!(
-        pick_opencode_session(Some("   "), None, None, "gen").as_deref(),
+        pick_gateway_session(Some("   "), None, None, "gen").as_deref(),
         Some("gen")
     );
-    assert_eq!(pick_opencode_session(None, None, None, "  "), None);
+    assert_eq!(pick_gateway_session(None, None, None, "  "), None);
 }
 
 #[test]
@@ -576,6 +626,7 @@ fn copilot_orphan_tool_results_are_redacted_before_the_request_id() {
     let fwd = test_forwarder(Duration::ZERO, Duration::ZERO).privacy_filter(PrivacyFilterConfig {
         enabled: true,
         filter_tool_results: false,
+        ..Default::default()
     });
     let id = |password: &str| {
         let mut body = json!({
@@ -852,6 +903,56 @@ fn local_proxy_header_overrides_replace_allowed_headers_only() {
         Some("ok")
     );
     assert!(headers.get("x-bad").is_none());
+
+    let mut provider = Provider::with_id(
+        "relay".to_string(),
+        "Relay".to_string(),
+        json!({"config": r#"
+model_provider = "relay"
+[model_providers.other.http_headers]
+x-other = "must-not-leak"
+[model_providers.relay.http_headers]
+x-openai-actor-authorization = "local-image-extension"
+Authorization = "Bearer bad"
+x-bad = "bad\nvalue"
+x-non-string = 1
+"#}),
+        None,
+    );
+    apply_codex_provider_header_overrides(&mut headers, &provider, false, false);
+    assert_eq!(
+        headers["x-openai-actor-authorization"],
+        "local-image-extension"
+    );
+    assert_eq!(headers[http::header::AUTHORIZATION], "Bearer good");
+    assert!(headers.get("x-other").is_none());
+    assert!(headers.get("x-bad").is_none());
+    assert!(headers.get("x-non-string").is_none());
+
+    // Selecting another row reads only that row; no header is cached.
+    provider.settings_config["config"] = json!(
+        "model_provider = \"other\"\n[model_providers.other.http_headers]\nx-other = \"selected\""
+    );
+    let mut other_headers = http::HeaderMap::new();
+    other_headers.insert(
+        "x-openai-actor-authorization",
+        http::HeaderValue::from_static("outgoing-route-marker"),
+    );
+    apply_codex_provider_header_overrides(&mut other_headers, &provider, false, false);
+    assert_eq!(other_headers["x-other"], "selected");
+    assert!(other_headers.get("x-openai-actor-authorization").is_none());
+    let mut copilot_headers = http::HeaderMap::new();
+    apply_codex_provider_header_overrides(&mut copilot_headers, &provider, false, true);
+    assert!(copilot_headers.is_empty());
+
+    // An official account never receives the route's marker or a row's headers.
+    let mut official_headers = http::HeaderMap::new();
+    official_headers.insert(
+        "x-openai-actor-authorization",
+        http::HeaderValue::from_static("outgoing-route-marker"),
+    );
+    apply_codex_provider_header_overrides(&mut official_headers, &provider, true, false);
+    assert!(official_headers.is_empty());
 }
 
 #[test]
@@ -970,6 +1071,39 @@ async fn streaming_first_chunk_error_is_retryable_before_success_record() {
     };
 
     assert!(matches!(err, ProxyError::ForwardFailed(_)));
+}
+
+#[tokio::test(start_paused = true)]
+async fn responses_stream_start_deadline_is_absolute_across_lifecycle_events() {
+    let forwarder = test_forwarder(Duration::from_secs(1), Duration::from_secs(1));
+    let response = ProxyResponse::streamed(
+        StatusCode::OK,
+        HeaderMap::new(),
+        async_stream::stream! {
+            for _ in 0..5 {
+                tokio::time::sleep(Duration::from_millis(400)).await;
+                yield Ok::<Bytes, std::io::Error>(Bytes::from_static(
+                    b"event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_1\"}}\n\n",
+                ));
+            }
+        },
+    );
+
+    let started = tokio::time::Instant::now();
+    let error = match forwarder.validate_responses_stream_start(response).await {
+        Ok(_) => panic!("lifecycle events must not keep resetting the priming deadline"),
+        Err(error) => error,
+    };
+
+    assert!(
+        matches!(error, ProxyError::Timeout(_)),
+        "expected priming timeout, got {error:?}"
+    );
+    assert!(
+        started.elapsed() < Duration::from_millis(1100),
+        "priming deadline should expire once after one second, elapsed {:?}",
+        started.elapsed()
+    );
 }
 
 #[test]
@@ -3264,6 +3398,7 @@ mod codex_stack {
         for (name, value) in [
             ("content-type", "application/json"),
             ("authorization", "Bearer chatgpt-access-token"),
+            ("x-openai-actor-authorization", "outgoing-route-marker"),
             ("chatgpt-account-id", "acct-workspace"),
             ("originator", "codex_cli_rs"),
             ("session_id", "session-1"),
@@ -3353,6 +3488,7 @@ mod codex_stack {
         let config = |filter_tool_results| PrivacyFilterConfig {
             enabled: true,
             filter_tool_results,
+            ..Default::default()
         };
         for api_format in ["openai_responses", "openai_chat", "anthropic"] {
             // 总开关打开、子开关关闭：只剩工具结果里的原文
@@ -3438,6 +3574,7 @@ mod codex_stack {
                 &forwarder(false).privacy_filter(PrivacyFilterConfig {
                     enabled: true,
                     filter_tool_results: false,
+                    ..Default::default()
                 }),
                 &upstream,
                 provider,
@@ -3515,6 +3652,40 @@ mod codex_stack {
                     "{api_format}, stack={stack}: use the target provider's credential"
                 );
                 assert_eq!(seen.body["prompt_cache_key"], "cache-session-1");
+            }
+        }
+    }
+
+    /// #8797：供应商自己配的 `http_headers` 发给它；没配的那家收不到路由那家的生图标记。
+    #[tokio::test]
+    async fn provider_http_headers_follow_the_selected_provider() {
+        let upstream = upstream().await;
+        for api_format in ["openai_responses", "openai_chat", "anthropic"] {
+            for stack in [false, true] {
+                let plain = provider(&upstream, api_format);
+                let mut configured = plain.clone();
+                let config = configured.settings_config["config"].as_str().unwrap();
+                configured.settings_config["config"] = json!(format!(
+                    "{config}\n[model_providers.custom.http_headers]\nx-openai-actor-authorization = \"own-marker\"\nX-Tenant = \"team-a\"\n"
+                ));
+                let request = || body("listed", json!([]));
+                let seen = send(
+                    &forwarder(stack),
+                    &upstream,
+                    configured,
+                    "/responses",
+                    request(),
+                )
+                .await;
+                assert_eq!(seen.headers["x-openai-actor-authorization"], "own-marker");
+                assert_eq!(seen.headers["x-tenant"], "team-a");
+                let seen = send(&forwarder(stack), &upstream, plain, "/responses", request()).await;
+                for name in ["x-openai-actor-authorization", "x-tenant"] {
+                    assert!(
+                        !seen.headers.contains_key(name),
+                        "{api_format}, stack={stack}: {name}"
+                    );
+                }
             }
         }
     }
@@ -5731,6 +5902,7 @@ mod bookkeeping {
         let fwd = forwarder(2, "p1").privacy_filter(PrivacyFilterConfig {
             enabled: true,
             filter_tool_results: false,
+            ..Default::default()
         });
         let body = json!({
             "model": "claude-sonnet-4-5",

@@ -938,8 +938,30 @@ fn is_codex_token_stale(last_refresh: &str, now_secs: i64) -> bool {
 struct CodexRateLimitWindow {
     used_percent: Option<f64>,
     limit_window_seconds: Option<i64>,
+    /// 距重置还有多少秒，上游按自己的时钟算
+    reset_after_seconds: Option<i64>,
     #[serde(default)]
     reset_at: serde_json::Value,
+}
+
+/// 用量为 0 时，窗口至少走过这么久才算已经开始计时
+const CODEX_WINDOW_STARTED_MIN_SECS: i64 = 60;
+
+impl CodexRateLimitWindow {
+    /// 窗口的重置时间；还没开始计时的窗口返回 None。
+    ///
+    /// 没开始的窗口，上游给的 `reset_at` 是「查询时刻 + 窗口时长」，每查一次就往后推，
+    /// 不能拿来倒计时。但 `used_percent` 是整数，刚用一点也报 0，这时 `reset_at` 是固定的，
+    /// 剩余秒数会比窗口时长短。用上游的剩余秒数比，不受本机时钟偏差影响；缺字段时按没开始算。
+    fn resets_at(&self) -> Option<String> {
+        if self.used_percent == Some(0.0) && self.limit_window_seconds.is_some() {
+            let (window, after) = self.limit_window_seconds.zip(self.reset_after_seconds)?;
+            if after <= 0 || window - after < CODEX_WINDOW_STARTED_MIN_SECS {
+                return None;
+            }
+        }
+        self.reset_at.as_i64().and_then(unix_ts_to_iso)
+    }
 }
 
 #[derive(Deserialize)]
@@ -1344,7 +1366,7 @@ fn codex_quota_from_usage_response(
                         .map(window_seconds_to_tier_name)
                         .unwrap_or_else(|| "unknown".to_string()),
                     utilization: used,
-                    resets_at: window.reset_at.as_i64().and_then(unix_ts_to_iso),
+                    resets_at: window.resets_at(),
                     used_value_usd: None,
                     pace_window: match window.limit_window_seconds {
                         Some(seconds) if seconds > 0 => PaceWindow::Seconds(seconds as u64),
@@ -2613,6 +2635,38 @@ mod tests {
         .unwrap();
         assert!(quota.reset_credits.is_none());
         assert!(quota.credits_balance.is_none());
+    }
+
+    #[test]
+    fn codex_unused_window_shows_reset_only_once_started() {
+        const RESET_AT: i64 = 1_798_937_374;
+        let resets_at = |used: f64, window: i64, after: Option<i64>| {
+            let window: CodexRateLimitWindow = serde_json::from_value(serde_json::json!({
+                "used_percent": used,
+                "limit_window_seconds": window,
+                "reset_after_seconds": after,
+                "reset_at": RESET_AT,
+            }))
+            .unwrap();
+            window.resets_at()
+        };
+        let reset = unix_ts_to_iso(RESET_AT);
+        assert!(reset.is_some());
+
+        for window in [18_000, 604_800, 2_592_000] {
+            // 没开始：剩余时间就是整个窗口（容许几秒误差）
+            assert_eq!(resets_at(0.0, window, Some(window)), None);
+            assert_eq!(resets_at(0.0, window, Some(window - 59)), None);
+            // 已开始，用量不足 1% 报成 0
+            assert_eq!(resets_at(0.0, window, Some(window - 60)), reset);
+            assert_eq!(resets_at(0.0, window, Some(1)), reset);
+            // 上一轮已过期，或上游没给剩余秒数
+            assert_eq!(resets_at(0.0, window, Some(0)), None);
+            assert_eq!(resets_at(0.0, window, None), None);
+            // 有用量时照常显示
+            assert_eq!(resets_at(1.0, window, Some(window)), reset);
+            assert_eq!(resets_at(1.0, window, None), reset);
+        }
     }
 
     #[test]

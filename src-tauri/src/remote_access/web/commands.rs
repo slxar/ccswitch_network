@@ -15,6 +15,9 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "import_default_config"
         | "get_claude_desktop_status"
         | "get_agy_desktop_status"
+        | "get_grokbuild_desktop_status"
+        | "retry_grok_desktop_sync"
+        | "get_apps_in_use"
         | "get_dsh_desktop_status"
         | "get_opencode_desktop_status"
         | "get_claude_desktop_default_routes"
@@ -124,6 +127,8 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "get_optimizer_config"
         | "set_optimizer_config"
         | "get_privacy_filter_config"
+        | "get_privacy_filter_builtin_rules"
+        | "preview_privacy_filter"
         | "set_privacy_filter_config"
         | "get_log_config"
         | "set_log_config"
@@ -238,7 +243,10 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "get_xai_oauth_quota"
         | "get_coding_plan_quota"
         | "get_balance"
+        | "export_usage_data"
         | "get_usage_summary"
+        | "get_grok_desktop_usage_status"
+        | "set_grok_desktop_usage_enabled"
         | "get_operation_stats"
         | "get_provider_usage_windows"
         | "get_session_usage_summary"
@@ -351,6 +359,11 @@ fn web_apps_skills_and_stack_actions_use_explicit_commands() {
         "get_stepcode_current_state",
         "set_stepcode_default_model",
         "get_opencode_desktop_status",
+        "export_usage_data",
+        "get_apps_in_use",
+        "get_grokbuild_desktop_status",
+        "get_grok_desktop_usage_status",
+        "preview_privacy_filter",
         "get_missing_skills",
         "remove_missing_skills",
         "set_proxy_stack_role_bindings",

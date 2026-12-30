@@ -1,6 +1,6 @@
 [package]
 name = "cc-switch"
-version = "4.0.63"
+version = "4.0.65"
 description = "All-in-One Assistant for Claude Code, Codex, Gemini CLI & more AI coding tools"
 authors = ["Jason Young"]
 license = "MIT"
@@ -66,7 +66,7 @@ axum-server = { version = "0.9.2", features = ["tls-rustls-no-provider"] }
 rcgen = "0.14.7"
 tower = "0.4"
 hyper = { version = "1.0", features = ["full"] }
-hyper-util = { version = "0.1", features = ["tokio", "http1", "client-legacy"] }
+hyper-util = { version = "0.1", features = ["tokio", "http1", "client-legacy", "client-proxy-system"] }
 hyper-rustls = { version = "0.27", features = ["http1", "tls12", "ring", "webpki-tokio"] }
 http = "1"
 http-body-util = "0.1"

@@ -835,6 +835,27 @@ pub(crate) fn read_codex_live_auth_refresh_for_managed_account(
     }))
 }
 
+/// Whether Codex is signed in with this same refresh token but has since moved to
+/// another workspace: its workspace switch replaces the access token and
+/// `account_id` only.
+pub(crate) fn codex_live_login_uses_other_workspace(refresh_token: &str, workspace: &str) -> bool {
+    let auth_path = get_codex_auth_path();
+    if !auth_path.exists() {
+        return false;
+    }
+    let Ok(auth) = read_json_file::<Value>(&auth_path) else {
+        return false;
+    };
+    let token = |key: &str| {
+        auth.pointer(&format!("/tokens/{key}"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+    };
+    token("refresh_token") == Some(refresh_token.trim())
+        && token("account_id").is_some_and(|live| live != workspace)
+}
+
 /// Keep Codex CLI's live auth in the same refresh-token generation after the
 /// manager refreshes a managed account.
 ///
@@ -4326,7 +4347,7 @@ fn table_matches_codex_unified_official_provider(table: &toml_edit::Table) -> bo
         && table
             .get("supports_websockets")
             .and_then(|item| item.as_bool())
-            == Some(true)
+            .is_some()
         && table.get("wire_api").and_then(|item| item.as_str()) == Some("responses")
 }
 
@@ -4358,6 +4379,14 @@ pub fn strip_codex_unified_session_bucket(config_text: &str) -> Result<String, A
     }
 
     doc.as_table_mut().remove("model_provider");
+    // false 是明确选择，去掉生成的路由时照编辑器的存储格式留下这个偏好。
+    if crate::live::project::codex::official_websocket_preference(&doc) == Some(false) {
+        let mut preference = toml_edit::Table::new();
+        preference.insert("supports_websockets", toml_edit::value(false));
+        doc["model_providers"][CC_SWITCH_CODEX_MODEL_PROVIDER_ID] =
+            toml_edit::Item::Table(preference);
+        return Ok(doc.to_string());
+    }
     let providers_empty = doc["model_providers"]
         .as_table_mut()
         .map(|providers| {
