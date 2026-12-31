@@ -2,6 +2,7 @@
 //!
 //! 提供 Copilot OAuth 认证相关的 Tauri 命令，支持多账号管理。
 
+use crate::proxy::http_client::scope_provider_proxy;
 use crate::proxy::providers::copilot_auth::{
     CopilotAuthManager, CopilotModelOptions, CopilotUsageResponse, GitHubAccount,
 };
@@ -26,13 +27,13 @@ pub struct CopilotAuthState(pub Arc<RwLock<CopilotAuthManager>>);
 #[tauri::command]
 pub async fn copilot_get_models(
     proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
+    proxy_url: Option<String>,
     state: State<'_, CopilotAuthState>,
 ) -> Result<CopilotModelOptions, String> {
     crate::proxy::proxy_scope::target(proxy_target, "copilot")
         .run(async {
             let auth_manager = state.0.read().await;
-            auth_manager
-                .fetch_model_options()
+            scope_provider_proxy(proxy_url.as_deref(), auth_manager.fetch_model_options())
                 .await
                 .map_err(|e| e.to_string())
         })
@@ -44,15 +45,18 @@ pub async fn copilot_get_models(
 pub async fn copilot_get_models_for_account(
     proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     account_id: String,
+    proxy_url: Option<String>,
     state: State<'_, CopilotAuthState>,
 ) -> Result<CopilotModelOptions, String> {
     crate::proxy::proxy_scope::target(proxy_target, "copilot")
         .run(async {
             let auth_manager = state.0.read().await;
-            auth_manager
-                .fetch_model_options_for_account(&account_id)
-                .await
-                .map_err(|e| e.to_string())
+            scope_provider_proxy(
+                proxy_url.as_deref(),
+                auth_manager.fetch_model_options_for_account(&account_id),
+            )
+            .await
+            .map_err(|e| e.to_string())
         })
         .await
 }
@@ -168,6 +172,7 @@ mod copilot_cli_login_tests {
             authenticated_at: 0,
             github_domain: domain.into(),
             reauth_required: false,
+            workspace_name: None,
         }
     }
 

@@ -69,6 +69,14 @@ vi.mock("@/components/providers/forms/StepcodeAccountSection", () => ({
   StepcodeAccountSection: () => <div />,
 }));
 
+function renderAccountSection() {
+  return render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <CodexOAuthSection />
+    </QueryClientProvider>,
+  );
+}
+
 describe("CodexOAuthSection", () => {
   let scrollIntoViewDescriptor: PropertyDescriptor | undefined;
 
@@ -142,8 +150,41 @@ describe("CodexOAuthSection", () => {
     }
   });
 
+  it("shows the workspace name after an email shared by several accounts", async () => {
+    const auth = mocks.useCodexOauth();
+    mocks.useCodexOauth.mockReturnValue({
+      ...auth,
+      accounts: [
+        { ...auth.accounts[0], workspace_name: "Acme" },
+        { ...auth.accounts[1], login: "user@example.com" },
+      ],
+    });
+
+    const { unmount } = renderAccountSection();
+    expect(screen.getByText("user@example.com · Acme")).toBeInTheDocument();
+    expect(screen.getByText("user@example.com")).toBeInTheDocument();
+    unmount();
+
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <CodexOAuthSection
+          mode="select"
+          selectedAccountId="account-1"
+          onAccountSelect={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole("combobox"));
+    expect(
+      screen.getByRole("option", { name: "user@example.com · Acme" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "user@example.com" }),
+    ).toBeInTheDocument();
+  });
+
   it("does not render account quota by default", () => {
-    render(<CodexOAuthSection />);
+    renderAccountSection();
 
     expect(mocks.renderAccountQuota).not.toHaveBeenCalled();
     expect(screen.queryByTestId("account-quota")).not.toBeInTheDocument();
@@ -182,7 +223,7 @@ describe("CodexOAuthSection", () => {
           ]
         : [],
     );
-    render(<CodexOAuthSection />);
+    renderAccountSection();
 
     // 只有在用的账号才写，0 个不显示
     expect(screen.getAllByText("2 个供应商在用")).toHaveLength(1);
@@ -209,7 +250,7 @@ describe("CodexOAuthSection", () => {
           ]
         : [],
     );
-    render(<CodexOAuthSection />);
+    renderAccountSection();
 
     // 删除收进账号行的 ⋯
     await user.click(
@@ -239,7 +280,7 @@ describe("CodexOAuthSection", () => {
   });
 
   it("has no remove-all entry in the header with several accounts", () => {
-    render(<CodexOAuthSection />);
+    renderAccountSection();
 
     // 标题行只有「添加账号」，删账号只走每一行自己的 ⋯
     expect(
@@ -268,7 +309,7 @@ describe("CodexOAuthSection", () => {
       ],
     });
 
-    render(<CodexOAuthSection />);
+    renderAccountSection();
     // 需要重新登录的账号：徽标 + 原因写在第二行，额度不显示
     expect(screen.getByText("需要重新登录")).toBeInTheDocument();
     expect(screen.getByText("id_token")).toBeInTheDocument();
@@ -288,7 +329,7 @@ describe("CodexOAuthSection", () => {
       accounts: [authResult.accounts[0]],
     });
 
-    render(<CodexOAuthSection />);
+    renderAccountSection();
     // 正常账号的「重新登录」在 ⋯ 里
     expect(
       screen.queryByRole("button", { name: "重新登录" }),
@@ -304,7 +345,7 @@ describe("CodexOAuthSection", () => {
   it("sets another account as default from its menu", async () => {
     const user = userEvent.setup();
     const authResult = mocks.useCodexOauth();
-    render(<CodexOAuthSection />);
+    renderAccountSection();
 
     // 默认账号的 ⋯ 里没有「设为默认」
     await user.click(
@@ -338,7 +379,7 @@ describe("CodexOAuthSection", () => {
         interval: 5,
       },
     });
-    render(<CodexOAuthSection />);
+    renderAccountSection();
 
     expect(
       screen.getByText("添加 ChatGPT 账号 · 等待授权中…"),
@@ -372,7 +413,7 @@ describe("CodexOAuthSection", () => {
       },
     });
     try {
-      render(<CodexOAuthSection />);
+      renderAccountSection();
       expect(
         screen.getByText(/已在浏览器打开 ChatGPT 的登录页/),
       ).toBeInTheDocument();

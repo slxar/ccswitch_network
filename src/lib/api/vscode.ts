@@ -17,6 +17,7 @@ export const vscodeApi = {
   async testApiEndpoints(
     urls: string[],
     options?: {
+      proxyUrl?: string;
       timeoutSecs?: number;
       proxyTarget?: { app: AppId; providerId?: string };
     },
@@ -25,6 +26,7 @@ export const vscodeApi = {
       urls,
       timeoutSecs: options?.timeoutSecs,
       proxyTarget: options?.proxyTarget,
+      proxyUrl: options?.proxyUrl,
     });
   },
 

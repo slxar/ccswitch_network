@@ -3,6 +3,7 @@ import {
   copilotCliSignedInAccount,
   copilotGetUsage,
   copilotGetUsageForAccount,
+  type CopilotUsageResponse,
   type QuotaDetail,
 } from "@/lib/api/copilot";
 import type { QuotaTier } from "@/types/subscription";
@@ -59,19 +60,10 @@ export function copilotPlanLabel(
   }
 }
 
-export interface UseCopilotQuotaOptions {
-  enabled?: boolean;
-  /** 是否启用自动轮询（5 分钟）与窗口 focus 重取 */
-  autoQuery?: boolean;
-}
+export const copilotQuotaQueryKey = (accountId: string | null) =>
+  ["copilot", "quota", accountId ?? "default"] as const;
 
-export async function fetchCopilotQuota(
-  accountId: string | null,
-): Promise<CopilotQuota> {
-  const usage = accountId
-    ? await copilotGetUsageForAccount(accountId)
-    : await copilotGetUsage();
-
+export function toCopilotQuota(usage: CopilotUsageResponse): CopilotQuota {
   const snapshots = usage.quota_snapshots;
   const resetDate =
     usage.quota_reset_date_utc?.trim() ||
@@ -115,6 +107,22 @@ export async function fetchCopilotQuota(
   };
 }
 
+export interface UseCopilotQuotaOptions {
+  enabled?: boolean;
+  /** 是否启用自动轮询（5 分钟）与窗口 focus 重取 */
+  autoQuery?: boolean;
+}
+
+export async function fetchCopilotQuota(
+  accountId: string | null,
+): Promise<CopilotQuota> {
+  const usage = accountId
+    ? await copilotGetUsageForAccount(accountId)
+    : await copilotGetUsage();
+
+  return toCopilotQuota(usage);
+}
+
 export function useCopilotQuota(
   accountId: string | null,
   options: UseCopilotQuotaOptions = {},
@@ -124,7 +132,7 @@ export function useCopilotQuota(
   const autoAllowed = policy.autoAllowed;
   const autoQuery = autoAllowed && (options.autoQuery ?? false);
   const query = useQuery<CopilotQuota>({
-    queryKey: ["copilot", "quota", accountId ?? "default"],
+    queryKey: copilotQuotaQueryKey(accountId),
     queryFn: () => fetchCopilotQuota(accountId),
     enabled: autoAllowed && enabled,
     refetchInterval: autoQuery ? REFETCH_INTERVAL : false,

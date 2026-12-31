@@ -5,8 +5,13 @@ pub async fn get_balance(
     proxy_target: Option<crate::proxy::proxy_scope::ProxyTarget>,
     base_url: String,
     api_key: String,
+    // 所属供应商的代理（用量设置里测试时传入）；启用全局代理时忽略
+    proxy_url: Option<String>,
 ) -> Result<UsageResult, String> {
     crate::proxy::proxy_scope::target(proxy_target, "")
-        .run(async { crate::services::balance::get_balance(&base_url, &api_key).await })
+        .run(crate::proxy::http_client::scope_provider_proxy(
+            proxy_url.as_deref(),
+            crate::services::balance::get_balance(&base_url, &api_key),
+        ))
         .await
 }

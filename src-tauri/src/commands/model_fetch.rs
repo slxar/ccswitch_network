@@ -202,6 +202,7 @@ pub async fn fetch_models_for_config(
     api_format: Option<String>,
     request_headers: Option<BTreeMap<String, String>>,
     include_non_chat_models: Option<bool>,
+    proxy_url: Option<String>,
 ) -> Result<Vec<FetchedModel>, String> {
     crate::proxy::proxy_scope::target(proxy_target, "")
         .run(async {
@@ -218,6 +219,7 @@ pub async fn fetch_models_for_config(
                 api_format.as_deref(),
                 request_headers.as_ref(),
                 include_non_chat_models.unwrap_or(false),
+                proxy_url.as_deref(),
             )
             .await
         })

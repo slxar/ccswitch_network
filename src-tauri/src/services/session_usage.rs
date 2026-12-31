@@ -221,12 +221,12 @@ pub fn sync_all_unlocked(db: &Database) -> SessionSyncResult {
         ),
         (
             AppType::Codebuddy,
-            "CodeBuddy CLI",
+            "WorkBuddy Code",
             crate::services::session_usage_codebuddy::sync_codebuddy_usage,
         ),
         (
             AppType::Codebuddy,
-            "CodeBuddy IDE",
+            "WorkBuddy Code IDE",
             crate::services::session_usage_codebuddy_ide::sync_codebuddy_ide_usage,
         ),
         (
@@ -243,6 +243,7 @@ pub fn sync_all_unlocked(db: &Database) -> SessionSyncResult {
     let result = run_sync_steps(db, &steps);
     notify_sync_result(&result);
     record_sync_completed(chrono::Utc::now().timestamp_millis());
+    crate::services::agent_activity::sync(db);
     result
 }
 

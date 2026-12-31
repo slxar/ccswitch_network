@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUpdateProviderMutation } from "@/lib/query/mutations";
-import { usageKeys } from "@/lib/query/usage";
+import { providerUsageKeys, usageKeys } from "@/lib/query/usage";
 import type { Provider } from "@/types";
 import { server } from "../msw/server";
 
@@ -102,7 +102,7 @@ describe("useUpdateProviderMutation", () => {
       queryKey: ["providers", "codex"],
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: usageKeys.script("provider-b", "codex"),
+      queryKey: providerUsageKeys.script("provider-b", "codex"),
     });
     expect(invalidateSpy).not.toHaveBeenCalledWith({
       queryKey: usageKeys.all,
@@ -149,10 +149,10 @@ describe("useUpdateProviderMutation", () => {
       undefined,
     );
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: usageKeys.script("provider-new", "openclaw"),
+      queryKey: providerUsageKeys.script("provider-new", "openclaw"),
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: usageKeys.script("provider-old", "openclaw"),
+      queryKey: providerUsageKeys.script("provider-old", "openclaw"),
     });
     expect(invalidateSpy).not.toHaveBeenCalledWith({
       queryKey: usageKeys.all,

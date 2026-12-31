@@ -62,10 +62,11 @@ export interface CopilotModelOptions {
  */
 export async function copilotGetModels(
   proxyTarget?: ProxyTarget,
+  proxyUrl?: string,
 ): Promise<CopilotModelOptions> {
   return invoke<CopilotModelOptions>(
     "copilot_get_models",
-    proxyTarget ? { proxyTarget } : undefined,
+    proxyTarget || proxyUrl ? { proxyTarget, proxyUrl } : undefined,
   );
 }
 
@@ -144,10 +145,12 @@ export async function copilotCliSignedInAccount(): Promise<CopilotCliSignedInAcc
 export async function copilotGetModelsForAccount(
   accountId: string,
   proxyTarget?: ProxyTarget,
+  proxyUrl?: string,
 ): Promise<CopilotModelOptions> {
   return invoke<CopilotModelOptions>("copilot_get_models_for_account", {
     proxyTarget,
     accountId,
+    proxyUrl,
   });
 }
 

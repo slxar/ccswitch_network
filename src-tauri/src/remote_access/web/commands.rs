@@ -253,6 +253,9 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "get_usage_summary_by_app"
         | "get_usage_trends"
         | "get_usage_first_date"
+        | "get_usage_hour_distribution"
+        | "get_agent_activity_summary"
+        | "save_usage_poster"
         | "get_provider_stats"
         | "get_model_stats"
         | "get_request_logs"
@@ -360,6 +363,9 @@ fn web_apps_skills_and_stack_actions_use_explicit_commands() {
         "set_stepcode_default_model",
         "get_opencode_desktop_status",
         "export_usage_data",
+        "get_usage_hour_distribution",
+        "get_agent_activity_summary",
+        "save_usage_poster",
         "get_apps_in_use",
         "get_grokbuild_desktop_status",
         "get_grok_desktop_usage_status",

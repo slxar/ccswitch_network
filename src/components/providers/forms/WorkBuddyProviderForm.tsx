@@ -18,6 +18,7 @@ import JsonEditor from "@/components/JsonEditor";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useCommittableRef } from "@/hooks/useLatestRef";
 import { useModelMetadataFill } from "@/hooks/useModelMetadataFill";
+import { useTypedModelId } from "@/hooks/useTypedModelId";
 import { showFetchModelsError, type FetchedModel } from "@/lib/api/model-fetch";
 import { cn } from "@/lib/utils";
 import { useProvidersQuery } from "@/lib/query/queries";
@@ -54,6 +55,8 @@ import {
   type FetchedModelSelection,
 } from "./FetchedModelPicker";
 import { ProviderPresetSelector } from "./ProviderPresetSelector";
+import { ProviderProxyField } from "./ProviderProxyField";
+import { withProviderProxy } from "@/lib/proxyUrl";
 import {
   fillWorkBuddyModel,
   metadataFilledAnything,
@@ -193,6 +196,7 @@ export function WorkBuddyProviderForm({
     isOfficialAccountAdd,
     onAccountLoginChange,
   );
+  const [proxyUrl, setProxyUrl] = useState(initialData?.meta?.proxyUrl ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // The key is stored on every models.json entry this provider owns, so it is
@@ -362,6 +366,7 @@ export function WorkBuddyProviderForm({
     fetchModelsForConfig(baseUrl, apiKey, undefined, undefined, undefined, {
       apiFormat: CHAT_COMPLETIONS,
       includeNonChatModels: true,
+      proxyUrl: proxyUrl.trim() || undefined,
     })
       .then((result) => {
         if (generation !== modelFetchGeneration.current) return;
@@ -384,8 +389,9 @@ export function WorkBuddyProviderForm({
           setIsFetchingModels(false);
         }
       });
-  }, [apiKey, baseUrl, t]);
+  }, [apiKey, baseUrl, proxyUrl, t]);
 
+  const typedModelId = useTypedModelId();
   const fillModelMetadata = useModelMetadataFill({
     baseUrl,
     presets: piPresetModelSources,
@@ -444,6 +450,7 @@ export function WorkBuddyProviderForm({
     update(next);
     setProviderKey(official ? "" : (selected?.providerKey ?? ""));
     setAccountId(null);
+    setProxyUrl("");
     form.reset({
       name: official ? "" : (selected?.name ?? ""),
       notes: "",
@@ -487,6 +494,7 @@ export function WorkBuddyProviderForm({
           try {
             if (isOfficial) {
               const meta = { ...(initialData?.meta ?? {}) };
+              delete meta.proxyUrl;
               if (accountId) {
                 meta.authBinding = {
                   source: "managed_account",
@@ -521,7 +529,7 @@ export function WorkBuddyProviderForm({
             await onSubmit({
               ...identity,
               name: identity.name.trim(),
-              meta: initialData?.meta,
+              meta: withProviderProxy(initialData?.meta, proxyUrl),
               providerKey: isEdit ? providerId : providerKey,
               presetCategory: category,
               settingsConfig: JSON.stringify(cleaned),
@@ -608,6 +616,13 @@ export function WorkBuddyProviderForm({
                 help={t("workbuddy.form.urlHint")}
                 error={errorFor("workbuddy-url")}
                 showManageButton={false}
+              />
+
+              <ProviderProxyField
+                id="workbuddy-provider-proxy-url"
+                value={proxyUrl}
+                onChange={setProxyUrl}
+                directOnly
               />
 
               <div className="space-y-2">
@@ -718,6 +733,9 @@ export function WorkBuddyProviderForm({
                                 onChange={(event) =>
                                   updateModel(index, { id: event.target.value })
                                 }
+                                {...typedModelId((id) =>
+                                  fillModelMetadataFor(id),
+                                )}
                                 placeholder="model-id"
                                 aria-label={t("opencode.modelId")}
                                 aria-required

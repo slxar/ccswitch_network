@@ -36,7 +36,11 @@ export function useProviderModels(): ModelRequests {
 export function useCopilotModels() {
   const target = useContext(ProviderTarget);
   return useMemo(
-    () => (account?: string | null) => {
+    () => (account?: string | null, proxyUrl?: string) => {
+      if (proxyUrl)
+        return account
+          ? copilot.copilotGetModelsForAccount(account, target, proxyUrl)
+          : copilot.copilotGetModels(target, proxyUrl);
       if (account)
         return target
           ? copilot.copilotGetModelsForAccount(account, target)
