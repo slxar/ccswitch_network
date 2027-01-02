@@ -1,15 +1,14 @@
 // 年度报告模型对界面的输出。只有数字、标识和文案 key，不含任何语言的句子。
 import type { UsageSummary } from "@/types/usage";
 
-/** 界面怎么格式化这个数：ratio 是 0..1，usd 是美元（显示时按货币设置换算） */
+/** 界面怎么格式化这个数：ratio 是 0..1 */
 export type AnnualValueUnit =
   | "tokens"
   | "count"
   | "days"
   | "weeks"
   | "ratio"
-  | "times"
-  | "usd";
+  | "times";
 
 /** 徽章条件、画像依据里出现的指标 */
 export type AnnualMetricId =
@@ -42,8 +41,7 @@ export type AnnualMetricId =
   | "mcpServers"
   | "mcpCalls"
   | "mcpSuccessRate"
-  | "peakToAverage"
-  | "cost";
+  | "peakToAverage";
 
 /** 带单位的指标值。文案 key：`usage.annualReport.metrics.<metric>`，参数 value */
 export interface AnnualMetricValue {
@@ -220,33 +218,23 @@ export type AnnualBadgeTier =
   | "prismatic";
 
 export interface AnnualBadgeCondition extends AnnualMetricValue {
-  /** 下一档的目标；ratio 单位时差值按百分点写 */
+  /** 这一档的门槛 */
   target: number;
-  /** 还差多少，已满足时是 0 */
-  gap: number;
 }
 
 /** 名称的文案 key：`usage.annualReport.badges.<id>` */
 export interface AnnualBadge {
   id: AnnualBadgeId;
   tier: AnnualBadgeTier;
-  /** 0 = 待点亮 .. 4 = 炫彩；四段进度条填满前几段 */
+  /** 0 = 待点亮 .. 4 = 炫彩 */
   tierIndex: 0 | 1 | 2 | 3 | 4;
   xp: number;
-  /** false = 数据还没开始累计：写「暂无数据」，不要显示 0；此时 current 为空、next 为 null */
+  /** false = 数据还没开始累计，此时 current 为空 */
   available: boolean;
   /** 当前值，1–3 项，用「 · 」连接 */
   current: AnnualMetricValue[];
-  /** 已达最高档或没有数据时为 null */
-  next: {
-    tier: Exclude<AnnualBadgeTier, "locked">;
-    /** 第 tierIndex + 1 段画到哪里，0..0.95 */
-    progress: number;
-    /** 升下一档的全部条件 */
-    conditions: AnnualBadgeCondition[];
-    /** 最差的那个条件，「还差多少」写它 */
-    worst: AnnualBadgeCondition;
-  } | null;
+  /** 已点亮那一档的全部条件（含只作门槛的），待点亮时为空 */
+  earned: AnnualBadgeCondition[];
 }
 
 export type AnnualLevelTitleId =
@@ -263,19 +251,11 @@ export interface AnnualLevel {
   level: number;
   titleId: AnnualLevelTitleId;
   xp: number;
-  /** 升到下一级还要多少 XP */
-  xpToNext: number;
-  /** 下一级的称号 */
-  nextTitleId: AnnualLevelTitleId;
-  /** 本级内的进度，0..1 */
-  progress: number;
 }
 
 export interface AnnualBadges {
-  /** 屏上展示的 12 枚，已排好序 */
+  /** 点亮的全部徽章，档位高的在前 */
   showcase: AnnualBadge[];
-  /** 内置徽章总数 */
-  total: number;
   /** 点亮了几枚 */
   lit: number;
   tierCounts: Record<AnnualBadgeTier, number>;
@@ -286,7 +266,7 @@ export interface AnnualBadges {
 
 export type AnnualTone = "neutral" | "roast";
 
-/** 前 5 个说习惯，中间 3 个说节奏，都不沾边时只用 daysLogged */
+/** 依次是习惯 5 个、节奏 3 个、规模 2 个、手艺 3 个；都不沾边时只用 daysLogged */
 export type AnnualPersonaClauseId =
   | "cacheSaver"
   | "longStreak"
@@ -296,6 +276,11 @@ export type AnnualPersonaClauseId =
   | "nightShift"
   | "earlyBird"
   | "weekendWorker"
+  | "tokenScale"
+  | "manyDays"
+  | "manyCommands"
+  | "manyCommits"
+  | "manySubagents"
   | "daysLogged";
 
 export type AnnualAdviceId =
@@ -314,10 +299,10 @@ export type AnnualAdviceId =
   | "fillWeekends"
   | "oneModelForAll";
 
-/** 文案 key：`usage.annualReport.persona.clauses.<id>.<语气>.headline` / `.detail`，参数 value、cost */
+/** 文案 key：`usage.annualReport.persona.clauses.<id>.<语气>.headline` / `.detail`，参数 value */
 export interface AnnualPersonaClause {
   id: AnnualPersonaClauseId;
-  /** 大标题的一句，不带句末标点；两句由界面连接，海报上各占一行 */
+  /** 大标题的一句，不带句末标点；只用前两句，由界面连接，海报上各占一行 */
   headline: Record<AnnualTone, AnnualCopy>;
   /** 标题下的说明，一句完整的话 */
   detail: Record<AnnualTone, AnnualCopy>;
@@ -333,10 +318,8 @@ export interface AnnualAdvice {
 }
 
 export interface AnnualPersona {
-  /** 1–2 句 */
+  /** 1–4 句 */
   clauses: AnnualPersonaClause[];
-  /** 锐评下面的依据标签 */
-  evidence: AnnualMetricValue[];
   /** 宜，0–3 条 */
   dos: AnnualAdvice[];
   /** 忌，0–2 条 */
@@ -412,6 +395,8 @@ export interface AnnualReportData {
   lightModelShare: number;
   /** 06：没有数据时为 null，整屏不出现 */
   activity: AnnualActivity | null;
+  /** 会话日志还在扫描，activity 先当作没有；扫描完外壳会重新取数 */
+  activityPending: boolean;
   /** 07；level 也给 08 和海报 */
   badges: AnnualBadges;
   /** 08、海报 */

@@ -5,6 +5,7 @@ import { usageApi } from "@/lib/api/usage";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { joinNames } from "../../format";
+import { PERSONA_HEADLINE_CLAUSES } from "../annualPersona";
 import type { AnnualReportData } from "../annualReportTypes";
 import {
   POSTER_HEIGHT,
@@ -81,11 +82,10 @@ function usePosterContent(report: AnnualReportData) {
         { number: `Lv.${badges.level.level}`, unit: "", label: levelTitle },
       ],
       seals: seals.map(({ id, tier }) => ({ text: BADGE_SEALS[id], tier })),
-      persona: report.persona.clauses.map(({ headline }) =>
-        copyText(headline.neutral),
-      ),
-      footerLeft: t(`${POSTER_KEY}.footerSource`),
-      footerRight: t(`${POSTER_KEY}.footerNote`),
+      persona: report.persona.clauses
+        .slice(0, PERSONA_HEADLINE_CLAUSES)
+        .map(({ headline }) => copyText(headline.neutral)),
+      footer: t(`${POSTER_KEY}.footerSource`),
     };
 
     const alt = [

@@ -30,6 +30,7 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "delete_universal_provider"
         | "sync_universal_provider"
         | "fetch_models_for_config"
+        | "probe_codex_remote_model_catalog"
         | "get_agy_models"
         | "get_opencode_models"
         | "test_api_endpoints"
@@ -220,6 +221,12 @@ pub(super) fn is_allowed(command: &str) -> bool {
         | "set_plugin_enabled"
         | "remove_plugin_marketplace"
         | "get_prompts"
+        | "get_shared_prompts"
+        | "upsert_shared_prompt"
+        | "delete_shared_prompt"
+        | "get_shared_prompt_issues"
+        | "keep_shared_prompt_edit"
+        | "discard_shared_prompt_edit"
         | "upsert_prompt"
         | "delete_prompt"
         | "enable_prompt"
@@ -366,6 +373,13 @@ fn web_apps_skills_and_stack_actions_use_explicit_commands() {
         "get_usage_hour_distribution",
         "get_agent_activity_summary",
         "save_usage_poster",
+        "get_shared_prompts",
+        "upsert_shared_prompt",
+        "delete_shared_prompt",
+        "get_shared_prompt_issues",
+        "keep_shared_prompt_edit",
+        "discard_shared_prompt_edit",
+        "probe_codex_remote_model_catalog",
         "get_apps_in_use",
         "get_grokbuild_desktop_status",
         "get_grok_desktop_usage_status",

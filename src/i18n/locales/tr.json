@@ -1556,6 +1556,9 @@
       "readFailed": "Pi'nin sağlayıcı yapılandırması okunamadı",
       "stateUnavailableHint": "CC Switch, Pi'nin sağlayıcı yapılandırmasını okuyabilene kadar sağlayıcı değişiklikleri devre dışı bırakılır."
     },
+    "login": {
+      "managedHint": "Pi /login tarafından yönetilir. Değişiklik yapmak için Pi içinde /login veya /logout kullanın."
+    },
     "prompts": {
       "globalTab": "Kütüphane",
       "systemTab": "Sistem istemi",
@@ -1727,6 +1730,7 @@
     "codebuddyDeleteHint": "Bu oturumu WorkBuddy Code'da yönetin: arka plan işleri, ekip üyeleri ve dosya geçmişi bu kayda başvurur",
     "zcodeDeleteHint": "Geçmişin ve kullanım kayıtlarının tutarlı kalması için bu oturumu ZCode içinde silin",
     "openclawDeleteHint": "Veritabanının ve arşivlerin tutarlı kalması için bu oturumu OpenClaw içinde silin",
+    "grokBuildHostDeleteHint": "Veritabanının ve alt ajan kayıtlarının tutarlı kalması için bu oturumu Grok Build içinde silin",
     "groupMeta": "{{count}} oturumları · {{time}}",
     "bucketToday": "Bugün",
     "bucketYesterday": "Dün",
@@ -2073,7 +2077,7 @@
     "authField": "Kimlik Doğrulama Alanı",
     "authFieldAuthToken": "ANTHROPIC_AUTH_TOKEN (Varsayılan)",
     "authFieldApiKey": "ANTHROPIC_API_KEY",
-    "authFieldHint": "Doğrudan modda bu, settings.json'a yazılan değişken adıdır; Yönlendirme yoluyla AUTH_TOKEN, Taşıyıcı olarak yukarı yönde ve API_KEY, x-api-key olarak gönderilir.",
+    "authFieldHint": "Doğrudan modda bu, settings.json'a yazılan değişken adıdır; Yönlendirme yoluyla AUTH_TOKEN, Taşıyıcı olarak yukarı yönde ve API_KEY, x-api-key olarak gönderilir. Anahtar doğru olduğu hâlde doğrudan modda 401 hatası alıyorsanız ANTHROPIC_API_KEY seçin.",
     "apiHintResponses": "💡 OpenAI Yanıtlarını doldurun API uyumlu hizmet uç noktası, sondaki eğik çizgiden kaçının",
     "modelPlaceholder": "",
     "modelMappingLabel": "Model Eşleme",
@@ -2220,6 +2224,8 @@
     "terminalNeedsAdd": "Terminalin modelini seçebilmesi için önce bu sağlayıcıyı Copilot'a ekleyin."
   },
   "codexOauth": {
+    "retiredModels": "ChatGPT hesapları artık {{models}} kullanamıyor",
+    "replaceRetiredModels": "Yeni modele geç",
     "loginRequired": "Lütfen önce ChatGPT'de oturum açın",
     "statusLoading": "Hesap durumu yükleniyor...",
     "statusLoadFailed": "ChatGPT hesap durumu yüklenemedi. Lütfen tekrar deneyin.",
@@ -2373,6 +2379,12 @@
     "modelListDefaultHelp": "Bu modeller Codex'nin /model menüsünde görünür; ilk satır varsayılan modeldir. Adını resmi bir GPT modelinden alan satırlar resmi girişi kullanır, dolayısıyla görünen adları, pencereleri ve akıl yürütme düzeyleri göz ardı edilir.",
     "addCatalogModel": "Manuel olarak ekle",
     "modelListTitle": "Modeller",
+    "useRemoteCatalogUrlLabel": "Doğrudan modda model listesini Codex güncellesin",
+    "useRemoteCatalogUrlHint": "Açıkken aşağıdaki liste yalnızca yönlendirme ve birleştirmede kullanılır.",
+    "remoteCatalogChecking": "Bu sağlayıcının desteği kontrol ediliyor…",
+    "remoteCatalogUnsupported": "Bu sağlayıcı Codex'in kullanabileceği bir model listesi sunmuyor.",
+    "remoteCatalogAuthFailed": "API anahtarı geçersiz veya yetkisiz; destek şimdilik doğrulanamıyor.",
+    "remoteCatalogUnreachable": "Bu sağlayıcıya şu an ulaşılamıyor. Daha sonra tekrar deneyin.",
     "stackModelDefaultHelp": "Bu modeller Codex'nin /model menüsünde görünür ve bir tanesini seçtiğinizde istekler doğrudan bu sağlayıcıya gönderilir. İlk satır, bu sağlayıcı varsayılan iken kullanılan varsayılan modeldir.",
     "defaultModelNotInList": "Varsayılan model {{model}} listede yok: Codex hala varsayılan olarak bunu istiyor, ancak /model bunu göstermiyor.",
     "addToModelList": "Listeye ekle",
@@ -2801,7 +2813,7 @@
     },
     "heatmap": {
       "title": "Kullanım ısı haritası",
-      "help": "Her kare bir günün kullanımıdır; varsayılan olarak son 53 hafta gösterilir. Daha önceki kullanım 53 haftalık aralıklarla devam eder ve gölgeleme aralıklar arasında karşılaştırılabilir. Aralık seçmek için Shift+tıklayın.",
+      "help": "Her kare bir günün kullanımıdır; varsayılan olarak son 53 hafta gösterilir. Daha önceki kullanım 53 haftalık aralıklarla devam eder ve gölgeleme aralıklar arasında karşılaştırılabilir. Aralık seçmek için Shift+tıklayın. Modele veya uygulamaya göre görünümde renk, o günün en büyük payını gösterir.",
       "spanSummary": "{{tokens}} tokenleri · {{requests}} istekleri · {{cost}}",
       "showMore": "Daha fazlasını göster",
       "showLess": "Daha az göster",
@@ -2822,6 +2834,12 @@
       "cost": "Maliyet",
       "requestsLegend": "İstekler",
       "titleMetric": "{{metric}} · {{granularity}}",
+      "breakdown": "Trend dökümü",
+      "total": "Toplam",
+      "byModel": "Modele göre",
+      "unknownModel": "Bilinmeyen model",
+      "otherModels": "Diğer modeller",
+      "byApp": "Uygulamaya göre",
       "hourly": "Saatlik",
       "daily": "Günlük"
     },
@@ -2959,7 +2977,7 @@
       "entryTip": "Yıllık kodlama raporunu aç",
       "cover": {
         "title": "{{year}}: yapay zekâyla kodlama yılın",
-        "source": "Yalnızca yerel veri, ağa çıkmaz",
+        "source": "Yalnızca yerel veri, yüklenmez",
         "moreTools": "{{names}} ve diğerleri ({{count}} araç)"
       },
       "persona": {
@@ -2981,7 +2999,7 @@
           "cacheSaver": {
             "neutral": {
               "headline": "Yükün çoğu önbellekte",
-              "detail": "Girdinin {{value}} kadarı önbellekten geldi; bağlam iyi yeniden kullanılıyor."
+              "detail": "Girdinin {{value}} kadarı önbellekten geldi; tekrarlanan bağlam çok daha ucuza mal oldu."
             },
             "roast": {
               "headline": "{{value}} doğrudan önbellekten",
@@ -2991,17 +3009,17 @@
           "longStreak": {
             "neutral": {
               "headline": "{{value}} ara vermeden",
-              "detail": "En uzun seri {{value}}; düzenli bir ritim."
+              "detail": "En uzun seri {{value}}; artık günlük rutinin parçası."
             },
             "roast": {
               "headline": "{{value}}, takvimde boşluk yok",
-              "detail": "{{value}} süren seri; agent'lara izin çıkmadı."
+              "detail": "{{value}} süren seri. İş kanunu agent'ları kapsamıyor, görünüşe göre seni de."
             }
           },
           "steadyCommands": {
             "neutral": {
               "headline": "Komutlar sorunsuz çalışıyor",
-              "detail": "Sonucu bilinen komutların başarı oranı {{value}}."
+              "detail": "AI'ın çalıştırdığı terminal komutlarının başarı oranı {{value}}. Hatalara nadiren takılıyor."
             },
             "roast": {
               "headline": "Komut başarısı {{value}}",
@@ -3011,17 +3029,17 @@
           "manyModels": {
             "neutral": {
               "headline": "Her işe ayrı model",
-              "detail": "10 milyon token'ı aşan model sayısı: {{value}}."
+              "detail": "10 milyon token'ı aşan model sayısı: {{value}}. Her iş kendine uygun modele gidiyor."
             },
             "roast": {
               "headline": "Nöbette {{value}} model",
-              "detail": "Her biri 10 milyon token'ı aştı; model seçimi toplantısı yıl boyu sürdü."
+              "detail": "Her biri 10 milyon token'ı aştı; kararsızlık da bir çalışma biçimi."
             }
           },
           "manyTools": {
             "neutral": {
               "headline": "Birçok araç bir arada",
-              "detail": "En az 20 istek alan araç sayısı: {{value}}."
+              "detail": "En az 20 istek alan kodlama aracı sayısı: {{value}}. İşe hangisi uyuyorsa o kullanılıyor."
             },
             "roast": {
               "headline": "Vardiyada {{value}} araç",
@@ -3031,37 +3049,87 @@
           "nightShift": {
             "neutral": {
               "headline": "Geceler yoğun geçiyor",
-              "detail": "0–5 arasında harcanan token payı {{value}}."
+              "detail": "0–5 arasında harcanan token payı {{value}}. Odaklanmak için sessiz saatler."
             },
             "roast": {
               "headline": "Gece vardiyası: {{value}}",
-              "detail": "Token'ların {{value}} kadarı 0–5 arasında yandı. Agent'lar gece vardiyasında mı?"
+              "detail": "Token'ların {{value}} kadarı 0–5 arasında yandı. Uyku, teslim tarihi olmayanlar için galiba?"
             }
           },
           "earlyBird": {
             "neutral": {
               "headline": "Güne erken başlangıç",
-              "detail": "5–9 arasında harcanan token payı {{value}}."
+              "detail": "5–9 arasında harcanan token payı {{value}}. Başkaları başlamadan bir tur bitmiş oluyor."
             },
             "roast": {
               "headline": "Sabah vardiyası: {{value}}",
-              "detail": "Token'ların {{value}} kadarı 5–9 arasında. Agent'lar alarmdan önce uyanıyor."
+              "detail": "Token'ların {{value}} kadarı 5–9 arasında. Erken mi kalktın, hiç mi uyumadın?"
             }
           },
           "weekendWorker": {
             "neutral": {
               "headline": "Hafta sonu da çalışma var",
-              "detail": "Cumartesi ve pazar harcanan token payı {{value}}."
+              "detail": "Cumartesi ve pazar harcanan token payı {{value}}. Hafta sonları da dolu geçti."
             },
             "roast": {
               "headline": "Hafta sonu mesaisi: {{value}}",
-              "detail": "Token'ların {{value}} kadarı cumartesi ve pazar. Agent'lar hafta sonunu hiç duymamış."
+              "detail": "Token'ların {{value}} kadarı cumartesi ve pazar. Hafta sonu nedir, test çalıştırır mı?"
+            }
+          },
+          "tokenScale": {
+            "neutral": {
+              "headline": "Bir yılda {{value}}",
+              "detail": "Yıl boyunca {{value}} kullanıldı. Bu yoğun bir kullanım."
+            },
+            "roast": {
+              "headline": "{{value}}, hepsi yandı",
+              "detail": "Bir yılda {{value}} yandı. Bir model şirketinin yılbaşı partisi senden."
+            }
+          },
+          "manyDays": {
+            "neutral": {
+              "headline": "{{value}} kullanımda",
+              "detail": "Yıl içinde kullanılan süre: {{value}}. Artık her günün aracı."
+            },
+            "roast": {
+              "headline": "{{value}} kart basıldı",
+              "detail": "{{value}} devam. Spor salonu üyeliğinden çok daha düzenli."
+            }
+          },
+          "manyCommands": {
+            "neutral": {
+              "headline": "Terminal AI'a emanet",
+              "detail": "AI senin için {{value}} terminal komutu çalıştırdı. Komut yazmak büyük ölçüde ona kaldı, değil mi?"
+            },
+            "roast": {
+              "headline": "{{value}} komut, hiçbiri elle yazılmadı",
+              "detail": "AI {{value}} terminal komutu çalıştırdı. Enter tuşun işsiz kalmak üzere, değil mi?"
+            }
+          },
+          "manyCommits": {
+            "neutral": {
+              "headline": "Sık sık commit",
+              "detail": "{{value}} Git commit. Her adım kayıt altında, değil mi?"
+            },
+            "roast": {
+              "headline": "{{value}} commit",
+              "detail": "{{value}} Git commit. Kaçında sadece \"fix\" yazıyor?"
+            }
+          },
+          "manySubagents": {
+            "neutral": {
+              "headline": "İş dağıtmayı biliyor",
+              "detail": "Alt agent'lar {{value}} kez başlatıldı. Paralel yürüyebilen işler dağıtıldı, değil mi?"
+            },
+            "roast": {
+              "headline": "{{value}} alt agent görevi",
+              "detail": "{{value}} alt agent görevi. Artık kod yazmayan yönetici sen misin?"
             }
           },
           "daysLogged": {
             "neutral": {
               "headline": "Bu yıl {{value}}",
-              "detail": "Kullanım kaydı olan toplam süre: {{value}}."
+              "detail": "Kullanım kaydı olan toplam süre: {{value}}. Her gün sayılır."
             },
             "roast": {
               "headline": "Yılda {{value}} mesai",
@@ -3090,8 +3158,7 @@
         "tokens": "Token",
         "activeDays": "Aktif",
         "cacheHit": "Önbellek isabeti",
-        "footerSource": "CC Switch ile oluşturuldu",
-        "footerNote": "Veriler yaklaşıktır"
+        "footerSource": "CC Switch ile oluşturuldu"
       },
       "shell": {
         "title": "{{year}} özeti",
@@ -3104,6 +3171,8 @@
         "makePoster": "Poster oluştur",
         "poster": "Poster",
         "loading": "Yılın kullanımı hesaplanıyor…",
+        "loadingActivity": "Komutlar ve commit'ler sayılıyor. İlk seferde biraz sürer…",
+        "activityPending": "Komutlar ve commit'ler hâlâ sayılıyor. Rozetler ve seviye birazdan güncellenecek",
         "emptyTitle": "{{year}} için kullanım kaydı yok",
         "emptyDescription": "CC Switch oturumları veya yönlendirilen istekleri kaydettiğinde yıl özetin burada görünür.",
         "errorTitle": "Yıllık özet yüklenemedi",
@@ -3142,9 +3211,9 @@
         "title": "{{elapsed}} günün {{active}} günü etkin",
         "daysUnit": "gün",
         "longestStreak": "En uzun seri",
-        "streakEnd": "Bitiş: {{date}}",
+        "streakRange": "{{start}} – {{end}}",
         "peakLabel": "Zirve gün (çerçeveli)",
-        "tokens": "{{tokens}} token",
+        "spent": "{{tokens}} token harcandı",
         "busiestMonth": "En yoğun ay",
         "yearLabel": "{{year}} günlük kullanım: her satır bir ay, her hücre bir gün, nokta büyüdükçe kullanım artar. Etkin gün: {{count}}.",
         "dayTokens": "{{date}} · {{tokens}} token",
@@ -3159,7 +3228,7 @@
         "noteNight": "Yerel saat dilimine göre. Gece kullanımı şu tarihten beri sayılıyor: {{date}}. Önceki günlerde yalnızca gün toplamı var."
       },
       "lineup": {
-        "title": "Ağırlık {{tool}}, en çok {{model}} ile",
+        "title": "Ağırlık {{tool}}; en çok kullanılan model {{model}}",
         "titleToolOnly": "Ağırlık {{tool}}",
         "titleGeneric": "Kullanılan araçlar ve modeller",
         "tools": "Araçlar",
@@ -3172,7 +3241,7 @@
         "toolsLabel": "Araç payları: {{parts}}"
       },
       "clock": {
-        "title": "En yoğun saat {{time}}",
+        "title": "En yoğun saat {{time}}: günün {{share}} kadarı",
         "chartLabel": "Saatlere göre token dağılımı. Zirve {{hour}}:00, 0–5 arası {{share}}",
         "night": "Gece, 0–5",
         "nightHint": "oranında token bu beş saatte harcandı",
@@ -3200,28 +3269,13 @@
         "subagents": "Alt agent'lar",
         "subagentsHint": "İşin devredilme sayısı",
         "resultUnknown": "Bilinen sonuç yok",
-        "note": "{{date}} tarihinden itibaren, yalnızca Claude Code ve Codex. Zincirleme komutun çıkış kodu parçalarına yazılmaz; bilinmeyen sonuç başarı sayılmaz."
+        "note": "{{date}} tarihinden itibaren, yalnızca Claude Code ve Codex. Zincirleme komut bütün olarak başarılı ya da başarısız sayılır; bilinmeyen sonuç başarı sayılmaz."
       },
       "seals": {
         "title": "{{lit}} rozet, Lv.{{level}} {{title}}",
-        "maxed": "En üst kademe",
-        "toNext": "{{tier}}: {{gap}} kaldı",
-        "toNextCondition": "{{tier}}: {{target}}, {{gap}} kaldı",
-        "noData": "Henüz veri yok",
-        "brief": {
-          "commands": "{{value}} komut",
-          "buildTests": "{{value}} kez",
-          "mcpServers": "{{value}}",
-          "subagents": "{{value}}",
-          "regularModels": "{{value}} model",
-          "regularTools": "{{value}} araç"
-        },
-        "shown": "Burada {{shown}} tanesi var. Bronz 10, gümüş 25, altın 50, prizma 100 XP.",
-        "levelUp": "Lv.{{level}} {{title}} için {{xp}} XP",
-        "levelProgress": "Seviye ilerlemesi",
-        "note": "Kademeler eğlence içindir; sıralama ya da yetenek ölçüsü değildir.",
-        "summary": "Toplam {{total}} rozet: {{tiers}}",
-        "lockedGap": "{{value}}, {{gap}} kaldı"
+        "note": "{{xp}} XP rozetlerden: bronz 10, gümüş 25, altın 50, prizma 100. Kademeler eğlence içindir; sıralama ya da yetenek ölçüsü değildir.",
+        "bar": "Eşik: {{targets}}",
+        "yours": "Sen: {{values}}"
       },
       "portrait": {
         "tone": "Üslup",
@@ -3229,10 +3283,9 @@
         "roast": "İğneleyici",
         "headlineJoin": "{{first}}. {{second}}.",
         "detailJoin": "{{first}} {{second}}",
-        "levelHint": "Yalnızca alışkanlıklara bakar, yeteneğe değil. Üslup seviyeyi değiştirmez.",
+        "levelHint": "Yalnızca alışkanlıklara bakar, yeteneğe değil.",
         "do": "Yap",
-        "dont": "Yapma",
-        "note": "Her önerinin altında, aynı verilerden alınan dayanağı yer alır."
+        "dont": "Yapma"
       },
       "tiers": {
         "locked": "Kapalı",
@@ -3242,8 +3295,8 @@
         "prismatic": "Prizma"
       },
       "titles": {
-        "trainee": "Çaylak",
-        "apprentice": "Çırak",
+        "trainee": "Yeni başlayan",
+        "apprentice": "Yükselen yıldız",
         "artisan": "Zanaatkâr",
         "expert": "Uzman",
         "master": "Usta",
@@ -3282,40 +3335,38 @@
           "calls": "{{value}}",
           "kinds": "{{value}}",
           "items": "{{value}}",
-          "times": "{{value}} kat",
-          "points": "{{value}} puan"
+          "times": "{{value}} kat"
         },
         "totalTokens": "{{value}}",
-        "outputTokens": "Çıktı: {{value}}",
-        "peakDayTokens": "Günde {{value}}",
+        "outputTokens": "Model çıktısı: {{value}}",
+        "peakDayTokens": "En yoğun günde {{value}}",
         "activeDays": "Aktif: {{value}}",
         "longestStreak": "Seri: {{value}}",
-        "activeWeeks": "Aktif: {{value}}",
+        "activeWeeks": "{{value}} kullanıldı",
         "cacheHitRate": "Önbellek isabeti {{value}}",
         "regularModels": "Sık kullanılan model: {{value}}",
         "usedModels": "Model: {{value}}",
-        "regularTools": "Sık kullanılan araç: {{value}}",
-        "multiToolDays": "3+ araç: {{value}}",
+        "regularTools": "Sık kullanılan kodlama aracı: {{value}}",
+        "multiToolDays": "3+ kodlama aracıyla {{value}}",
         "lightModelShare": "Hafif modeller {{value}}",
         "topModelShare": "En çok kullanılan model {{value}}",
-        "weekendShare": "Hafta sonu {{value}}",
-        "nightShare": "0–5 arası {{value}}",
-        "morningShare": "5–9 arası {{value}}",
-        "commands": "Komut: {{value}}",
+        "weekendShare": "Hafta sonu payı {{value}}",
+        "nightShare": "Gece 0–5 arası {{value}}",
+        "morningShare": "Sabah 5–9 arası {{value}}",
+        "commands": "AI'ın çalıştırdığı terminal komutu: {{value}}",
         "commandFailures": "Başarısız komut: {{value}}",
-        "commandSuccessRate": "Komut başarısı {{value}}",
-        "commits": "Commit: {{value}}",
-        "buildTests": "Derleme ve test: {{value}}",
+        "commandSuccessRate": "Terminal komutu başarısı {{value}}",
+        "commits": "Git commit: {{value}}",
+        "buildTests": "Derleme ve test çalıştırma: {{value}}",
         "buildTestPassRate": "Derleme ve test geçme oranı {{value}}",
-        "subagents": "Alt agent: {{value}}",
+        "subagents": "Başlatılan alt agent: {{value}}",
         "skills": "Skill: {{value}}",
         "skillCalls": "Skill çağrısı: {{value}}",
         "rarelyUsedSkills": "Bir iki kez kullanılan: {{value}}",
-        "mcpServers": "MCP sunucusu: {{value}}",
+        "mcpServers": "Kullanılan MCP sunucusu: {{value}}",
         "mcpCalls": "MCP çağrısı: {{value}}",
         "mcpSuccessRate": "MCP başarısı {{value}}",
-        "peakToAverage": "Zirve günü / ortalama: {{value}}",
-        "cost": "Tahmini {{value}}"
+        "peakToAverage": "Zirve günü / ortalama: {{value}}"
       }
     }
   },
@@ -3558,6 +3609,34 @@
       "goNone": "Kopyala",
       "failed": "{{apps}}'ye kopyalanamadı"
     },
+    "shared": {
+      "title": "Ortak",
+      "noun": "ortak istem",
+      "helpTitle": "Ortak istemler nasıl çalışır?",
+      "helpText": "Ortak istemi bir kez yazıp hangi uygulamalara gideceğini işaretleyin. Metin, işaretli her uygulamanın istem dosyasının başına veya sonuna eklenir. Uygulamanın kendi istemi yerinde kalır. Değişikliği kaydettiğinizde işaretli uygulamaların hepsi güncellenir.",
+      "add": "Ortak istem ekle",
+      "editTitle": "Ortak istemi düzenle",
+      "formDescription": "Ortak istemin adı, yeri ve metni",
+      "position": "Dosyadaki yeri",
+      "start": "Başa ekle",
+      "end": "Sona ekle",
+      "contentPlaceholder": "Birden fazla uygulamanın uyacağı talimatlar, Markdown biçiminde…",
+      "contentRequired": "Metni girin",
+      "nameTaken": "Bu ad başka bir ortak istemde kullanılıyor",
+      "saveAndUpdate": "Kaydet ve {{count}} uygulamayı güncelle",
+      "listLabel": "Uygulamalara göre ortak istemler",
+      "emptyTitle": "Henüz ortak istem yok",
+      "emptyBody": "Birden fazla uygulamanın uyacağı kuralları bir kez yazın, sonra uygulamaları işaretleyin.",
+      "deleteAria": "{{name}} istemini sil",
+      "startHint": "Başa eklenecek: {{names}}",
+      "endHint": "Sona eklenecek: {{names}}",
+      "editedTitle": "{{app}} dosyasındaki \"{{name}}\", CC Switch dışında değiştirildi",
+      "editedBody": "Harici değişiklikleri korursanız ortak istem ve işaretli bütün uygulamalar güncellenir. Geri yüklerseniz kayıtlı metin bu dosyaya yeniden yazılır.",
+      "restore": "Geri yükle",
+      "damagedTitle": "{{app}} dosyasındaki ortak istem işaretleri bozuk",
+      "damagedBody": "cc-switch:shared içeren yorum satırlarını onarana veya silene kadar CC Switch bu dosyayı değiştirmez.",
+      "disabledToast": "\"{{name}}\" devre dışı bırakıldı; {{path}} dosyasında yalnızca ortak istemler kaldı"
+    },
     "listSeparator": ",",
     "undo": "Geri al",
     "undoFailed": "Geri alınamadı: {{reason}}",
@@ -3720,7 +3799,6 @@
       "runtimeSection": "Çalışma Zamanı Parametreleri",
       "workspace": "Çalışma Alanı Yolu",
       "timeout": "Zaman aşımı (saniye)",
-      "contextTokens": "Bağlam Belirteçleri",
       "maxConcurrent": "Maksimum Eşzamanlı",
       "legacyTimeoutTitle": "Eski zaman aşımı algılandı",
       "legacyTimeoutDescription": "Bu yapılandırma hala Agent.defaults.timeout'u kullanıyor. Buraya kaydetmek onu timeoutSeconds'a taşıyacaktır.",
@@ -3731,6 +3809,7 @@
       "title": "OpenClaw yapılandırma uyarıları algılandı",
       "invalidToolsProfile": "Tools.profile desteklenmeyen bir değer içeriyor. OpenClaw şu anda minimum düzeyde, kodlama, mesajlaşma veya tam sürüm beklemektedir.",
       "legacyTimeout": "Agents.defaults.timeout kullanımdan kaldırıldı. Aracılar panelini timeoutSeconds'a taşımak için kaydedin.",
+      "legacyContextTokens": "OpenClaw artık agents.defaults.contextTokens alanını kabul etmiyor ve bu alan durduğu sürece yapılandırma değişikliklerini yok sayıyor. Kaldırmak için Aracılar panelini kaydedin.",
       "stringifiedEnvVars": "env.vars bir nesne olmalıdır, ancak geçerli değer dizelenmiş veya hatalı biçimlendirilmiş görünüyor.",
       "stringifiedShellEnv": "env.shellEnv bir nesne olmalıdır, ancak geçerli değer dizelenmiş veya hatalı biçimlendirilmiş görünüyor.",
       "parseFailed": "openclaw.json geçerli JSON5 olarak ayrıştırılamadı. Burada düzenlemeden önce dosyayı düzeltin."
@@ -3765,12 +3844,12 @@
       "rateLimitDelayPlaceholder": "Boş = sınırsız"
     },
     "webui": {
-      "offline": "Hermes Web kullanıcı arayüzü çalışmıyor. Önce `hermes dashboard` ile başlayın.",
+      "offline": "Doğrudan açılabilecek bir Hermes Web kullanıcı arayüzü bulunamadı. Terminalde `hermes webapp` komutunu çalıştırın (eski sürümlerde `hermes dashboard`).",
       "openFailed": "Hermes Web kullanıcı arayüzü açılamadı",
-      "launchConfirmTitle": "Hermes Kontrol Paneli çalışmıyor",
-      "launchConfirmMessage": "Bir terminal açın ve şimdi `hermes dashboard` ile başlatılsın mı?\n\nBaşlatma tamamlandığında tarayıcı otomatik olarak açılacaktır.\n\nTerminal, `hermes`'nin bulunamadığını veya web ekstralarının eksik olduğunu bildirirse önce şunu çalıştırın:\npip install hermes-agent[web]",
-      "launchConfirmAction": "Terminali aç ve başlat",
-      "launching": "Bir terminalde `hermes dashboard` başlatıldı.",
+      "launchConfirmTitle": "Hermes Web kullanıcı arayüzünü aç",
+      "launchConfirmMessage": "Bir terminal açılır ve `hermes webapp` çalıştırılır (eski sürümlerde `hermes dashboard`). Hazır olduğunda tarayıcı otomatik olarak açılır.\n\n`hermes webapp` ilk çalıştırıldığında Hermes yapılandırmasında web sayfasını etkinleştirir ve ağ geçidini başlatır.",
+      "launchConfirmAction": "Terminali aç ve çalıştır",
+      "launching": "Hermes Web kullanıcı arayüzü terminalde başlatıldı.",
       "launchFailed": "Terminal açılamadı"
     },
     "memory": {
@@ -5643,6 +5722,7 @@
     }
   },
   "kimi": {
+    "registryManaged": "Anahtar ve adres Kimi Code model kayıt listesinden gelir; bunları Kimi Code içinde değiştirin. Liste yenilendiğinde buradaki modeller de güncellenir.",
     "oauth": {
       "title": "Kimi Code resmî oturumu",
       "region": "Oturum açma bölgesi",

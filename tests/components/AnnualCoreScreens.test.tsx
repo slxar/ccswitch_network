@@ -68,6 +68,7 @@ function makeReport(overrides: Partial<BuildAnnualReportInput> = {}) {
       mcpTotal: 0,
       skills: 0,
       skillsUsedOnceOrTwice: 0,
+      scanning: false,
     },
     ...overrides,
   });
@@ -155,12 +156,14 @@ describe("CalendarScreen", () => {
       />,
     );
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-      "365 天里，1 天有动静",
+      "365 天里，活跃 1 天",
     );
     expect(document.querySelectorAll("[data-usage]")).toHaveLength(1);
     expect(dot("peak", "2026-06-15")).toBeInTheDocument();
     expect(screen.getByText("巅峰一天（圈出的那格）")).toBeInTheDocument();
-    expect(fact("最忙的月份")).toHaveTextContent(/^最忙的月份6月20 Token$/);
+    expect(fact("最忙的月份")).toHaveTextContent(
+      /^最忙的月份6月花了 20 Token$/,
+    );
   });
 
   it("picks the busiest month by its tokens, not its active days", () => {
@@ -179,7 +182,9 @@ describe("CalendarScreen", () => {
         headingId="h"
       />,
     );
-    expect(fact("最忙的月份")).toHaveTextContent(/^最忙的月份3月6,000 Token$/);
+    expect(fact("最忙的月份")).toHaveTextContent(
+      /^最忙的月份3月花了 6,000 Token$/,
+    );
   });
 
   it("includes 29 February in a leap year and stops at today", () => {

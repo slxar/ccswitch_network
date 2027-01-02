@@ -17,6 +17,8 @@ const PERSONA_KEY = "usage.annualReport.persona";
 /** 设计稿的行数 */
 const MAX_DOS = 3;
 const MAX_DONTS = 2;
+/** 大标题只连前两句，海报同样；说明把每一句都写上 */
+export const PERSONA_HEADLINE_CLAUSES = 2;
 /** 徽章到这一档（银）才拿来下结论 */
 const CLAUSE_MIN_TIER = 2;
 
@@ -27,7 +29,7 @@ interface ClauseRule {
   unit: AnnualValueUnit;
 }
 
-/** 习惯一句、节奏一句，各取档位最高的；同档按这里的顺序 */
+/** 习惯、节奏、规模、手艺各一句，各取档位最高的；同档按这里的顺序 */
 const HABIT_RULES: readonly ClauseRule[] = [
   {
     id: "cacheSaver",
@@ -82,6 +84,42 @@ const RHYTHM_RULES: readonly ClauseRule[] = [
   },
 ];
 
+const SCALE_RULES: readonly ClauseRule[] = [
+  {
+    id: "tokenScale",
+    badge: "token_whale",
+    metric: "totalTokens",
+    unit: "tokens",
+  },
+  {
+    id: "manyDays",
+    badge: "active_days",
+    metric: "activeDays",
+    unit: "days",
+  },
+];
+
+const CRAFT_RULES: readonly ClauseRule[] = [
+  {
+    id: "manyCommands",
+    badge: "terminal_ninja",
+    metric: "commands",
+    unit: "count",
+  },
+  {
+    id: "manyCommits",
+    badge: "commit_crafter",
+    metric: "commits",
+    unit: "count",
+  },
+  {
+    id: "manySubagents",
+    badge: "hive_mind",
+    metric: "subagents",
+    unit: "count",
+  },
+];
+
 interface PickedClause {
   id: AnnualPersonaClauseId;
   value: AnnualMetricValue;
@@ -104,13 +142,10 @@ function pickClause(
   return [{ id, value: { metric, unit, value: facts[metric] ?? 0 } }];
 }
 
-function buildClause(
-  { id, value }: PickedClause,
-  cost: AnnualMetricValue,
-): AnnualPersonaClause {
+function buildClause({ id, value }: PickedClause): AnnualPersonaClause {
   const copy = (tone: AnnualTone, part: "headline" | "detail") => ({
     key: `${PERSONA_KEY}.clauses.${id}.${tone}.${part}`,
-    params: { value, cost },
+    params: { value },
   });
   return {
     id,
@@ -243,6 +278,8 @@ export function buildAnnualPersona(
   const picked = [
     ...pickClause(HABIT_RULES, facts, badges),
     ...pickClause(RHYTHM_RULES, facts, badges),
+    ...pickClause(SCALE_RULES, facts, badges),
+    ...pickClause(CRAFT_RULES, facts, badges),
   ];
   if (picked.length === 0) {
     picked.push({
@@ -255,17 +292,8 @@ export function buildAnnualPersona(
     });
   }
 
-  const cost: AnnualMetricValue = {
-    metric: "cost",
-    unit: "usd",
-    value: facts.cost ?? 0,
-  };
   return {
-    clauses: picked.map((clause) => buildClause(clause, cost)),
-    evidence: [
-      ...picked.map((clause) => clause.value),
-      ...(cost.value > 0 ? [cost] : []),
-    ],
+    clauses: picked.map(buildClause),
     dos: pickAdvice(DO_RULES, facts, MAX_DOS),
     donts: pickAdvice(DONT_RULES, facts, MAX_DONTS),
   };

@@ -1509,6 +1509,9 @@
       "readFailed": "Não foi possível ler a configuração de provedores do Pi",
       "stateUnavailableHint": "As alterações de provedores estão desativadas até que o CC Switch possa ler a configuração de provedores do Pi."
     },
+    "login": {
+      "managedHint": "Gerenciado pelo /login do Pi. Para alterar, use /login ou /logout no Pi."
+    },
     "prompts": {
       "globalTab": "Biblioteca",
       "systemTab": "Prompt de sistema",
@@ -1680,6 +1683,7 @@
     "codebuddyDeleteHint": "Gerencie esta sessão no WorkBuddy Code: trabalhos em segundo plano, colegas e histórico de arquivos se referem à transcrição dela",
     "zcodeDeleteHint": "Exclua esta sessão no ZCode para que seus registros de histórico e uso permaneçam consistentes",
     "openclawDeleteHint": "Exclua esta sessão no OpenClaw para que seu banco de dados e arquivos permaneçam consistentes",
+    "grokBuildHostDeleteHint": "Exclua esta sessão no Grok Build para que seu banco de dados e registros de subagentes permaneçam consistentes",
     "groupMeta": "{{count}} sessões · {{time}}",
     "bucketToday": "Hoje",
     "bucketYesterday": "Ontem",
@@ -2026,7 +2030,7 @@
     "authField": "Campo de Autenticação",
     "authFieldAuthToken": "ANTHROPIC_AUTH_TOKEN (Padrão)",
     "authFieldApiKey": "ANTHROPIC_API_KEY",
-    "authFieldHint": "No modo direto, este é o nome da variável gravado em settings.json; pelo roteamento, AUTH_TOKEN é enviado ao upstream como Bearer e API_KEY como x-api-key.",
+    "authFieldHint": "No modo direto, este é o nome da variável gravado em settings.json; pelo roteamento, AUTH_TOKEN é enviado ao upstream como Bearer e API_KEY como x-api-key. Se o modo direto retornar 401 mesmo com a chave correta, selecione ANTHROPIC_API_KEY.",
     "apiHintResponses": "💡 Preencha o endpoint de serviço compatível com a API OpenAI Responses, evite barra no final",
     "modelPlaceholder": "",
     "modelMappingLabel": "Mapeamento de Modelo",
@@ -2173,6 +2177,8 @@
     "terminalNeedsAdd": "Adicione este provedor ao Copilot primeiro para que o terminal possa selecionar o modelo dele."
   },
   "codexOauth": {
+    "retiredModels": "Contas do ChatGPT não podem mais usar {{models}}",
+    "replaceRetiredModels": "Usar o novo modelo",
     "loginRequired": "Por favor, entre no ChatGPT primeiro",
     "statusLoading": "Carregando status da conta...",
     "statusLoadFailed": "Falha ao carregar o status da conta do ChatGPT. Tente novamente.",
@@ -2326,6 +2332,12 @@
     "modelListDefaultHelp": "Esses modelos aparecem no menu /model do Codex; a primeira linha é o modelo padrão. Linhas com o nome de um modelo GPT oficial usam a entrada oficial, então o nome de exibição, a janela e os níveis de raciocínio delas são ignorados.",
     "addCatalogModel": "Adicionar manualmente",
     "modelListTitle": "Modelos",
+    "useRemoteCatalogUrlLabel": "Deixar o Codex atualizar a lista de modelos no modo direto",
+    "useRemoteCatalogUrlHint": "Quando ativado, a lista abaixo é usada apenas no roteamento e na agregação.",
+    "remoteCatalogChecking": "Verificando se este provedor oferece suporte…",
+    "remoteCatalogUnsupported": "Este provedor não oferece uma lista de modelos que o Codex possa usar.",
+    "remoteCatalogAuthFailed": "A chave de API é inválida ou não tem permissão, então ainda não é possível confirmar o suporte.",
+    "remoteCatalogUnreachable": "Não foi possível acessar este provedor agora. Tente novamente mais tarde.",
     "stackModelDefaultHelp": "Esses modelos aparecem no menu /model do Codex e, ao escolher um, as solicitações vão direto para este provedor. A primeira linha é o modelo padrão, usado enquanto este provedor for o padrão.",
     "defaultModelNotInList": "O modelo padrão {{model}} não está na lista: o Codex ainda o solicita por padrão, mas /model não o exibirá.",
     "addToModelList": "Adicionar à lista",
@@ -2735,7 +2747,7 @@
     },
     "heatmap": {
       "title": "Mapa de calor de uso",
-      "help": "Cada célula é o uso de um dia; por padrão aparecem as últimas 53 semanas. O uso anterior continua em blocos de 53 semanas, com tons comparáveis entre os blocos. Shift+clique para selecionar um intervalo.",
+      "help": "Cada célula é o uso de um dia; por padrão aparecem as últimas 53 semanas. O uso anterior continua em blocos de 53 semanas, com tons comparáveis entre os blocos. Shift+clique para selecionar um intervalo. Por modelo ou por app, a cor mostra a maior parcela do dia.",
       "spanSummary": "{{tokens}} tokens · {{requests}} solicitações · {{cost}}",
       "showMore": "Mostrar mais",
       "showLess": "Mostrar menos",
@@ -2756,6 +2768,12 @@
       "cost": "Custo",
       "requestsLegend": "Solicitações",
       "titleMetric": "{{metric}} · {{granularity}}",
+      "breakdown": "Divisão do uso",
+      "total": "Total",
+      "byModel": "Por modelo",
+      "unknownModel": "Modelo desconhecido",
+      "otherModels": "Outros modelos",
+      "byApp": "Por app",
       "hourly": "por hora",
       "daily": "diário"
     },
@@ -2912,7 +2930,7 @@
       "entryTip": "Abrir sua retrospectiva anual",
       "cover": {
         "title": "{{year}}: seu ano programando com IA",
-        "source": "Só dados locais, nada vai para a rede",
+        "source": "Só dados locais, nada é enviado",
         "moreTools": "{{names}} e mais ({{count}} ferramentas)"
       },
       "persona": {
@@ -2934,7 +2952,7 @@
           "cacheSaver": {
             "neutral": {
               "headline": "O cache faz o trabalho pesado",
-              "detail": "{{value}} da entrada veio do cache, com bom reuso de contexto."
+              "detail": "{{value}} da entrada veio do cache; o contexto repetido custou bem menos."
             },
             "roast": {
               "headline": "{{value}} direto do cache",
@@ -2944,17 +2962,17 @@
           "longStreak": {
             "neutral": {
               "headline": "{{value}} sem parar",
-              "detail": "A maior sequência foi de {{value}}, um ritmo constante."
+              "detail": "A maior sequência foi de {{value}}. Já virou parte do dia."
             },
             "roast": {
               "headline": "{{value}} sem quadrado vazio",
-              "detail": "Uma sequência de {{value}}, e os agentes sem folga."
+              "detail": "Uma sequência de {{value}}. A CLT não cobre os agentes e, pelo visto, nem você."
             }
           },
           "steadyCommands": {
             "neutral": {
               "headline": "Comandos bem estáveis",
-              "detail": "{{value}} dos comandos com resultado conhecido deram certo."
+              "detail": "{{value}} dos comandos de terminal rodados pela IA deram certo. Ela raramente trava em erros."
             },
             "roast": {
               "headline": "{{value}} de êxito nos comandos",
@@ -2964,17 +2982,17 @@
           "manyModels": {
             "neutral": {
               "headline": "Um modelo para cada tarefa",
-              "detail": "Modelos com mais de 10 milhões de tokens: {{value}}."
+              "detail": "Modelos com mais de 10 milhões de tokens: {{value}}. Cada tarefa vai para o modelo certo."
             },
             "roast": {
               "headline": "{{value}} modelos em rodízio",
-              "detail": "Cada um passou de 10 milhões de tokens. A reunião de escolha durou o ano todo."
+              "detail": "Cada um passou de 10 milhões de tokens. Indecisão também é um jeito de trabalhar."
             }
           },
           "manyTools": {
             "neutral": {
               "headline": "À vontade em várias ferramentas",
-              "detail": "Ferramentas com pelo menos 20 requisições: {{value}}."
+              "detail": "Ferramentas de código com pelo menos 20 requisições: {{value}}. Vale a que encaixa melhor."
             },
             "roast": {
               "headline": "{{value}} ferramentas em turnos",
@@ -2984,37 +3002,87 @@
           "nightShift": {
             "neutral": {
               "headline": "As madrugadas rendem",
-              "detail": "{{value}} dos tokens foram usados entre 0h e 5h."
+              "detail": "{{value}} dos tokens foram usados entre 0h e 5h, quando o silêncio ajuda a focar."
             },
             "roast": {
               "headline": "Turno da noite: {{value}}",
-              "detail": "{{value}} dos tokens queimados entre 0h e 5h. Os agentes fazem plantão noturno?"
+              "detail": "{{value}} dos tokens queimados entre 0h e 5h. Dormir é para quem não tem prazo, né?"
             }
           },
           "earlyBird": {
             "neutral": {
               "headline": "O dia começa cedo",
-              "detail": "{{value}} dos tokens foram usados entre 5h e 9h."
+              "detail": "{{value}} dos tokens foram usados entre 5h e 9h. Uma rodada fica pronta antes de os outros entrarem."
             },
             "roast": {
               "headline": "Turno da manhã: {{value}}",
-              "detail": "{{value}} dos tokens entre 5h e 9h. Os agentes acordam antes do despertador."
+              "detail": "{{value}} dos tokens entre 5h e 9h. Acordou cedo ou nem chegou a dormir?"
             }
           },
           "weekendWorker": {
             "neutral": {
               "headline": "Fins de semana também contam",
-              "detail": "{{value}} dos tokens foram usados aos sábados e domingos."
+              "detail": "{{value}} dos tokens foram usados aos sábados e domingos. Os fins de semana também foram cheios."
             },
             "roast": {
               "headline": "Plantão de fim de semana: {{value}}",
-              "detail": "{{value}} dos tokens aos sábados e domingos. Os agentes nunca ouviram falar em folga."
+              "detail": "{{value}} dos tokens aos sábados e domingos. O que é fim de semana, e ele roda testes?"
+            }
+          },
+          "tokenScale": {
+            "neutral": {
+              "headline": "{{value}} em um ano",
+              "detail": "Foram {{value}} no ano. É uso intenso."
+            },
+            "roast": {
+              "headline": "{{value}}, tudo queimado",
+              "detail": "{{value}} queimados em um ano. A festa de fim de ano de algum fornecedor de modelos saiu do seu bolso."
+            }
+          },
+          "manyDays": {
+            "neutral": {
+              "headline": "{{value}} em uso",
+              "detail": "Foram {{value}} de uso no ano. Já é ferramenta de todo dia."
+            },
+            "roast": {
+              "headline": "{{value}} batendo ponto",
+              "detail": "{{value}} de presença. Nenhuma matrícula de academia rende tanto."
+            }
+          },
+          "manyCommands": {
+            "neutral": {
+              "headline": "O terminal fica com a IA",
+              "detail": "A IA rodou {{value}} comandos de terminal para você. Digitar ficou quase todo com ela, não é?"
+            },
+            "roast": {
+              "headline": "{{value}} comandos, nenhum digitado",
+              "detail": "A IA rodou {{value}} comandos de terminal. Sua tecla Enter já está quase desempregada, não é?"
+            }
+          },
+          "manyCommits": {
+            "neutral": {
+              "headline": "Commits frequentes",
+              "detail": "{{value}} commits no Git. Cada passo ficou registrado, não é?"
+            },
+            "roast": {
+              "headline": "{{value}} commits",
+              "detail": "{{value}} commits no Git. Quantos dizem só \"fix\"?"
+            }
+          },
+          "manySubagents": {
+            "neutral": {
+              "headline": "Sabe delegar",
+              "detail": "Subagentes foram acionados {{value}} vezes. O que podia rodar em paralelo rodou, não é?"
+            },
+            "roast": {
+              "headline": "{{value}} acionamentos de subagentes",
+              "detail": "{{value}} acionamentos de subagentes. Então você virou o gestor que não programa mais?"
             }
           },
           "daysLogged": {
             "neutral": {
               "headline": "{{value}} de uso no ano",
-              "detail": "Total com uso registrado: {{value}}."
+              "detail": "Total com uso registrado: {{value}}. Cada dia conta."
             },
             "roast": {
               "headline": "{{value}} de presença no ano",
@@ -3043,8 +3111,7 @@
         "tokens": "Tokens",
         "activeDays": "De atividade",
         "cacheHit": "Acertos de cache",
-        "footerSource": "Feito com o CC Switch",
-        "footerNote": "Dados aproximados"
+        "footerSource": "Feito com o CC Switch"
       },
       "shell": {
         "title": "Retrospectiva {{year}}",
@@ -3057,6 +3124,8 @@
         "makePoster": "Criar pôster",
         "poster": "Pôster",
         "loading": "Somando o uso do ano…",
+        "loadingActivity": "Contando comandos e commits. Na primeira vez demora um pouco…",
+        "activityPending": "Ainda contando comandos e commits. Medalhas e nível serão atualizados em breve",
         "emptyTitle": "Nenhum uso registrado em {{year}}",
         "emptyDescription": "Quando o CC Switch registrar sessões ou requisições roteadas, sua retrospectiva aparecerá aqui.",
         "errorTitle": "Não foi possível carregar a retrospectiva",
@@ -3095,9 +3164,9 @@
         "title": "Dias ativos: {{active}} de {{elapsed}}",
         "daysUnit": "dias",
         "longestStreak": "Maior sequência",
-        "streakEnd": "Até {{date}}",
+        "streakRange": "{{start}} – {{end}}",
         "peakLabel": "Dia de pico (contornado)",
-        "tokens": "{{tokens}} tokens",
+        "spent": "{{tokens}} tokens usados",
         "busiestMonth": "Mês mais intenso",
         "yearLabel": "Uso diário em {{year}}: uma linha por mês, um ponto por dia, pontos maiores são mais uso. Dias ativos: {{count}}.",
         "dayTokens": "{{date}} · {{tokens}} tokens",
@@ -3112,7 +3181,7 @@
         "noteNight": "Contado no fuso local. A madrugada conta desde {{date}}; antes disso, só há o total do dia."
       },
       "lineup": {
-        "title": "Principal: {{tool}}, quase sempre com {{model}}",
+        "title": "Principal: {{tool}}; modelo mais usado: {{model}}",
         "titleToolOnly": "Principal: {{tool}}",
         "titleGeneric": "Ferramentas e modelos usados",
         "tools": "Ferramentas",
@@ -3125,7 +3194,7 @@
         "toolsLabel": "Participação por ferramenta: {{parts}}"
       },
       "clock": {
-        "title": "Horário mais intenso: {{time}}",
+        "title": "Horário mais intenso: {{time}}, {{share}} do dia",
         "chartLabel": "Tokens por hora do dia. O pico é às {{hour}}h, e das 0h às 5h ficam {{share}}",
         "night": "Madrugada, 0h–5h",
         "nightHint": "dos tokens foram usados nessas cinco horas",
@@ -3153,28 +3222,13 @@
         "subagents": "Subagentes",
         "subagentsHint": "Vezes em que receberam trabalho",
         "resultUnknown": "Sem resultados conhecidos",
-        "note": "Desde {{date}}, só Claude Code e Codex. O código de saída de comandos encadeados não vale para cada parte; resultado desconhecido não conta como êxito."
+        "note": "Desde {{date}}, só Claude Code e Codex. Comandos encadeados contam como êxito ou falha no conjunto; resultado desconhecido não conta como êxito."
       },
       "seals": {
         "title": "{{lit}} emblemas, Lv.{{level}} {{title}}",
-        "maxed": "Nível máximo",
-        "toNext": "{{tier}}: faltam {{gap}}",
-        "toNextCondition": "{{tier}}: {{target}}, faltam {{gap}}",
-        "noData": "Ainda sem dados",
-        "brief": {
-          "commands": "{{value}} cmd.",
-          "buildTests": "{{value}} exec.",
-          "mcpServers": "{{value}}",
-          "subagents": "{{value}}",
-          "regularModels": "{{value}}",
-          "regularTools": "{{value}}"
-        },
-        "shown": "{{shown}} deles aqui. Bronze 10, prata 25, ouro 50, prisma 100 XP.",
-        "levelUp": "{{xp}} XP até Lv.{{level}} {{title}}",
-        "levelProgress": "Progresso do nível",
-        "note": "Os níveis são só diversão, não medem posição nem habilidade.",
-        "summary": "{{total}} emblemas: {{tiers}}",
-        "lockedGap": "{{value}}, faltam {{gap}}"
+        "note": "{{xp}} XP dos emblemas: bronze 10, prata 25, ouro 50, prisma 100. Os níveis são só diversão, não medem posição nem habilidade.",
+        "bar": "Meta: {{targets}}",
+        "yours": "Você: {{values}}"
       },
       "portrait": {
         "tone": "Tom",
@@ -3182,10 +3236,9 @@
         "roast": "Ácido",
         "headlineJoin": "{{first}}. {{second}}.",
         "detailJoin": "{{first}} {{second}}",
-        "levelHint": "Considera hábitos, não habilidade. O tom não altera o nível.",
+        "levelHint": "Considera hábitos, não habilidade.",
         "do": "Sim",
-        "dont": "Não",
-        "note": "Abaixo de cada dica está a evidência, tirada dos mesmos dados."
+        "dont": "Não"
       },
       "tiers": {
         "locked": "A obter",
@@ -3195,8 +3248,8 @@
         "prismatic": "Prisma"
       },
       "titles": {
-        "trainee": "Aprendiz",
-        "apprentice": "Ajudante",
+        "trainee": "Iniciante",
+        "apprentice": "Em ascensão",
         "artisan": "Artesão",
         "expert": "Especialista",
         "master": "Mestre",
@@ -3235,40 +3288,38 @@
           "calls": "{{value}}",
           "kinds": "{{value}}",
           "items": "{{value}}",
-          "times": "{{value}}×",
-          "points": "{{value}} p.p."
+          "times": "{{value}}×"
         },
         "totalTokens": "{{value}}",
-        "outputTokens": "Saída: {{value}}",
-        "peakDayTokens": "{{value}} num dia",
+        "outputTokens": "Saída do modelo: {{value}}",
+        "peakDayTokens": "{{value}} no dia mais intenso",
         "activeDays": "Ativo: {{value}}",
         "longestStreak": "Sequência: {{value}}",
-        "activeWeeks": "Ativo: {{value}}",
+        "activeWeeks": "Usado em {{value}}",
         "cacheHitRate": "Acertos de cache {{value}}",
         "regularModels": "Modelos frequentes: {{value}}",
         "usedModels": "Modelos: {{value}}",
-        "regularTools": "Ferramentas: {{value}}",
-        "multiToolDays": "3+ ferramentas: {{value}}",
+        "regularTools": "Ferramentas de código frequentes: {{value}}",
+        "multiToolDays": "{{value}} com 3+ ferramentas de código",
         "lightModelShare": "Modelos leves {{value}}",
         "topModelShare": "Modelo principal {{value}}",
-        "weekendShare": "Fins de semana {{value}}",
-        "nightShare": "0h–5h {{value}}",
-        "morningShare": "5h–9h {{value}}",
-        "commands": "Comandos: {{value}}",
+        "weekendShare": "Fins de semana: {{value}} do uso",
+        "nightShare": "Madrugada, 0h–5h: {{value}}",
+        "morningShare": "Manhã cedo, 5h–9h: {{value}}",
+        "commands": "Comandos de terminal pela IA: {{value}}",
         "commandFailures": "Comandos com falha: {{value}}",
-        "commandSuccessRate": "Êxito dos comandos {{value}}",
-        "commits": "Commits: {{value}}",
-        "buildTests": "Builds e testes: {{value}}",
+        "commandSuccessRate": "Êxito dos comandos de terminal {{value}}",
+        "commits": "Commits no Git: {{value}}",
+        "buildTests": "Execuções de build e teste: {{value}}",
         "buildTestPassRate": "Builds e testes aprovados {{value}}",
-        "subagents": "Subagentes: {{value}}",
+        "subagents": "Subagentes acionados: {{value}}",
         "skills": "Skills: {{value}}",
         "skillCalls": "Chamadas de Skill: {{value}}",
         "rarelyUsedSkills": "Usadas uma ou duas vezes: {{value}}",
-        "mcpServers": "Servidores MCP: {{value}}",
+        "mcpServers": "Servidores MCP usados: {{value}}",
         "mcpCalls": "Chamadas MCP: {{value}}",
         "mcpSuccessRate": "Êxito do MCP {{value}}",
-        "peakToAverage": "Dia de pico vs. média: {{value}}",
-        "cost": "Estimado {{value}}"
+        "peakToAverage": "Dia de pico vs. média: {{value}}"
       }
     }
   },
@@ -3511,6 +3562,34 @@
       "goNone": "Copiar",
       "failed": "Não foi possível copiar para {{apps}}"
     },
+    "shared": {
+      "title": "Compartilhados",
+      "noun": "prompts compartilhados",
+      "helpTitle": "Como funcionam os prompts compartilhados",
+      "helpText": "Escreva um prompt compartilhado uma vez e marque os aplicativos que vão usá-lo. O texto é adicionado no início ou no fim do arquivo de prompt de cada um, junto com o prompt ativado do próprio aplicativo. Ao salvar uma alteração, todos os aplicativos marcados são atualizados.",
+      "add": "Adicionar prompt compartilhado",
+      "editTitle": "Editar prompt compartilhado",
+      "formDescription": "Nome, posição e texto do prompt compartilhado",
+      "position": "Posição no arquivo",
+      "start": "No início",
+      "end": "No fim",
+      "contentPlaceholder": "Instruções para vários aplicativos, em Markdown…",
+      "contentRequired": "Digite o texto",
+      "nameTaken": "Já existe um prompt compartilhado com este nome",
+      "saveAndUpdate": "Salvar e atualizar {{count}} aplicativos",
+      "listLabel": "Prompts compartilhados por aplicativo",
+      "emptyTitle": "Nenhum prompt compartilhado ainda",
+      "emptyBody": "Escreva em um só lugar as regras para vários aplicativos e depois marque os aplicativos.",
+      "deleteAria": "Excluir {{name}}",
+      "startHint": "Adicionado no início: {{names}}",
+      "endHint": "Adicionado no fim: {{names}}",
+      "editedTitle": "\"{{name}}\" no arquivo de {{app}} foi alterado fora do CC Switch",
+      "editedBody": "Manter as alterações externas atualiza o prompt compartilhado e todos os aplicativos marcados. Restaurar grava de volta neste arquivo o texto salvo.",
+      "restore": "Restaurar",
+      "damagedTitle": "Os marcadores de prompt compartilhado no arquivo de {{app}} estão danificados",
+      "damagedBody": "O CC Switch não vai alterar este arquivo até que você corrija ou remova as linhas de comentário que contêm cc-switch:shared.",
+      "disabledToast": "Desativado \"{{name}}\"; só os prompts compartilhados permanecem em {{path}}"
+    },
     "listSeparator": ", ",
     "undo": "Desfazer",
     "undoFailed": "Não foi possível desfazer: {{reason}}",
@@ -3673,7 +3752,6 @@
       "runtimeSection": "Parâmetros de Execução",
       "workspace": "Caminho do Espaço de Trabalho",
       "timeout": "Tempo limite (segundos)",
-      "contextTokens": "Tokens de Contexto",
       "maxConcurrent": "Máximo Concorrente",
       "legacyTimeoutTitle": "Tempo limite legado detectado",
       "legacyTimeoutDescription": "Esta configuração ainda usa agents.defaults.timeout. Salvar aqui o migrará para timeoutSeconds.",
@@ -3684,6 +3762,7 @@
       "title": "Avisos de configuração do OpenClaw detectados",
       "invalidToolsProfile": "tools.profile contém um valor não suportado. O OpenClaw atualmente espera minimal, coding, messaging ou full.",
       "legacyTimeout": "agents.defaults.timeout está obsoleto. Salve o painel de Agentes para migrá-lo para timeoutSeconds.",
+      "legacyContextTokens": "O OpenClaw não aceita mais agents.defaults.contextTokens e ignora alterações na configuração enquanto ele estiver presente. Salve o painel de Agentes para removê-lo.",
       "stringifiedEnvVars": "env.vars deve ser um objeto, mas o valor atual parece estar em formato string ou malformado.",
       "stringifiedShellEnv": "env.shellEnv deve ser um objeto, mas o valor atual parece estar em formato string ou malformado.",
       "parseFailed": "openclaw.json não pôde ser analisado como JSON5 válido. Corrija o arquivo antes de editá-lo aqui."
@@ -3718,12 +3797,12 @@
       "rateLimitDelayPlaceholder": "Vazio = sem limite"
     },
     "webui": {
-      "offline": "A Web UI do Hermes não está rodando. Inicie-a com `hermes dashboard` primeiro.",
+      "offline": "Nenhuma Web UI do Hermes que possa ser aberta diretamente foi encontrada. Execute `hermes webapp` em um terminal (`hermes dashboard` em versões antigas).",
       "openFailed": "Falha ao abrir a Web UI do Hermes",
-      "launchConfirmTitle": "O Dashboard do Hermes não está rodando",
-      "launchConfirmMessage": "Abrir um terminal e iniciá-lo agora com `hermes dashboard`?\n\nO navegador abrirá automaticamente assim que a inicialização for concluída.\n\nSe o terminal relatar que `hermes` não foi encontrado ou que os extras da web estão ausentes, execute primeiro:\npip install hermes-agent[web]",
-      "launchConfirmAction": "Abrir terminal e iniciar",
-      "launching": "`hermes dashboard` iniciado em um terminal.",
+      "launchConfirmTitle": "Abrir a Web UI do Hermes",
+      "launchConfirmMessage": "Abre um terminal e executa `hermes webapp` (`hermes dashboard` em versões antigas). O navegador abre automaticamente quando tudo estiver pronto.\n\nNa primeira execução, `hermes webapp` ativa a página web na configuração do Hermes e inicia o gateway.",
+      "launchConfirmAction": "Abrir terminal e executar",
+      "launching": "Web UI do Hermes iniciada em um terminal.",
       "launchFailed": "Falha ao abrir o terminal"
     },
     "memory": {
@@ -5595,6 +5674,7 @@
     }
   },
   "kimi": {
+    "registryManaged": "A chave e a URL vêm de um registro de modelos do Kimi Code; altere-as no Kimi Code. Ao atualizar o registro, os modelos daqui também mudam.",
     "oauth": {
       "title": "Login oficial do Kimi Code",
       "region": "Região de login",

@@ -101,6 +101,7 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { SESSION_APP_IDS } from "@/components/sessions/utils";
 import { useUpdate } from "@/contexts/UpdateContext";
 import { AutoUpdatePrompt } from "@/components/AutoUpdatePrompt";
+import type { PromptScope } from "@/components/prompts/PromptPageFrame";
 import { NewLayoutDialog } from "@/components/shell/NewLayoutDialog";
 import {
   AppPageHeader,
@@ -284,7 +285,7 @@ function App() {
   const settingsReturnViewRef = useRef<View>("providers");
   const [openclawConfigTab, setOpenclawConfigTab] =
     useState<OpenClawConfigTab>("env");
-  const [promptsApp, setPromptsApp] = useState<AppId>(() =>
+  const [promptsApp, setPromptsApp] = useState<PromptScope>(() =>
     appHas(sharedFeatureApp, "prompts") ? sharedFeatureApp : "claude",
   );
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -387,7 +388,8 @@ function App() {
   const promptsHomeApp = featureAppFor(APP_IDS_WITH.prompts) ?? "claude";
   // 选中的应用被停用了（比如启动时停在提示词页、设置还没读到）就换一个
   useEffect(() => {
-    if (!isAppManaged(settingsData, promptsApp)) setPromptsApp(promptsHomeApp);
+    if (promptsApp !== "shared" && !isAppManaged(settingsData, promptsApp))
+      setPromptsApp(promptsHomeApp);
   }, [settingsData, promptsApp, promptsHomeApp]);
   const sessionsApp = featureAppFor(SESSION_APP_IDS) ?? sharedFeatureApp;
 
@@ -1069,12 +1071,15 @@ function App() {
   // ─── 导航 ───────────────────────────────────────────────────────────────
   // MCP / Skills / 提示词在进行中的操作会锁住导航（卸载面板会丢掉进行中的状态）
 
-  // 添加 / 编辑 / 用量脚本面板只盖住内容区，侧栏还能点。离开当前页就把它们关掉：
-  // 面板的 appId 跟着 activeApp 走，开着切应用会把 A 应用的供应商保存进 B 应用
+  // 添加 / 编辑 / 用量脚本面板只盖住内容区，侧栏还能点；弹窗挡得住侧栏，挡不住托盘导航。
+  // 离开当前页就把它们关掉：它们的 appId 跟着 activeApp 走，开着切应用会把 A 应用的供应商
+  // 保存进 B 应用，或者删掉 B 应用里同 ID 的那张卡
   const closeProviderPanels = () => {
     setIsAddOpen(false);
     editProviderStore.close();
     setUsageProvider(null);
+    setConfirmAction(null);
+    setTerminalProvider(null);
   };
 
   // 整页编辑器里有未保存的修改：先确认，确认放弃后再执行这次导航
@@ -1545,16 +1550,11 @@ function App() {
 
   const handleImportSuccess = async () => {
     try {
-      await queryClient.invalidateQueries({
-        queryKey: ["providers"],
-        refetchType: "all",
-      });
-      await queryClient.refetchQueries({
-        queryKey: ["providers"],
-        type: "all",
-      });
+      // SQL imports replace the whole database. This also marks inactive
+      // queries with infinite stale times for refresh on their next mount.
+      await queryClient.invalidateQueries();
     } catch (error) {
-      console.error("[App] Failed to refresh providers after import", error);
+      console.error("[App] Failed to refresh queries after import", error);
       await refetch();
     }
     try {

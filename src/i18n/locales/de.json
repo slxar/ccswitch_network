@@ -1623,6 +1623,9 @@
       "readFailed": "Die Anbieterkonfiguration von Pi konnte nicht gelesen werden",
       "stateUnavailableHint": "Anbieteränderungen sind deaktiviert, bis CC Switch die Anbieterkonfiguration von Pi lesen kann."
     },
+    "login": {
+      "managedHint": "Von Pi /login verwaltet. Änderungen mit /login oder /logout in Pi vornehmen."
+    },
     "prompts": {
       "globalTab": "Bibliothek",
       "systemTab": "System-Prompt",
@@ -1794,6 +1797,7 @@
     "codebuddyDeleteHint": "Verwalten Sie diese Sitzung in WorkBuddy Code: Hintergrundaufgaben, Teammitglieder und der Dateiverlauf verweisen auf ihr Transkript",
     "zcodeDeleteHint": "Löschen Sie diese Sitzung in ZCode, damit Verlauf und Nutzungsdaten konsistent bleiben",
     "openclawDeleteHint": "Löschen Sie diese Sitzung in OpenClaw, damit Datenbank und Archive konsistent bleiben",
+    "grokBuildHostDeleteHint": "Löschen Sie diese Sitzung in Grok Build, damit Datenbank und Subagent-Einträge konsistent bleiben",
     "groupMeta": "{{count}} Sitzungen · {{time}}",
     "bucketToday": "Heute",
     "bucketYesterday": "Gestern",
@@ -2140,7 +2144,7 @@
     "authField": "Auth-Feld",
     "authFieldAuthToken": "ANTHROPIC_AUTH_TOKEN (Standard)",
     "authFieldApiKey": "ANTHROPIC_API_KEY",
-    "authFieldHint": "Im Direktmodus ist dies der Variablenname, der in settings.json geschrieben wird; beim Routing wird AUTH_TOKEN als Bearer und API_KEY als x-api-key an den Upstream gesendet.",
+    "authFieldHint": "Im Direktmodus ist dies der Variablenname, der in settings.json geschrieben wird; beim Routing wird AUTH_TOKEN als Bearer und API_KEY als x-api-key an den Upstream gesendet. Meldet der Direktmodus trotz gültigem Schlüssel 401, wählen Sie ANTHROPIC_API_KEY.",
     "apiHintResponses": "💡 Tragen Sie den Endpunkt eines mit der OpenAI Responses API kompatiblen Dienstes ein, ohne abschließenden Schrägstrich",
     "modelPlaceholder": "",
     "modelMappingLabel": "Modellzuordnung",
@@ -2287,6 +2291,8 @@
     "terminalNeedsAdd": "Fügen Sie diesen Anbieter zuerst zu Copilot hinzu, damit das Terminal sein Modell auswählen kann."
   },
   "codexOauth": {
+    "retiredModels": "Mit ChatGPT-Konten ist {{models}} nicht mehr nutzbar",
+    "replaceRetiredModels": "Neues Modell verwenden",
     "loginRequired": "Bitte zuerst bei ChatGPT anmelden",
     "statusLoading": "Kontostatus wird geladen …",
     "statusLoadFailed": "Der Status des ChatGPT-Kontos konnte nicht geladen werden. Bitte erneut versuchen.",
@@ -2440,6 +2446,12 @@
     "modelListDefaultHelp": "Diese Modelle erscheinen im /model-Menü von Codex; die erste Zeile ist das Standardmodell. Zeilen, die nach einem offiziellen GPT-Modell benannt sind, verwenden den offiziellen Eintrag; ihr Anzeigename, Fenster und Reasoning-Stufen werden ignoriert.",
     "addCatalogModel": "Manuell hinzufügen",
     "modelListTitle": "Modelle",
+    "useRemoteCatalogUrlLabel": "Codex aktualisiert die Modellliste im Direktmodus selbst",
+    "useRemoteCatalogUrlHint": "Wenn aktiviert, gilt die Liste unten nur für Routing und Aggregation.",
+    "remoteCatalogChecking": "Es wird geprüft, ob dieser Anbieter das unterstützt…",
+    "remoteCatalogUnsupported": "Dieser Anbieter stellt keine Modellliste bereit, die Codex verwenden kann.",
+    "remoteCatalogAuthFailed": "Der API-Schlüssel ist ungültig oder hat keine Berechtigung. Die Unterstützung lässt sich derzeit nicht prüfen.",
+    "remoteCatalogUnreachable": "Dieser Anbieter ist derzeit nicht erreichbar. Versuchen Sie es später erneut.",
     "stackModelDefaultHelp": "Diese Modelle erscheinen im /model-Menü von Codex, und die Auswahl eines Modells sendet Anfragen direkt an diesen Anbieter. Die erste Zeile ist das Standardmodell, das verwendet wird, solange dieser Anbieter der Standard ist.",
     "defaultModelNotInList": "Das Standardmodell {{model}} steht nicht in der Liste: Codex fordert es weiterhin standardmäßig an, aber /model zeigt es nicht an.",
     "addToModelList": "Zur Liste hinzufügen",
@@ -2868,7 +2880,7 @@
     },
     "heatmap": {
       "title": "Nutzungs-Heatmap",
-      "help": "Jedes Feld steht für die Nutzung eines Tages; standardmäßig sind die letzten 53 Wochen zu sehen. Frühere Nutzung folgt in Abschnitten von 53 Wochen, die Schattierung ist abschnittsübergreifend vergleichbar. Shift+Klick wählt einen Bereich.",
+      "help": "Jedes Feld steht für die Nutzung eines Tages; standardmäßig sind die letzten 53 Wochen zu sehen. Frühere Nutzung folgt in Abschnitten von 53 Wochen, die Schattierung ist abschnittsübergreifend vergleichbar. Shift+Klick wählt einen Bereich. Nach Modell oder App zeigt die Farbe den größten Anteil des Tages.",
       "spanSummary": "{{tokens}} Token · {{requests}} Anfragen · {{cost}}",
       "showMore": "Mehr anzeigen",
       "showLess": "Weniger anzeigen",
@@ -2889,6 +2901,12 @@
       "cost": "Kosten",
       "requestsLegend": "Anfragen",
       "titleMetric": "{{metric}} · {{granularity}}",
+      "breakdown": "Trendaufschlüsselung",
+      "total": "Gesamt",
+      "byModel": "Nach Modell",
+      "unknownModel": "Unbekanntes Modell",
+      "otherModels": "Andere Modelle",
+      "byApp": "Nach App",
       "hourly": "stündlich",
       "daily": "täglich"
     },
@@ -3026,7 +3044,7 @@
       "entryTip": "Jahresrückblick öffnen",
       "cover": {
         "title": "{{year}}: dein Jahr mit KI-Coding",
-        "source": "Nur lokale Daten, nichts geht online",
+        "source": "Nur lokale Daten, kein Upload",
         "moreTools": "{{names}} u. a. ({{count}} Tools)"
       },
       "persona": {
@@ -3048,7 +3066,7 @@
           "cacheSaver": {
             "neutral": {
               "headline": "Der Cache trägt die Last",
-              "detail": "{{value}} des Inputs kamen aus dem Cache, Kontext wird gut wiederverwendet."
+              "detail": "{{value}} des Inputs kamen aus dem Cache, wiederholter Kontext kostete deutlich weniger."
             },
             "roast": {
               "headline": "{{value}} direkt aus dem Cache",
@@ -3058,17 +3076,17 @@
           "longStreak": {
             "neutral": {
               "headline": "{{value}} ohne Pause",
-              "detail": "Die längste Serie: {{value}}, ein stetiger Rhythmus."
+              "detail": "Die längste Serie: {{value}}. Das gehört inzwischen zum Alltag."
             },
             "roast": {
               "headline": "{{value}} ohne leeres Kästchen",
-              "detail": "Eine Serie von {{value}}, und die Agents hatten nie frei."
+              "detail": "Eine Serie von {{value}}. Das Arbeitszeitgesetz gilt nicht für Agents, und für dich offenbar auch nicht."
             }
           },
           "steadyCommands": {
             "neutral": {
               "headline": "Befehle laufen zuverlässig",
-              "detail": "{{value}} der Befehle mit bekanntem Ergebnis waren erfolgreich."
+              "detail": "{{value}} der von der KI ausgeführten Terminal-Befehle waren erfolgreich. An Fehlern bleibt sie selten hängen."
             },
             "roast": {
               "headline": "{{value}} Befehlserfolg",
@@ -3078,17 +3096,17 @@
           "manyModels": {
             "neutral": {
               "headline": "Für jede Aufgabe ein Modell",
-              "detail": "Modelle mit je über 10 Mio. Token: {{value}}."
+              "detail": "Modelle mit je über 10 Mio. Token: {{value}}. Jede Aufgabe bekommt ihr eigenes Modell."
             },
             "roast": {
               "headline": "{{value}} Modelle im Wechsel",
-              "detail": "Jedes über 10 Mio. Token. Die Modellauswahl tagte das ganze Jahr."
+              "detail": "Jedes über 10 Mio. Token. Unentschlossenheit ist auch ein Workflow."
             }
           },
           "manyTools": {
             "neutral": {
               "headline": "In vielen Tools zu Hause",
-              "detail": "Tools mit mindestens 20 Anfragen: {{value}}."
+              "detail": "Coding-Tools mit mindestens 20 Anfragen: {{value}}. Genutzt wird, was gerade passt."
             },
             "roast": {
               "headline": "{{value}} Tools im Schichtdienst",
@@ -3098,37 +3116,87 @@
           "nightShift": {
             "neutral": {
               "headline": "Nachts wird viel gearbeitet",
-              "detail": "{{value}} der Token fielen auf 0–5 Uhr."
+              "detail": "{{value}} der Token fielen auf 0–5 Uhr, wenn es ruhig genug zum Konzentrieren ist."
             },
             "roast": {
               "headline": "Nachtschicht: {{value}}",
-              "detail": "{{value}} der Token zwischen 0 und 5 Uhr verbrannt. Haben die Agents Nachtdienst?"
+              "detail": "{{value}} der Token zwischen 0 und 5 Uhr verbrannt. Schlaf ist wohl etwas für Leute ohne Deadline?"
             }
           },
           "earlyBird": {
             "neutral": {
               "headline": "Früh am Werk",
-              "detail": "{{value}} der Token fielen auf 5–9 Uhr."
+              "detail": "{{value}} der Token fielen auf 5–9 Uhr. Eine Runde ist fertig, bevor andere online sind."
             },
             "roast": {
               "headline": "Frühschicht: {{value}}",
-              "detail": "{{value}} der Token zwischen 5 und 9 Uhr. Die Agents sind vor dem Wecker wach."
+              "detail": "{{value}} der Token zwischen 5 und 9 Uhr. Früh aufgestanden oder gar nicht erst geschlafen?"
             }
           },
           "weekendWorker": {
             "neutral": {
               "headline": "Auch am Wochenende aktiv",
-              "detail": "{{value}} der Token fielen auf Samstag und Sonntag."
+              "detail": "{{value}} der Token fielen auf Samstag und Sonntag. Auch am Wochenende war viel los."
             },
             "roast": {
               "headline": "Wochenendschicht: {{value}}",
-              "detail": "{{value}} der Token am Samstag und Sonntag. Von Wochenende haben die Agents nie gehört."
+              "detail": "{{value}} der Token am Samstag und Sonntag. Was ist ein Wochenende, und kann es Tests ausführen?"
+            }
+          },
+          "tokenScale": {
+            "neutral": {
+              "headline": "{{value}} in einem Jahr",
+              "detail": "Im ganzen Jahr liefen {{value}} durch. Das ist intensive Nutzung."
+            },
+            "roast": {
+              "headline": "{{value}}, einfach verheizt",
+              "detail": "{{value}} in einem Jahr verbrannt. Die Weihnachtsfeier eines Modellanbieters geht auf dich."
+            }
+          },
+          "manyDays": {
+            "neutral": {
+              "headline": "{{value}} im Einsatz",
+              "detail": "Genutzt im Jahr: {{value}}. Längst ein Werkzeug für jeden Tag."
+            },
+            "roast": {
+              "headline": "{{value}} gestempelt",
+              "detail": "{{value}} Anwesenheit. Das schafft kein Fitnessstudio-Abo."
+            }
+          },
+          "manyCommands": {
+            "neutral": {
+              "headline": "Das Terminal läuft über die KI",
+              "detail": "Die KI hat {{value}} Terminal-Befehle ausgeführt. Tippen musst du sie kaum noch, oder?"
+            },
+            "roast": {
+              "headline": "{{value}} Befehle, keiner selbst getippt",
+              "detail": "Die KI hat {{value}} Terminal-Befehle ausgeführt. Ist deine Enter-Taste schon arbeitslos?"
+            }
+          },
+          "manyCommits": {
+            "neutral": {
+              "headline": "Commits kommen oft",
+              "detail": "{{value}} Git-Commits. Jeder Schritt ist festgehalten, oder?"
+            },
+            "roast": {
+              "headline": "{{value}} Commits",
+              "detail": "{{value}} Git-Commits. Wie viele davon heißen einfach „fix“?"
+            }
+          },
+          "manySubagents": {
+            "neutral": {
+              "headline": "Delegieren liegt dir",
+              "detail": "{{value}} Subagent-Starts. Was parallel laufen konnte, lief parallel, oder?"
+            },
+            "roast": {
+              "headline": "{{value}} Subagent-Einsätze",
+              "detail": "{{value}} Subagent-Einsätze. Du bist also die Führungskraft, die nicht mehr selbst programmiert?"
             }
           },
           "daysLogged": {
             "neutral": {
               "headline": "{{value}} in diesem Jahr",
-              "detail": "Zeit mit erfasster Nutzung: {{value}}."
+              "detail": "Zeit mit erfasster Nutzung: {{value}}. Jeder Tag zählt."
             },
             "roast": {
               "headline": "{{value}} Präsenz im Jahr",
@@ -3157,8 +3225,7 @@
         "tokens": "Token",
         "activeDays": "Aktiv",
         "cacheHit": "Cache-Treffer",
-        "footerSource": "Erstellt mit CC Switch",
-        "footerNote": "Angaben sind Näherungswerte"
+        "footerSource": "Erstellt mit CC Switch"
       },
       "shell": {
         "title": "Rückblick {{year}}",
@@ -3171,6 +3238,8 @@
         "makePoster": "Poster erstellen",
         "poster": "Poster",
         "loading": "Nutzung des Jahres wird ausgewertet…",
+        "loadingActivity": "Befehle und Commits werden gezählt. Beim ersten Mal dauert das etwas…",
+        "activityPending": "Befehle und Commits werden noch gezählt. Abzeichen und Level folgen gleich",
         "emptyTitle": "Keine Nutzung in {{year}} erfasst",
         "emptyDescription": "Sobald CC Switch Sitzungen oder geroutete Anfragen erfasst, erscheint hier dein Rückblick.",
         "errorTitle": "Jahresrückblick konnte nicht geladen werden",
@@ -3209,9 +3278,9 @@
         "title": "An {{active}} von {{elapsed}} Tagen aktiv",
         "daysUnit": "Tage",
         "longestStreak": "Längste Serie",
-        "streakEnd": "Bis {{date}}",
+        "streakRange": "{{start}} – {{end}}",
         "peakLabel": "Spitzentag (umrandet)",
-        "tokens": "{{tokens}} Token",
+        "spent": "{{tokens}} Token verbraucht",
         "busiestMonth": "Stärkster Monat",
         "yearLabel": "Tägliche Nutzung {{year}}: eine Zeile pro Monat, ein Feld pro Tag, größere Punkte heißen mehr. Aktive Tage: {{count}}.",
         "dayTokens": "{{date}} · {{tokens}} Token",
@@ -3226,7 +3295,7 @@
         "noteNight": "In lokaler Zeitzone gezählt. Nachtnutzung zählt ab {{date}}; frühere Tage zeigen nur den ganzen Tag."
       },
       "lineup": {
-        "title": "Meist {{tool}}, oft mit {{model}}",
+        "title": "Meist {{tool}}; Top-Modell {{model}}",
         "titleToolOnly": "Meist {{tool}}",
         "titleGeneric": "Genutzte Tools und Modelle",
         "tools": "Tools",
@@ -3239,7 +3308,7 @@
         "toolsLabel": "Anteil nach Tool: {{parts}}"
       },
       "clock": {
-        "title": "Am meisten los um {{time}}",
+        "title": "Am meisten los um {{time}}: {{share}} des Tages",
         "chartLabel": "Token nach Tagesstunde. Spitze um {{hour}} Uhr, 0 bis 5 Uhr macht {{share}} aus",
         "night": "Nachts, 0–5 Uhr",
         "nightHint": "der Token fielen in diese fünf Stunden",
@@ -3267,28 +3336,13 @@
         "subagents": "Subagents",
         "subagentsHint": "So oft wurde Arbeit abgegeben",
         "resultUnknown": "Keine bekannten Ergebnisse",
-        "note": "Gezählt ab {{date}}, nur Claude Code und Codex. Der Exit-Code einer Befehlskette gilt nicht für Teilbefehle; Unbekanntes zählt nicht als Erfolg."
+        "note": "Gezählt ab {{date}}, nur Claude Code und Codex. Eine Befehlskette zählt als Ganzes als Erfolg oder Fehler; Unbekanntes zählt nicht als Erfolg."
       },
       "seals": {
         "title": "{{lit}} Abzeichen, Lv.{{level}} {{title}}",
-        "maxed": "Höchste Stufe erreicht",
-        "toNext": "{{tier}}: noch {{gap}}",
-        "toNextCondition": "{{tier}}: {{target}}, noch {{gap}}",
-        "noData": "Noch keine Daten",
-        "brief": {
-          "commands": "{{value}} Bef.",
-          "buildTests": "{{value}} Läufe",
-          "mcpServers": "{{value}}",
-          "subagents": "{{value}}",
-          "regularModels": "{{value}} Modelle",
-          "regularTools": "{{value}} Tools"
-        },
-        "shown": "{{shown}} davon hier. Bronze 10, Silber 25, Gold 50, Prisma 100 XP.",
-        "levelUp": "{{xp}} XP bis Lv.{{level}} {{title}}",
-        "levelProgress": "Levelfortschritt",
-        "note": "Die Stufen sind ein Spaß, keine Rangliste und kein Können.",
-        "summary": "{{total}} Abzeichen: {{tiers}}",
-        "lockedGap": "{{value}}, noch {{gap}}"
+        "note": "{{xp}} XP aus Abzeichen: Bronze 10, Silber 25, Gold 50, Prisma 100. Die Stufen sind ein Spaß, keine Rangliste und kein Können.",
+        "bar": "Hürde: {{targets}}",
+        "yours": "Du: {{values}}"
       },
       "portrait": {
         "tone": "Tonfall",
@@ -3296,10 +3350,9 @@
         "roast": "Frech",
         "headlineJoin": "{{first}}. {{second}}.",
         "detailJoin": "{{first}} {{second}}",
-        "levelHint": "Zählt nur Gewohnheiten, kein Können. Der Ton ändert das Level nicht.",
+        "levelHint": "Zählt nur Gewohnheiten, kein Können.",
         "do": "Tun",
-        "dont": "Lassen",
-        "note": "Unter jedem Tipp steht der Beleg aus denselben Daten."
+        "dont": "Lassen"
       },
       "tiers": {
         "locked": "Offen",
@@ -3309,8 +3362,8 @@
         "prismatic": "Prisma"
       },
       "titles": {
-        "trainee": "Neuling",
-        "apprentice": "Lehrling",
+        "trainee": "Einsteiger",
+        "apprentice": "Aufsteiger",
         "artisan": "Handwerker",
         "expert": "Experte",
         "master": "Meister",
@@ -3349,40 +3402,38 @@
           "calls": "{{value}}",
           "kinds": "{{value}}",
           "items": "{{value}}",
-          "times": "{{value}}×",
-          "points": "{{value}} PP"
+          "times": "{{value}}×"
         },
         "totalTokens": "{{value}}",
-        "outputTokens": "{{value}} Output",
-        "peakDayTokens": "{{value}} am Tag",
+        "outputTokens": "{{value}} Modell-Output",
+        "peakDayTokens": "{{value}} am stärksten Tag",
         "activeDays": "Aktiv: {{value}}",
         "longestStreak": "Serie: {{value}}",
-        "activeWeeks": "Aktiv: {{value}}",
+        "activeWeeks": "In {{value}} genutzt",
         "cacheHitRate": "Cache-Treffer {{value}}",
         "regularModels": "Stamm-Modelle: {{value}}",
         "usedModels": "Modelle: {{value}}",
-        "regularTools": "Stamm-Tools: {{value}}",
-        "multiToolDays": "3+ Tools: {{value}}",
+        "regularTools": "Regelmäßig genutzte Coding-Tools: {{value}}",
+        "multiToolDays": "{{value}} mit 3+ Coding-Tools",
         "lightModelShare": "Leichte Modelle {{value}}",
         "topModelShare": "Top-Modell {{value}}",
-        "weekendShare": "Wochenende {{value}}",
-        "nightShare": "0–5 Uhr {{value}}",
-        "morningShare": "5–9 Uhr {{value}}",
-        "commands": "Befehle: {{value}}",
+        "weekendShare": "Wochenende: {{value}} der Nutzung",
+        "nightShare": "Nachts, 0–5 Uhr: {{value}}",
+        "morningShare": "Früh, 5–9 Uhr: {{value}}",
+        "commands": "Terminal-Befehle der KI: {{value}}",
         "commandFailures": "Fehlgeschlagene Befehle: {{value}}",
-        "commandSuccessRate": "Befehlserfolg {{value}}",
-        "commits": "Commits: {{value}}",
-        "buildTests": "Builds und Tests: {{value}}",
+        "commandSuccessRate": "Erfolgsquote Terminal-Befehle {{value}}",
+        "commits": "Git-Commits: {{value}}",
+        "buildTests": "Build- und Testläufe: {{value}}",
         "buildTestPassRate": "Builds und Tests bestanden {{value}}",
-        "subagents": "Subagents: {{value}}",
+        "subagents": "Gestartete Subagents: {{value}}",
         "skills": "Skills: {{value}}",
         "skillCalls": "Skill-Aufrufe: {{value}}",
         "rarelyUsedSkills": "Ein-, zweimal genutzt: {{value}}",
-        "mcpServers": "MCP-Server: {{value}}",
+        "mcpServers": "Genutzte MCP-Server: {{value}}",
         "mcpCalls": "MCP-Aufrufe: {{value}}",
         "mcpSuccessRate": "MCP-Erfolg {{value}}",
-        "peakToAverage": "Spitzentag zum Schnitt: {{value}}",
-        "cost": "Geschätzt {{value}}"
+        "peakToAverage": "Spitzentag zum Schnitt: {{value}}"
       }
     }
   },
@@ -3625,6 +3676,34 @@
       "goNone": "Kopieren",
       "failed": "Kopieren nach {{apps}} nicht möglich"
     },
+    "shared": {
+      "title": "Gemeinsam",
+      "noun": "gemeinsame Prompts",
+      "helpTitle": "So funktionieren gemeinsame Prompts",
+      "helpText": "Schreiben Sie einen gemeinsamen Prompt einmal und haken Sie die Apps an, die ihn erhalten. Der Text steht dann am Anfang oder am Ende ihrer Prompt-Datei, neben dem eigenen aktivierten Prompt. Beim Speichern einer Änderung werden alle angehakten Apps aktualisiert.",
+      "add": "Gemeinsamen Prompt hinzufügen",
+      "editTitle": "Gemeinsamen Prompt bearbeiten",
+      "formDescription": "Name, Position und Text des gemeinsamen Prompts",
+      "position": "Position in der Datei",
+      "start": "Am Anfang",
+      "end": "Am Ende",
+      "contentPlaceholder": "Anweisungen für mehrere Apps, in Markdown…",
+      "contentRequired": "Geben Sie den Text ein",
+      "nameTaken": "Ein anderer gemeinsamer Prompt hat diesen Namen",
+      "saveAndUpdate": "Speichern und {{count}} Apps aktualisieren",
+      "listLabel": "Gemeinsame Prompts nach App",
+      "emptyTitle": "Noch keine gemeinsamen Prompts",
+      "emptyBody": "Schreiben Sie Regeln für mehrere Apps einmal und haken Sie dann die Apps an.",
+      "deleteAria": "{{name}} löschen",
+      "startHint": "Am Anfang hinzugefügt: {{names}}",
+      "endHint": "Am Ende hinzugefügt: {{names}}",
+      "editedTitle": "„{{name}}“ wurde in der Datei von {{app}} außerhalb von CC Switch geändert",
+      "editedBody": "Wenn Sie die externen Änderungen behalten, werden der gemeinsame Prompt und alle angehakten Apps aktualisiert. Beim Wiederherstellen wird der gespeicherte Text zurück in diese Datei geschrieben.",
+      "restore": "Wiederherstellen",
+      "damagedTitle": "Die Markierungen gemeinsamer Prompts in der Datei von {{app}} sind beschädigt",
+      "damagedBody": "CC Switch ändert diese Datei erst wieder, wenn Sie die Kommentarzeilen mit cc-switch:shared repariert oder entfernt haben.",
+      "disabledToast": "„{{name}}“ deaktiviert; in {{path}} stehen nur noch die gemeinsamen Prompts"
+    },
     "listSeparator": ", ",
     "undo": "Rückgängig",
     "undoFailed": "Rückgängig nicht möglich: {{reason}}",
@@ -3787,7 +3866,6 @@
       "runtimeSection": "Laufzeitparameter",
       "workspace": "Workspace-Pfad",
       "timeout": "Timeout (Sekunden)",
-      "contextTokens": "Kontext-Token",
       "maxConcurrent": "Max. Parallelität",
       "legacyTimeoutTitle": "Veralteter Timeout erkannt",
       "legacyTimeoutDescription": "Diese Konfiguration verwendet noch agents.defaults.timeout. Beim Speichern hier wird sie zu timeoutSeconds migriert.",
@@ -3798,6 +3876,7 @@
       "title": "Warnungen in der OpenClaw-Konfiguration erkannt",
       "invalidToolsProfile": "tools.profile enthält einen nicht unterstützten Wert. OpenClaw erwartet derzeit minimal, coding, messaging oder full.",
       "legacyTimeout": "agents.defaults.timeout ist veraltet. Speichern Sie das Agents-Panel, um es zu timeoutSeconds zu migrieren.",
+      "legacyContextTokens": "OpenClaw akzeptiert agents.defaults.contextTokens nicht mehr und ignoriert Konfigurationsänderungen, solange der Eintrag vorhanden ist. Speichern Sie das Agents-Panel, um ihn zu entfernen.",
       "stringifiedEnvVars": "env.vars sollte ein Objekt sein, der aktuelle Wert sieht aber wie ein String aus oder ist fehlerhaft.",
       "stringifiedShellEnv": "env.shellEnv sollte ein Objekt sein, der aktuelle Wert sieht aber wie ein String aus oder ist fehlerhaft.",
       "parseFailed": "openclaw.json konnte nicht als gültiges JSON5 geparst werden. Beheben Sie die Datei, bevor Sie sie hier bearbeiten."
@@ -3832,12 +3911,12 @@
       "rateLimitDelayPlaceholder": "Leer = kein Limit"
     },
     "webui": {
-      "offline": "Hermes Web UI läuft nicht. Starten Sie es zuerst mit `hermes dashboard`.",
+      "offline": "Es wurde keine direkt aufrufbare Hermes Web UI gefunden. Führen Sie `hermes webapp` in einem Terminal aus (bei älteren Versionen `hermes dashboard`).",
       "openFailed": "Hermes Web UI konnte nicht geöffnet werden",
-      "launchConfirmTitle": "Hermes Dashboard läuft nicht",
-      "launchConfirmMessage": "Ein Terminal öffnen und es jetzt mit `hermes dashboard` starten?\n\nDer Browser öffnet sich automatisch, sobald der Start abgeschlossen ist.\n\nMeldet das Terminal, dass `hermes` nicht gefunden wird oder die Web-Extras fehlen, führen Sie zuerst aus:\npip install hermes-agent[web]",
-      "launchConfirmAction": "Terminal öffnen und starten",
-      "launching": "`hermes dashboard` wurde in einem Terminal gestartet.",
+      "launchConfirmTitle": "Hermes Web UI öffnen",
+      "launchConfirmMessage": "Öffnet ein Terminal und führt `hermes webapp` aus (bei älteren Versionen `hermes dashboard`). Der Browser öffnet sich automatisch, sobald alles bereit ist.\n\nBeim ersten Start aktiviert `hermes webapp` die Weboberfläche in der Hermes-Konfiguration und startet das Gateway.",
+      "launchConfirmAction": "Terminal öffnen und ausführen",
+      "launching": "Hermes Web UI wurde in einem Terminal gestartet.",
       "launchFailed": "Terminal konnte nicht geöffnet werden"
     },
     "memory": {
@@ -5710,6 +5789,7 @@
     }
   },
   "kimi": {
+    "registryManaged": "Schlüssel und URL stammen aus einer Modell-Registry von Kimi Code; ändern Sie sie dort. Beim Aktualisieren der Registry werden auch die Modelle hier angepasst.",
     "oauth": {
       "title": "Offizielle Kimi-Code-Anmeldung",
       "region": "Anmelderegion",

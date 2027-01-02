@@ -1648,6 +1648,9 @@
       "readFailed": "無法讀取 Pi 供應商設定",
       "stateUnavailableHint": "CC Switch 讀取到 Pi 供應商設定前，供應商變更會暫時停用。"
     },
+    "login": {
+      "managedHint": "由 Pi /login 管理，請在 Pi 中使用 /login 或 /logout 修改"
+    },
     "prompts": {
       "globalTab": "提示庫",
       "systemTab": "系統提示",
@@ -1818,6 +1821,7 @@
     "codebuddyDeleteHint": "請在 WorkBuddy Code 中管理此會話：背景任務、團隊成員和檔案歷史都引用它的記錄",
     "zcodeDeleteHint": "請在 ZCode 中刪除此會話，以保持會話歷史和用量記錄一致",
     "openclawDeleteHint": "請在 OpenClaw 中刪除此會話，以保持它的資料庫和封存一致",
+    "grokBuildHostDeleteHint": "請在 Grok Build 中刪除此會話，以保持它的資料庫和子代理記錄一致",
     "agyDeleteHint": "請在 Antigravity 中刪除工作階段，以同步清理執行狀態",
     "groupMeta": "{{count}} 個工作階段 · {{time}}",
     "bucketToday": "今天",
@@ -2165,7 +2169,7 @@
     "authField": "驗證欄位",
     "authFieldAuthToken": "ANTHROPIC_AUTH_TOKEN（預設）",
     "authFieldApiKey": "ANTHROPIC_API_KEY",
-    "authFieldHint": "直連時是寫進 settings.json 的變數名；經過路由時，AUTH_TOKEN 以 Bearer、API_KEY 以 x-api-key 發給上游。",
+    "authFieldHint": "直連時是寫進 settings.json 的變數名；經過路由時，AUTH_TOKEN 以 Bearer、API_KEY 以 x-api-key 發給上游。Key 沒錯、直連卻報 401 時，改選 ANTHROPIC_API_KEY。",
     "apiHintResponses": "填寫相容 OpenAI Responses API 的伺服器端點位址，請勿以斜線結尾",
     "modelPlaceholder": "",
     "modelMappingLabel": "模型對應",
@@ -2312,6 +2316,8 @@
     "terminalNeedsAdd": "請先把這一家新增到 Copilot，終端機才能選到它的模型。"
   },
   "codexOauth": {
+    "retiredModels": "ChatGPT 帳號已無法使用 {{models}}",
+    "replaceRetiredModels": "換成新型號",
     "loginRequired": "請先登入 ChatGPT 帳號",
     "statusLoading": "正在載入帳號狀態...",
     "statusLoadFailed": "無法載入 ChatGPT 帳號狀態，請重試。",
@@ -2465,6 +2471,12 @@
     "modelListDefaultHelp": "這些模型會出現在 Codex 的 /model 裡，第一行是預設模型。名稱是官方 GPT 模型的行依官方條目產生，行裡的顯示名、視窗和思考等級不生效。",
     "addCatalogModel": "手動新增",
     "modelListTitle": "模型列表",
+    "useRemoteCatalogUrlLabel": "直連時由 Codex 自動更新模型列表",
+    "useRemoteCatalogUrlHint": "開啟後，下方列表只用於路由和聚合。",
+    "remoteCatalogChecking": "正在確認這家供應商是否支援…",
+    "remoteCatalogUnsupported": "這家供應商沒有提供 Codex 能用的模型列表。",
+    "remoteCatalogAuthFailed": "API Key 無效或沒有權限，暫時無法確認是否支援。",
+    "remoteCatalogUnreachable": "暫時連不上這家供應商，請稍後再試。",
     "stackModelDefaultHelp": "這些模型會出現在 Codex 的 /model 裡，選中後請求直達這家。第一行是預設模型：這家被設為預設時，Codex 預設使用它。",
     "defaultModelNotInList": "預設模型 {{model}} 不在清單裡：Codex 預設仍請求它，但 /model 裡沒有這一項。",
     "addToModelList": "加入清單",
@@ -2893,7 +2905,7 @@
     },
     "heatmap": {
       "title": "用量熱力圖",
-      "help": "每格是一天的用量，預設顯示最近 53 週。展開後每 53 週一段往前排，各段顏色深淺可以直接比較。按住 Shift 點擊可選連續日期。",
+      "help": "每格是一天的用量，預設顯示最近 53 週。展開後每 53 週一段往前排，各段顏色深淺可以直接比較。按住 Shift 點擊可選連續日期。按模型 / 按應用時，顏色表示當天占比最高的一項。",
       "spanSummary": "{{tokens}} Token · {{requests}} 次請求 · {{cost}}",
       "showMore": "顯示更多",
       "showLess": "收起",
@@ -2914,6 +2926,12 @@
       "cost": "成本",
       "requestsLegend": "請求數",
       "titleMetric": "{{metric}} · {{granularity}}",
+      "breakdown": "趨勢拆分",
+      "total": "合計",
+      "byModel": "按模型",
+      "unknownModel": "未知模型",
+      "otherModels": "其他模型",
+      "byApp": "按應用",
       "hourly": "按小時",
       "daily": "按天"
     },
@@ -3051,7 +3069,7 @@
       "entryTip": "開啟你的年度程式設計報告",
       "cover": {
         "title": "{{year}} AI 編碼年度總結",
-        "source": "資料只來自本機，不連網",
+        "source": "資料只來自本機，不上傳",
         "moreTools": "{{names}} 等 {{count}} 個工具"
       },
       "persona": {
@@ -3072,28 +3090,28 @@
         "clauses": {
           "cacheSaver": {
             "neutral": {
-              "headline": "快取用得省",
-              "detail": "{{value}} 的輸入來自快取，上下文管得緊。"
+              "headline": "快取命中高",
+              "detail": "{{value}} 的輸入來自快取，重複的上下文省下不少。"
             },
             "roast": {
-              "headline": "快取省到 {{value}}",
+              "headline": "快取命中 {{value}}",
               "detail": "同一段上下文來回讀，快取都快背下來了。"
             }
           },
           "longStreak": {
             "neutral": {
               "headline": "連著 {{value}}沒停",
-              "detail": "最長一段連續用了 {{value}}，節奏很穩。"
+              "detail": "最長一段連著用了 {{value}}，幾乎成了日常。"
             },
             "roast": {
               "headline": "{{value}}，日曆沒留空格",
-              "detail": "連著 {{value}}開工，Agent 連補休都沒排上。"
+              "detail": "連著 {{value}}開工，勞基法管不到 Agent，好像也沒管到你。"
             }
           },
           "steadyCommands": {
             "neutral": {
               "headline": "命令跑得穩",
-              "detail": "已知結果的命令裡，{{value}} 成功。"
+              "detail": "AI 跑的終端機命令裡 {{value}} 成功，很少卡在報錯上。"
             },
             "roast": {
               "headline": "命令成功率 {{value}}",
@@ -3103,17 +3121,17 @@
           "manyModels": {
             "neutral": {
               "headline": "模型挑著用",
-              "detail": "用量超過 1000 萬 Token 的模型有 {{value}}。"
+              "detail": "用量超過 1000 萬 Token 的模型有 {{value}}，不同的工作交給不同的模型。"
             },
             "roast": {
               "headline": "{{value}}模型輪著上",
-              "detail": "每個都用到千萬 Token 以上，選型會開了一整年。"
+              "detail": "每個都用到千萬 Token 以上，選擇困難也算一種工作方式。"
             }
           },
           "manyTools": {
             "neutral": {
               "headline": "工具換著用",
-              "detail": "請求不少於 20 次的工具有 {{value}}。"
+              "detail": "請求不少於 20 次的開發工具有 {{value}}，哪個順手用哪個。"
             },
             "roast": {
               "headline": "{{value}}工具輪流上崗",
@@ -3123,37 +3141,87 @@
           "nightShift": {
             "neutral": {
               "headline": "夜裡開工多",
-              "detail": "{{value}} 的 Token 花在 0–5 點。"
+              "detail": "{{value}} 的 Token 花在 0–5 點，夜深人靜正好專心。"
             },
             "roast": {
               "headline": "夜班占了 {{value}}",
-              "detail": "凌晨 0–5 點燒掉 {{value}} 的 Token，合著 Agent 上的是夜班？"
+              "detail": "凌晨 0–5 點燒掉 {{value}} 的 Token，頭髮和 Token 是一起掉的吧？"
             }
           },
           "earlyBird": {
             "neutral": {
               "headline": "清早就開工",
-              "detail": "{{value}} 的 Token 花在 5–9 點。"
+              "detail": "{{value}} 的 Token 花在 5–9 點，別人還沒上線，你已經做完一輪。"
             },
             "roast": {
               "headline": "早班占了 {{value}}",
-              "detail": "5–9 點就用掉 {{value}} 的 Token，Agent 比鬧鐘先醒。"
+              "detail": "5–9 點就用掉 {{value}} 的 Token，是起得早，還是根本沒睡？"
             }
           },
           "weekendWorker": {
             "neutral": {
               "headline": "週末也常開工",
-              "detail": "{{value}} 的 Token 花在週六、週日。"
+              "detail": "{{value}} 的 Token 花在週六、週日，週末也沒閒著。"
             },
             "roast": {
               "headline": "週末占了 {{value}}",
-              "detail": "週六、週日用掉 {{value}} 的 Token，Agent 沒聽說過週休二日。"
+              "detail": "週六、週日用掉 {{value}} 的 Token，週休二日是什麼，能跑測試嗎？"
+            }
+          },
+          "tokenScale": {
+            "neutral": {
+              "headline": "一年用掉 {{value}}",
+              "detail": "全年一共用了 {{value}}，是個重度使用者。"
+            },
+            "roast": {
+              "headline": "{{value}}，說燒就燒",
+              "detail": "全年燒掉 {{value}}，模型廠商的尾牙，有你一份功勞。"
+            }
+          },
+          "manyDays": {
+            "neutral": {
+              "headline": "{{value}}都在用",
+              "detail": "一年裡有 {{value}}在用，早就是日常工具。"
+            },
+            "roast": {
+              "headline": "打卡 {{value}}",
+              "detail": "一年打卡 {{value}}，比健身房去得勤多了。"
+            }
+          },
+          "manyCommands": {
+            "neutral": {
+              "headline": "終端機交給 AI",
+              "detail": "AI 替你跑了 {{value}}終端機命令，打命令的事基本交出去了吧？"
+            },
+            "roast": {
+              "headline": "{{value}}命令沒親手打",
+              "detail": "AI 跑了 {{value}}終端機命令，你的 Enter 鍵快失業了吧？"
+            }
+          },
+          "manyCommits": {
+            "neutral": {
+              "headline": "提交很勤",
+              "detail": "Git 提交了 {{value}}，每一步都留了記錄吧？"
+            },
+            "roast": {
+              "headline": "提交了 {{value}}",
+              "detail": "Git 提交 {{value}}，其中有多少條寫的是 fix？"
+            }
+          },
+          "manySubagents": {
+            "neutral": {
+              "headline": "會派工",
+              "detail": "派出子 Agent {{value}}，能平行的工作都分出去了吧？"
+            },
+            "roast": {
+              "headline": "子 Agent 出動 {{value}}",
+              "detail": "子 Agent 出動 {{value}}，你已經當上不寫程式的主管了吧？"
             }
           },
           "daysLogged": {
             "neutral": {
               "headline": "這一年用了 {{value}}",
-              "detail": "有用量記錄的日子一共 {{value}}。"
+              "detail": "有用量記錄的日子一共 {{value}}，每一天都算數。"
             },
             "roast": {
               "headline": "一年露面 {{value}}",
@@ -3180,10 +3248,9 @@
         "previewFailed": "海報無法產生：{{error}}",
         "posterTitle": "AI 編碼年度總結",
         "tokens": "Token",
-        "activeDays": "有動靜",
+        "activeDays": "活躍",
         "cacheHit": "快取命中",
-        "footerSource": "由 CC Switch 產生",
-        "footerNote": "數據為大概統計"
+        "footerSource": "由 CC Switch 產生"
       },
       "shell": {
         "title": "{{year}} 年度總結",
@@ -3196,6 +3263,8 @@
         "makePoster": "生成海報",
         "poster": "海報",
         "loading": "正在統計這一年的用量…",
+        "loadingActivity": "正在統計指令和提交次數，第一次需要一會兒…",
+        "activityPending": "還在統計指令和提交次數，徽章和等級稍後更新",
         "emptyTitle": "{{year}} 年沒有用量紀錄",
         "emptyDescription": "用 CC Switch 記錄到會話或路由請求後，這裡會產生年度總結。",
         "errorTitle": "年度報告載入失敗",
@@ -3231,12 +3300,12 @@
         "note": "總 Token 含快取讀寫。花費按模型單價估算，不是帳單。"
       },
       "calendar": {
-        "title": "{{elapsed}} 天裡，{{active}} 天有動靜",
+        "title": "{{elapsed}} 天裡，活躍 {{active}} 天",
         "daysUnit": "天",
         "longestStreak": "最長連續",
-        "streakEnd": "連到 {{date}}",
+        "streakRange": "{{start}} – {{end}}",
         "peakLabel": "巔峰一天（圈出的那格）",
-        "tokens": "{{tokens}} Token",
+        "spent": "花了 {{tokens}} Token",
         "busiestMonth": "最忙的月份",
         "yearLabel": "{{year}} 年每天的用量：一列一個月，一格一天，點越大用量越多；活躍 {{count}} 天。",
         "dayTokens": "{{date}} · {{tokens}} Token",
@@ -3251,7 +3320,7 @@
         "noteNight": "按本機時區統計。深夜用量從 {{date}}起累計，更早的日子只有全天總量。"
       },
       "lineup": {
-        "title": "主力是 {{tool}}，最常配 {{model}}",
+        "title": "主力是 {{tool}}，最常用 {{model}}",
         "titleToolOnly": "主力是 {{tool}}",
         "titleGeneric": "用過的工具和模型",
         "tools": "工具",
@@ -3264,7 +3333,7 @@
         "toolsLabel": "工具佔比：{{parts}}"
       },
       "clock": {
-        "title": "最忙的是{{time}} 點",
+        "title": "最忙的是{{time}} 點，佔全天 {{share}}",
         "chartLabel": "一天 24 小時的 Token 分布，{{hour}} 點最高，0 到 5 點占 {{share}}",
         "night": "深夜 0–5 點",
         "nightHint": "的 Token 在這五個小時裡花掉",
@@ -3292,28 +3361,13 @@
         "subagents": "子代理",
         "subagentsHint": "派出去幹活的次數",
         "resultUnknown": "沒有已知結果",
-        "note": "從 {{date}}起累計，只含 Claude Code 與 Codex。命令鏈的結束碼不歸到單個子命令；結果未知的不算成功。"
+        "note": "從 {{date}}起累計，只含 Claude Code 與 Codex。一條命令裡串了幾步時，成敗按整條算；結果未知的不算成功。"
       },
       "seals": {
         "title": "點亮 {{lit}} 枚，Lv.{{level}} {{title}}",
-        "maxed": "已達最高檔",
-        "toNext": "距{{tier}}還差 {{gap}}",
-        "toNextCondition": "升{{tier}}：{{target}}，還差 {{gap}}",
-        "noData": "暫無資料",
-        "brief": {
-          "commands": "{{value}}",
-          "buildTests": "{{value}}",
-          "mcpServers": "{{value}}服務",
-          "subagents": "{{value}}",
-          "regularModels": "{{value}}模型",
-          "regularTools": "{{value}}工具"
-        },
-        "shown": "這裡展示 {{shown}} 枚。每枚銅 10、銀 25、金 50、炫彩 100 XP。",
-        "levelUp": "再 {{xp}} XP 升 Lv.{{level}} {{title}}",
-        "levelProgress": "等級進度",
-        "note": "檔位是趣味門檻，不代表排名或能力。",
-        "summary": "共 {{total}} 枚：{{tiers}}",
-        "lockedGap": "{{value}}，差 {{gap}}"
+        "note": "{{xp}} XP 來自徽章：每枚銅 10、銀 25、金 50、炫彩 100。檔位是趣味門檻，不代表排名或能力。",
+        "bar": "門檻：{{targets}}",
+        "yours": "你：{{values}}"
       },
       "portrait": {
         "tone": "語氣",
@@ -3321,10 +3375,9 @@
         "roast": "銳評",
         "headlineJoin": "{{first}}，{{second}}",
         "detailJoin": "{{first}}{{second}}",
-        "levelHint": "只看使用習慣，不評能力，不做排名。換成銳評，等級不變。",
+        "levelHint": "只看使用習慣，不評能力，不做排名。",
         "do": "宜",
-        "dont": "忌",
-        "note": "每條建議下面是它的依據，取自同一份統計。"
+        "dont": "忌"
       },
       "tiers": {
         "locked": "待點亮",
@@ -3334,8 +3387,8 @@
         "prismatic": "炫彩"
       },
       "titles": {
-        "trainee": "見習生",
-        "apprentice": "學徒",
+        "trainee": "新手上路",
+        "apprentice": "初露鋒芒",
         "artisan": "工匠",
         "expert": "專家",
         "master": "大師",
@@ -3374,40 +3427,38 @@
           "calls": "{{value}} 次",
           "kinds": "{{value}} 種",
           "items": "{{value}} 個",
-          "times": "{{value}} 倍",
-          "points": "{{value}} 個百分點"
+          "times": "{{value}} 倍"
         },
         "totalTokens": "共 {{value}}",
-        "outputTokens": "輸出 {{value}}",
-        "peakDayTokens": "單日 {{value}}",
+        "outputTokens": "模型輸出 {{value}}",
+        "peakDayTokens": "最多一天 {{value}}",
         "activeDays": "活躍 {{value}}",
         "longestStreak": "連續 {{value}}",
-        "activeWeeks": "用了 {{value}}",
+        "activeWeeks": "有 {{value}}用過",
         "cacheHitRate": "快取命中 {{value}}",
         "regularModels": "常用 {{value}}模型",
         "usedModels": "用過 {{value}}模型",
-        "regularTools": "常用 {{value}}工具",
-        "multiToolDays": "多工具日 {{value}}",
+        "regularTools": "常用 {{value}}開發工具",
+        "multiToolDays": "{{value}}同時用 3 個以上開發工具",
         "lightModelShare": "輕量模型占 {{value}}",
         "topModelShare": "最常用的模型占 {{value}}",
-        "weekendShare": "週末占 {{value}}",
-        "nightShare": "0–5 點占 {{value}}",
-        "morningShare": "5–9 點占 {{value}}",
-        "commands": "{{value}}命令",
+        "weekendShare": "週末用量占 {{value}}",
+        "nightShare": "凌晨 0–5 點占 {{value}}",
+        "morningShare": "早上 5–9 點占 {{value}}",
+        "commands": "AI 跑了 {{value}}終端機命令",
         "commandFailures": "失敗 {{value}}命令",
-        "commandSuccessRate": "命令成功率 {{value}}",
-        "commits": "{{value}}提交",
-        "buildTests": "{{value}}建置與測試",
+        "commandSuccessRate": "終端機命令成功率 {{value}}",
+        "commits": "Git 提交 {{value}}",
+        "buildTests": "跑了 {{value}}建置與測試",
         "buildTestPassRate": "建置與測試通過率 {{value}}",
-        "subagents": "派出 {{value}}",
+        "subagents": "派出子 Agent {{value}}",
         "skills": "用過 {{value}} Skill",
         "skillCalls": "呼叫 Skill {{value}}",
         "rarelyUsedSkills": "{{value}}只用過一兩回",
-        "mcpServers": "{{value}} MCP 服務",
+        "mcpServers": "用過 {{value}} MCP 服務",
         "mcpCalls": "呼叫 MCP {{value}}",
         "mcpSuccessRate": "MCP 成功率 {{value}}",
-        "peakToAverage": "巔峰日是日均的 {{value}}",
-        "cost": "估算 {{value}}"
+        "peakToAverage": "巔峰日是日均的 {{value}}"
       }
     }
   },
@@ -3650,6 +3701,34 @@
       "goNone": "複製",
       "failed": "無法複製到 {{apps}}"
     },
+    "shared": {
+      "title": "共用",
+      "noun": "共用提示詞",
+      "helpTitle": "共用提示詞怎麼生效",
+      "helpText": "共用提示詞只寫一份，勾選要用它的應用即可。正文會加在這些應用的提示詞檔案開頭或結尾，各應用自己啟用的那條照常保留。儲存修改後，所有勾選的應用一起更新。",
+      "add": "新增共用提示詞",
+      "editTitle": "編輯共用提示詞",
+      "formDescription": "共用提示詞的名稱、位置和正文",
+      "position": "在檔案中的位置",
+      "start": "加在開頭",
+      "end": "加在結尾",
+      "contentPlaceholder": "多個應用都要遵守的說明，Markdown 格式…",
+      "contentRequired": "填寫正文",
+      "nameTaken": "已有同名的共用提示詞",
+      "saveAndUpdate": "儲存並更新 {{count}} 個應用",
+      "listLabel": "各應用啟用的共用提示詞",
+      "emptyTitle": "還沒有共用提示詞",
+      "emptyBody": "把多個應用都要遵守的規則寫一份，再勾選應用。",
+      "deleteAria": "刪除 {{name}}",
+      "startHint": "加在開頭：{{names}}",
+      "endHint": "加在結尾：{{names}}",
+      "editedTitle": "{{app}} 檔案裡的「{{name}}」在 CC Switch 之外改過",
+      "editedBody": "保留外部修改會更新共用提示詞和所有勾選它的應用；還原會把已儲存的正文寫回這個檔案。",
+      "restore": "還原",
+      "damagedTitle": "{{app}} 檔案裡的共用提示詞標記已損壞",
+      "damagedBody": "修好或刪除含有 cc-switch:shared 的註解行之前，CC Switch 不會改動這個檔案。",
+      "disabledToast": "已停用「{{name}}」，{{path}} 裡只剩共用提示詞"
+    },
     "listSeparator": "、",
     "undo": "復原",
     "undoFailed": "無法復原：{{reason}}",
@@ -3812,7 +3891,6 @@
       "runtimeSection": "執行參數",
       "workspace": "工作區路徑",
       "timeout": "逾時時間（秒）",
-      "contextTokens": "上下文 Token 數",
       "maxConcurrent": "最大並行數",
       "legacyTimeoutTitle": "檢測到舊版逾時欄位",
       "legacyTimeoutDescription": "目前設定仍在使用 agents.defaults.timeout。儲存本頁面時會遷移為 timeoutSeconds。",
@@ -3823,6 +3901,7 @@
       "title": "檢測到 OpenClaw 設定警告",
       "invalidToolsProfile": "tools.profile 使用了不受支援的值。OpenClaw 目前只支援 minimal、coding、messaging、full。",
       "legacyTimeout": "agents.defaults.timeout 已廢棄。開啟並儲存 Agents 面板即可遷移至 timeoutSeconds。",
+      "legacyContextTokens": "OpenClaw 已不支援 agents.defaults.contextTokens，留著它，之後的設定修改都不會生效。開啟並儲存 Agents 面板即可刪除。",
       "stringifiedEnvVars": "env.vars 應為物件，但目前值看起來像被字串化或已損壞。",
       "stringifiedShellEnv": "env.shellEnv 應為物件，但目前值看起來像被字串化或已損壞。",
       "parseFailed": "openclaw.json 不是合法 JSON5。請先修復檔案，再透過這裡編輯。"
@@ -3857,12 +3936,12 @@
       "rateLimitDelayPlaceholder": "留空不限制"
     },
     "webui": {
-      "offline": "Hermes Web UI 未啟動，請先執行 `hermes dashboard` 啟動服務。",
+      "offline": "沒有偵測到可直接開啟的 Hermes Web UI，請在終端機執行 `hermes webapp`（舊版用 `hermes dashboard`）。",
       "openFailed": "開啟 Hermes Web UI 失敗",
-      "launchConfirmTitle": "Hermes Dashboard 未啟動",
-      "launchConfirmMessage": "是否開啟終端機並執行 `hermes dashboard` 啟動服務？\n\n啟動完成後會自動開啟瀏覽器。\n\n若終端機提示找不到 hermes 或缺少 web 相依套件，請先執行：\npip install hermes-agent[web]",
-      "launchConfirmAction": "開啟終端機並啟動",
-      "launching": "已在終端機啟動 hermes dashboard",
+      "launchConfirmTitle": "開啟 Hermes Web UI",
+      "launchConfirmMessage": "將開啟終端機執行 `hermes webapp`（舊版用 `hermes dashboard`），準備好後會自動開啟瀏覽器。\n\n第一次執行 `hermes webapp` 會在 Hermes 設定裡啟用網頁，並啟動閘道。",
+      "launchConfirmAction": "開啟終端機並執行",
+      "launching": "已在終端機啟動 Hermes Web UI",
       "launchFailed": "開啟終端機失敗"
     },
     "memory": {
@@ -5739,6 +5818,7 @@
     }
   },
   "kimi": {
+    "registryManaged": "Key 和位址來自 Kimi Code 的模型目錄，請在 Kimi Code 裡修改；重新整理目錄時，這裡的模型會跟著更新。",
     "oauth": {
       "title": "Kimi Code 官方登入",
       "region": "登入區域",
